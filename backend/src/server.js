@@ -9,6 +9,7 @@ import { notFoundHandler, errorHandler } from "./middlewares/errorHandler.js";
 import pool from "./config/db.js";
 import logger from "./utils/logger.js";
 import { uploadRoot, publicUploadBase } from './config/uploads.js';
+import { crearOpcionesCors } from './config/cors.js';
 
 export const app = express();
 const PORT = process.env.PORT || 4000;
@@ -19,19 +20,7 @@ app.set("trust proxy", 1);
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-const allowedOrigins = process.env.CORS_ORIGIN?.split(',') || ['http://localhost:4000'];
-app.use(cors({
-  origin: (origin, callback) => {
-    if (!origin || allowedOrigins.includes(origin)) {
-      callback(null, true);
-    } else {
-      callback(new Error('Origen no permitido por CORS'));
-    }
-  },
-  credentials: true,
-  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization']
-}));
+app.use(cors(crearOpcionesCors()));
 
 // Hacemos que la carpeta uploads sea pública desde la configuración central
 app.use(publicUploadBase, express.static(uploadRoot));

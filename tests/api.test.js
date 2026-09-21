@@ -7,6 +7,7 @@ import { uploadRoot, publicUploadBase } from '../backend/src/config/uploads.js';
 import { serializeUserPublic } from '../backend/src/utils/serializeUserPublic.js';
 import { validateReactionPayload, validateMessageFilters } from '../backend/src/validators/validators.js';
 import { isMessageExpired } from '../backend/src/utils/messageAccess.js';
+import { crearOpcionesCors, construirConfigCors, normalizarOrigen } from '../backend/src/config/cors.js';
 
 test('GET /health exposes application metadata and a valid service status payload', async () => {
   const response = await request(app).get('/health');
@@ -124,4 +125,51 @@ test('isMessageExpired should detect an elapsed message window and keep valid me
 
   assert.equal(isMessageExpired(expired), true);
   assert.equal(isMessageExpired(live), false);
+});
+
+test('POST /api/login survives an unknown Origin header instead of failing with a CORS 500', async () => {
+  const response = await request(app)
+    .post('/api/login')
+    .set('Origin', 'https://golden-message.onrender.com')
+    .send({ username: 'ab', password: '123' });
+
+  assert.notEqual(response.statusCode, 500);
+  assert.equal(response.statusCode, 400);
+  assert.equal(response.headers['access-control-allow-origin'], undefined);
+});
+
+test('crearOpcionesCors allows the deployment origin exposed by Render and withholds headers from foreign origins', async () => {
+  const { origin } = crearOpcionesCors({
+    NODE_ENV: 'production',
+    RENDER_EXTERNAL_URL: 'https://golden-message.onrender.com'
+  });
+
+  const resolver = (valor) => new Promise((resolve, reject) => {
+    origin(valor, (err, allowed) => (err ? reject(err) : resolve(allowed)));
+  });
+
+  assert.equal(await resolver('https://golden-message.onrender.com'), true);
+  assert.equal(await resolver(undefined), true);
+  assert.equal(await resolver('https://sitio-ajeno.com'), false);
+});
+
+test('construirConfigCors derives origins from APP_URL paths and trailing slashes without duplicating them', () => {
+  const { origenes, permitirTodo } = construirConfigCors({
+    NODE_ENV: 'production',
+    CORS_ORIGIN: 'https://golden-message.onrender.com/, https://app.goldenmessage.com',
+    APP_URL: 'https://golden-message.onrender.com/api'
+  });
+
+  assert.equal(permitirTodo, false);
+  assert.equal(origenes.size, 2);
+  assert.ok(origenes.has('https://golden-message.onrender.com'));
+  assert.ok(origenes.has('https://app.goldenmessage.com'));
+  assert.ok(!origenes.has('http://localhost:4000'));
+});
+
+test('normalizarOrigen reduces any configured URL form to a comparable origin', () => {
+  assert.equal(normalizarOrigen('https://golden-message.onrender.com/api/'), 'https://golden-message.onrender.com');
+  assert.equal(normalizarOrigen('golden-message.onrender.com'), 'https://golden-message.onrender.com');
+  assert.equal(normalizarOrigen('   '), null);
+  assert.equal(normalizarOrigen(undefined), null);
 });
