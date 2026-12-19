@@ -188,6 +188,9 @@ importers:
 
   .:
     dependencies:
+      amaro:
+        specifier: ^2.0.1
+        version: 2.0.1
       bcryptjs:
         specifier: ^3.0.3
         version: 3.0.3
@@ -502,6 +505,10 @@ packages:
 
   ajv@6.15.0:
     resolution: {integrity: sha512-fgFx7Hfoq60ytK2c7DhnF8jIvzYgOMxfugjLOSMHjLIPgenqa7S7oaagATUq99mV6IYvN2tRmC0wnTYX6iPbMw==}
+
+  amaro@2.0.1:
+    resolution: {integrity: sha512-S9M5pDRGgw4RZ23Rcbt7Sy7Q6agtoP1sQZ6X//kkupk5GcAN4Ajm3bAvWtwAqKVMxkUo7TepVuRntbPGVXL6YA==}
+    engines: {node: '>=22'}
 
   ansi-regex@5.0.1:
     resolution: {integrity: sha512-quJQXlTSUGL2LH9SUXo8VwsY4soanhgo6LNSm84E1LBcE8s3O0wpdiRzyR9z/ZZJMlMWv37qOOb9pdJlMUEKFQ==}
@@ -1827,6 +1834,8 @@ snapshots:
       fast-json-stable-stringify: 2.1.0
       json-schema-traverse: 0.4.1
       uri-js: 4.4.1
+
+  amaro@2.0.1: {}
 
   ansi-regex@5.0.1: {}
 

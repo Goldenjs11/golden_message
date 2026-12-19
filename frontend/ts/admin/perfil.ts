@@ -1,21 +1,44 @@
-const usernameInput = document.getElementById("username");
-const usernameDisplay = document.getElementById("usernameDisplay");
-const bannerPreview = document.getElementById("bannerPreview");
-const bannerBg1 = document.getElementById("bannerBg1");
-const bannerBg2 = document.getElementById("bannerBg2");
-const bannerText1 = document.getElementById("bannerText1");
-const bannerText2 = document.getElementById("bannerText2");
+// ts/admin/perfil.ts (se sirve como /js/admin/perfil.js): "Gestión de perfil".
+
+/** Campos del perfil que edita esta página (PUT /api/user/:id). */
+interface PayloadPerfil {
+  username_public: string;
+  name: string;
+  last_name: string;
+  email: string;
+  telefono: string;
+  facebook_link: string;
+  instagram_link: string;
+  username_public_share: string;
+  banner_bg1: string;
+  banner_bg2: string;
+  banner_text1: string;
+  banner_text2: string;
+}
+
+/** Perfil tal como lo devuelve GET /api/user/:id (los campos pueden faltar o ser null). */
+type PerfilUsuario = { id?: number } & { [K in keyof PayloadPerfil]?: string | boolean | null };
+
+const campo = (id: string) => document.getElementById(id) as HTMLInputElement;
+
+const usernameInput = campo("username");
+const usernameDisplay = document.getElementById("usernameDisplay")!;
+const bannerPreview = document.getElementById("bannerPreview")!;
+const bannerBg1 = campo("bannerBg1");
+const bannerBg2 = campo("bannerBg2");
+const bannerText1 = campo("bannerText1");
+const bannerText2 = campo("bannerText2");
 const avatarInitial = document.getElementById("avatarInitial");
 const shareBadge = document.getElementById("shareStatusBadge");
-const shareSelect = document.getElementById("username_public_share");
+const shareSelect = document.getElementById("username_public_share") as HTMLSelectElement | null;
 const changeState = document.getElementById("perfilChangeState");
-const saveButton = document.querySelector("#formPerfil .pf-save-btn");
-let idUsuarioA;
-let usuario;
+const saveButton = document.querySelector<HTMLButtonElement>("#formPerfil .pf-save-btn");
+let idUsuarioA: number | null = null;
+let usuario: PerfilUsuario | undefined;
 
 
 // 📌 Guardamos los datos del usuario original
-let usuarioOriginal = {};
+let usuarioOriginal: PerfilUsuario = {};
 
 document.addEventListener("DOMContentLoaded", async () => {
   cargarUsuarioDesdeSessionStorage();
@@ -24,7 +47,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   actualizarBadge();
 });
 
-async function datosUsuario() {
+async function datosUsuario(): Promise<void> {
   if (!idUsuarioA) {
     console.error("No se encontró el ID del usuario en sessionStorage.");
     return;
@@ -34,8 +57,8 @@ async function datosUsuario() {
 
     if (!response.ok) throw new Error(`Error HTTP: ${response.status}`);
 
-    const data = await response.json();
-    usuario = data.user[0]; // ✅ Obtenemos solo el objeto de usuario
+    const data: { user: PerfilUsuario[] | null } = await response.json();
+    usuario = data.user?.[0]; // ✅ Obtenemos solo el objeto de usuario
 
 
     if (usuario) {
@@ -47,43 +70,42 @@ async function datosUsuario() {
   }
 }
 
-function cargarDatosEditarMenssage(usuario) {
+function cargarDatosEditarMenssage(usuario: PerfilUsuario): void {
   // ✅ Llenamos los inputs con la info del usuario
-  document.getElementById('username').value = usuario.username_public || '';
-  document.getElementById('name').value = usuario.name || '';
-  document.getElementById('last_name').value = usuario.last_name || '';
-  document.getElementById('email').value = usuario.email || '';
-  document.getElementById('telefono').value = usuario.telefono || '';
-  document.getElementById('facebook_link').value = usuario.facebook_link || '';
-  document.getElementById('instagram_link').value = usuario.instagram_link || '';
-  document.getElementById('username_public_share').value = usuario.username_public_share || '';
+  campo('username').value = String(usuario.username_public || '');
+  campo('name').value = String(usuario.name || '');
+  campo('last_name').value = String(usuario.last_name || '');
+  campo('email').value = String(usuario.email || '');
+  campo('telefono').value = String(usuario.telefono || '');
+  campo('facebook_link').value = String(usuario.facebook_link || '');
+  campo('instagram_link').value = String(usuario.instagram_link || '');
+  campo('username_public_share').value = String(usuario.username_public_share || '');
 
   // ✅ Cargamos los colores guardados del banner (o los valores por defecto de los inputs)
-  bannerBg1.value = usuario.banner_bg1 || bannerBg1.value;
-  bannerBg2.value = usuario.banner_bg2 || bannerBg2.value;
-  bannerText1.value = usuario.banner_text1 || bannerText1.value;
-  bannerText2.value = usuario.banner_text2 || bannerText2.value;
+  bannerBg1.value = String(usuario.banner_bg1 || bannerBg1.value);
+  bannerBg2.value = String(usuario.banner_bg2 || bannerBg2.value);
+  bannerText1.value = String(usuario.banner_text1 || bannerText1.value);
+  bannerText2.value = String(usuario.banner_text2 || bannerText2.value);
 
   bannerPreview.style.background = `linear-gradient(45deg, ${bannerBg1.value}, ${bannerBg2.value})`;
   usernameDisplay.style.background = `linear-gradient(45deg, ${bannerText1.value}, ${bannerText2.value})`;
-  usernameDisplay.style.webkitBackgroundClip = "text";
-  usernameDisplay.style.webkitTextFillColor = "transparent";
+  aplicarDegradadoTexto();
 
   // ✅ Mostramos el nombre del usuario en el banner
-  usernameDisplay.textContent = usuario.username_public || "Usuario";
+  usernameDisplay.textContent = String(usuario.username_public || "Usuario");
   // ✅ Actualizamos los enlaces del banner
-  const facebookPreview = document.getElementById('facebookLinkPreview');
-  const instagramPreview = document.getElementById('instagramLinkPreview');
+  const facebookPreview = document.getElementById('facebookLinkPreview')!;
+  const instagramPreview = document.getElementById('instagramLinkPreview')!;
 
   if (usuario.facebook_link) {
-    facebookPreview.setAttribute("href", normalizarUrl(usuario.facebook_link));
+    facebookPreview.setAttribute("href", normalizarUrl(String(usuario.facebook_link)));
     facebookPreview.style.display = "inline-block";
   } else {
     facebookPreview.style.display = "none";
   }
 
   if (usuario.instagram_link) {
-    instagramPreview.setAttribute("href", normalizarUrl(usuario.instagram_link));
+    instagramPreview.setAttribute("href", normalizarUrl(String(usuario.instagram_link)));
     instagramPreview.style.display = "inline-block";
   } else {
     instagramPreview.style.display = "none";
@@ -98,7 +120,7 @@ function cargarDatosEditarMenssage(usuario) {
   actualizarEstadoCambios();
 }
 
-function normalizarUrl(url) {
+function normalizarUrl(url: string): string {
   if (!url) return "";
   if (!/^https?:\/\//i.test(url)) {
     return "https://" + url;
@@ -107,30 +129,30 @@ function normalizarUrl(url) {
 }
 
 // ✅ Inicial del avatar a partir del nombre público de usuario
-function actualizarAvatar() {
+function actualizarAvatar(): void {
   if (!avatarInitial) return;
   const valor = (usernameInput.value || "").trim();
   avatarInitial.textContent = valor ? valor.charAt(0).toUpperCase() : "U";
 }
 
 // ✅ Estado del badge "compartir perfil"
-function actualizarBadge() {
+function actualizarBadge(): void {
   if (!shareBadge || !shareSelect) return;
   const activo = shareSelect.value === "true";
   shareBadge.textContent = activo ? "Activo" : "Inactivo";
   shareBadge.classList.toggle("is-active", activo);
 }
 
-function obtenerPayloadActual() {
+function obtenerPayloadActual(): PayloadPerfil {
   return {
-    username_public: document.getElementById('username').value.trim(),
-    name: document.getElementById('name').value.trim(),
-    last_name: document.getElementById('last_name').value.trim(),
-    email: document.getElementById('email').value.trim(),
-    telefono: document.getElementById('telefono').value.trim(),
-    facebook_link: document.getElementById('facebook_link').value.trim(),
-    instagram_link: document.getElementById('instagram_link').value.trim(),
-    username_public_share: document.getElementById('username_public_share').value,
+    username_public: campo('username').value.trim(),
+    name: campo('name').value.trim(),
+    last_name: campo('last_name').value.trim(),
+    email: campo('email').value.trim(),
+    telefono: campo('telefono').value.trim(),
+    facebook_link: campo('facebook_link').value.trim(),
+    instagram_link: campo('instagram_link').value.trim(),
+    username_public_share: campo('username_public_share').value,
     banner_bg1: bannerBg1.value,
     banner_bg2: bannerBg2.value,
     banner_text1: bannerText1.value,
@@ -138,11 +160,11 @@ function obtenerPayloadActual() {
   };
 }
 
-function detectarCambios() {
+function detectarCambios(): Partial<PayloadPerfil> {
   const nuevosDatos = obtenerPayloadActual();
-  const cambios = {};
+  const cambios: Partial<PayloadPerfil> = {};
 
-  for (const key of Object.keys(nuevosDatos)) {
+  for (const key of Object.keys(nuevosDatos) as (keyof PayloadPerfil)[]) {
     const valorOriginal = usuarioOriginal[key] ?? '';
     if (String(nuevosDatos[key]) !== String(valorOriginal)) {
       cambios[key] = nuevosDatos[key];
@@ -152,7 +174,7 @@ function detectarCambios() {
   return cambios;
 }
 
-function actualizarEstadoCambios() {
+function actualizarEstadoCambios(): void {
   if (!changeState || !saveButton) return;
 
   const cambios = detectarCambios();
@@ -196,17 +218,22 @@ for (const selector of ['#name', '#last_name', '#telefono', '#facebook_link', '#
 [bannerText1, bannerText2].forEach(input => {
   input.addEventListener("input", () => {
     usernameDisplay.style.background = `linear-gradient(45deg, ${bannerText1.value}, ${bannerText2.value})`;
-    usernameDisplay.style.webkitBackgroundClip = "text";
-    usernameDisplay.style.webkitTextFillColor = "transparent";
+    aplicarDegradadoTexto();
   });
 });
 
 // 📌 Cargar usuario desde sessionStorage
-function cargarUsuarioDesdeSessionStorage() {
+// El texto del banner se pinta con el degradado recortado a las letras.
+function aplicarDegradadoTexto(): void {
+  usernameDisplay.style.setProperty("-webkit-background-clip", "text");
+  usernameDisplay.style.setProperty("-webkit-text-fill-color", "transparent");
+}
+
+function cargarUsuarioDesdeSessionStorage(): void {
   const storedInfoUsuario = sessionStorage.getItem('infoUsuario');
   if (storedInfoUsuario) {
     try {
-      const infoUsuario = JSON.parse(storedInfoUsuario);
+      const infoUsuario: InfoUsuario = JSON.parse(storedInfoUsuario);
       idUsuarioA = infoUsuario.id || null;
     } catch (error) {
       console.error("Error al parsear infoUsuario:", error);
@@ -217,7 +244,7 @@ function cargarUsuarioDesdeSessionStorage() {
 
 
 // 📌 Función para detectar cambios y enviarlos
-async function guardarCambios() {
+async function guardarCambios(): Promise<void> {
   if (!usuarioOriginal) return;
 
   const nuevosDatos = obtenerPayloadActual();
@@ -256,13 +283,13 @@ async function guardarCambios() {
     });
 
     if (!response.ok) {
-      const errorBody = await response.json().catch(() => ({}));
+      const errorBody: { errors?: string[] } = await response.json().catch(() => ({}));
       const mensaje = errorBody.errors?.join(' ') || `Error HTTP: ${response.status}`;
       mostrarAlerta(`${mensaje}`, "warning");
       return;
     }
 
-    const data = await response.json();
+    await response.json();
     mostrarAlerta("Perfil actualizado correctamente", "success");
 
     // 🔄 Actualizar snapshot original
@@ -275,13 +302,13 @@ async function guardarCambios() {
 }
 
 // 📌 Escuchar el submit del formulario
-document.getElementById("formPerfil").addEventListener("submit", (e) => {
+document.getElementById("formPerfil")!.addEventListener("submit", (e) => {
   e.preventDefault();
   guardarCambios();
 });
 
-function mostrarAlerta(mensaje, tipo = "success", tiempo = 3000) {
-  const alertContainer = document.getElementById("alertContainer");
+function mostrarAlerta(mensaje: string, tipo = "success", tiempo = 3000): void {
+  const alertContainer = document.getElementById("alertContainer")!;
 
   alertContainer.innerHTML = `
     <div class="alert alert-${tipo} alert-dismissible fade show" role="alert">

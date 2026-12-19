@@ -1,7 +1,27 @@
-let detailIndex = 1;
-let idMensaje = null;
+// ts/admin/detallemensajes.ts (se sirve como /js/admin/detallemensajes.js): "Detalle de mensajes".
 
-const DEFAULT_DETAIL = {
+/** Valores de una tarjeta de detalle tal como se leen del formulario (todo texto). */
+interface DetalleFormulario {
+    id?: string | number | null;
+    detail: string;
+    position: string | number;
+    priority: string;
+    display_time: string;
+    font_size: string;
+    font_family: string;
+    background_color: string;
+    background_color2: string;
+    text_color: string;
+    text_color2: string;
+}
+
+/** Datos con los que se pinta una tarjeta (de la API, del formulario o por defecto). */
+type DatosTarjeta = { [K in keyof DetalleFormulario]?: string | number | null };
+
+let detailIndex = 1;
+let idMensaje: string | null = null;
+
+const DEFAULT_DETAIL: DetalleFormulario = {
     id: "",
     detail: "",
     position: "",
@@ -15,35 +35,23 @@ const DEFAULT_DETAIL = {
     text_color2: "#000000"
 };
 
-const inputIdMessage = document.getElementById("message_id");
-const detailsContainer = document.getElementById("detailsContainer");
-const addDetailBtn = document.getElementById("addDetail");
-const createQuickDetailsBtn = document.getElementById("createQuickDetails");
-const quickDetailsInput = document.getElementById("quickDetails");
+// Elementos fijos de "detalle mensajes.html".
+const inputIdMessage = document.getElementById("message_id") as HTMLInputElement;
+const detailsContainer = document.getElementById("detailsContainer")!;
+const addDetailBtn = document.getElementById("addDetail")!;
+const createQuickDetailsBtn = document.getElementById("createQuickDetails")!;
+const quickDetailsInput = document.getElementById("quickDetails") as HTMLTextAreaElement;
 const detailsCounter = document.getElementById("detailsCounter");
-const btnCrearDetalles = document.getElementById("submitDetails");
-const btnActualizarDetalles = document.getElementById("updateDetails");
+const btnCrearDetalles = document.getElementById("submitDetails")!;
+const btnActualizarDetalles = document.getElementById("updateDetails")!;
 
 document.addEventListener("DOMContentLoaded", () => {
-    cargarUsuarioDesdeSessionStorage();
     verificarEditarMenssage();
     crearDetallesMenssage();
     updateDetailsCounter();
 });
 
-function cargarUsuarioDesdeSessionStorage() {
-    const storedInfoUsuario = sessionStorage.getItem("infoUsuario");
-    if (!storedInfoUsuario) return;
-
-    try {
-        const infoUsuario = JSON.parse(storedInfoUsuario);
-        idUsuarioA = infoUsuario.id || null;
-    } catch (error) {
-        console.error("Error al parsear infoUsuario:", error);
-    }
-}
-
-function crearDetallesMenssage() {
+function crearDetallesMenssage(): void {
     const urlParams = new URLSearchParams(window.location.search);
     const idMensajeNuevo = urlParams.get("idnuevo");
     if (!idMensajeNuevo) return;
@@ -51,7 +59,7 @@ function crearDetallesMenssage() {
     inputIdMessage.value = idMensajeNuevo;
 }
 
-async function verificarEditarMenssage() {
+async function verificarEditarMenssage(): Promise<void> {
     const urlParams = new URLSearchParams(window.location.search);
     idMensaje = urlParams.get("id");
 
@@ -67,7 +75,7 @@ async function verificarEditarMenssage() {
 
         if (!response.ok) throw new Error(`Error HTTP: ${response.status}`);
 
-        const data = await response.json();
+        const data: { message: DetalleMensaje[] | null } = await response.json();
 
         if (!data.message || Object.keys(data.message).length === 0) {
             return;
@@ -83,7 +91,7 @@ async function verificarEditarMenssage() {
     }
 }
 
-function cargarDetallesMenssage(details) {
+function cargarDetallesMenssage(details: DetalleMensaje[] | DetalleMensaje): void {
     detailsContainer.innerHTML = "";
     detailIndex = 1;
 
@@ -103,9 +111,9 @@ function cargarDetallesMenssage(details) {
     updateDetailsCounter();
 }
 
-function addDetailCard(detail = {}) {
+function addDetailCard(detail: Partial<DetalleMensaje> | Partial<DetalleFormulario> = {}): void {
     const currentIndex = detailIndex;
-    const data = {
+    const data: DatosTarjeta = {
         ...DEFAULT_DETAIL,
         ...detail,
         position: detail.position || currentIndex
@@ -116,7 +124,7 @@ function addDetailCard(detail = {}) {
     updateDetailsCounter();
 }
 
-function createDetailHTML(detail, index) {
+function createDetailHTML(detail: DatosTarjeta, index: number): string {
     const detailText = escapeHtml(detail.detail || "");
 
     return `
@@ -201,15 +209,15 @@ function createDetailHTML(detail, index) {
     `;
 }
 
-function fontOption(font, selectedFont) {
+function fontOption(font: string, selectedFont: unknown): string {
     return `<option value="${font}" ${selectedFont === font ? "selected" : ""}>${font}</option>`;
 }
 
-function colorValue(value, fallback) {
-    return /^#[0-9a-f]{6}$/i.test(value || "") ? value : fallback;
+function colorValue(value: unknown, fallback: string): string {
+    return typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value) ? value : fallback;
 }
 
-function escapeHtml(value) {
+function escapeHtml(value: unknown): string {
     return String(value)
         .replace(/&/g, "&amp;")
         .replace(/</g, "&lt;")
@@ -218,34 +226,39 @@ function escapeHtml(value) {
         .replace(/'/g, "&#039;");
 }
 
-function getDetailCards() {
-    return Array.from(document.querySelectorAll(".detail-card"));
+function getDetailCards(): HTMLElement[] {
+    return Array.from(document.querySelectorAll<HTMLElement>(".detail-card"));
 }
 
-function collectDetails(includeIds = false) {
+// Lee el valor de un campo de la tarjeta (input, select o textarea).
+function valorEnTarjeta(card: HTMLElement, selector: string): string {
+    return card.querySelector<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>(selector)!.value;
+}
+
+function collectDetails(includeIds = false): DetalleFormulario[] {
     return getDetailCards().map((card, index) => {
-        const detail = {
-            detail: card.querySelector("textarea[name='detail[]']").value.trim(),
-            position: card.querySelector("input[name='position[]']").value || index + 1,
-            priority: card.querySelector("select[name='priority[]']").value,
-            display_time: card.querySelector("input[name='display_time[]']").value,
-            font_size: card.querySelector("input[name='font_size[]']").value,
-            font_family: card.querySelector("select[name='font_family[]']").value,
-            background_color: card.querySelector("input[name='background_color[]']").value,
-            background_color2: card.querySelector("input[name='background_color2[]']").value,
-            text_color: card.querySelector("input[name='text_color[]']").value,
-            text_color2: card.querySelector("input[name='text_color2[]']").value
+        const detail: DetalleFormulario = {
+            detail: valorEnTarjeta(card, "textarea[name='detail[]']").trim(),
+            position: valorEnTarjeta(card, "input[name='position[]']") || index + 1,
+            priority: valorEnTarjeta(card, "select[name='priority[]']"),
+            display_time: valorEnTarjeta(card, "input[name='display_time[]']"),
+            font_size: valorEnTarjeta(card, "input[name='font_size[]']"),
+            font_family: valorEnTarjeta(card, "select[name='font_family[]']"),
+            background_color: valorEnTarjeta(card, "input[name='background_color[]']"),
+            background_color2: valorEnTarjeta(card, "input[name='background_color2[]']"),
+            text_color: valorEnTarjeta(card, "input[name='text_color[]']"),
+            text_color2: valorEnTarjeta(card, "input[name='text_color2[]']")
         };
 
         if (includeIds) {
-            detail.id = card.querySelector("input[name='detailid[]']").value || null;
+            detail.id = valorEnTarjeta(card, "input[name='detailid[]']") || null;
         }
 
         return detail;
     });
 }
 
-function validateDetails(details, actionText) {
+function validateDetails(details: DetalleFormulario[], actionText: string): boolean {
     if (details.length === 0) {
         showToast(`Debes agregar al menos un detalle antes de ${actionText}.`, "warning");
         return false;
@@ -259,7 +272,7 @@ function validateDetails(details, actionText) {
     return true;
 }
 
-function updateDetailsCounter() {
+function updateDetailsCounter(): void {
     const total = getDetailCards().length;
 
     if (!detailsCounter) return;
@@ -269,12 +282,12 @@ function updateDetailsCounter() {
         : `${total} detalle${total === 1 ? "" : "s"} listo${total === 1 ? "" : "s"} para guardar.`;
 }
 
-function renumberDetails() {
+function renumberDetails(): void {
     getDetailCards().forEach((card, index) => {
         const newIndex = index + 1;
-        card.dataset.index = newIndex;
-        card.querySelector(".detail-number").textContent = newIndex;
-        card.querySelector("input[name='position[]']").value = newIndex;
+        card.dataset.index = String(newIndex);
+        card.querySelector(".detail-number")!.textContent = String(newIndex);
+        card.querySelector<HTMLInputElement>("input[name='position[]']")!.value = String(newIndex);
     });
 
     detailIndex = getDetailCards().length + 1;
@@ -302,17 +315,18 @@ createQuickDetailsBtn.addEventListener("click", () => {
 });
 
 detailsContainer.addEventListener("click", (e) => {
-    const removeButton = e.target.closest(".removeDetail");
-    const advancedButton = e.target.closest(".advanced-toggle");
+    const objetivo = e.target as Element;
+    const removeButton = objetivo.closest(".removeDetail");
+    const advancedButton = objetivo.closest(".advanced-toggle");
 
     if (removeButton) {
-        removeButton.closest(".detail-card").remove();
+        removeButton.closest(".detail-card")!.remove();
         renumberDetails();
         return;
     }
 
     if (advancedButton) {
-        const options = advancedButton.nextElementSibling;
+        const options = advancedButton.nextElementSibling!;
         const isOpen = !options.classList.contains("d-none");
 
         options.classList.toggle("d-none", isOpen);
@@ -355,7 +369,7 @@ btnCrearDetalles.addEventListener("click", async (e) => {
     }
 });
 
-async function updateDetails(e) {
+async function updateDetails(e: Event): Promise<void> {
     e.preventDefault();
 
     const details = collectDetails(true);
@@ -388,8 +402,8 @@ async function updateDetails(e) {
     }
 }
 
-function showToast(message, type = "info") {
-    const container = document.getElementById("toast-container");
+function showToast(message: string, type = "info"): void {
+    const container = document.getElementById("toast-container")!;
 
     const toast = document.createElement("div");
     toast.className = `toast-message toast-${type}`;

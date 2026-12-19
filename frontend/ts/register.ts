@@ -1,4 +1,13 @@
-const mensajeError = document.querySelector(".error");
+const mensajeError = document.querySelector<HTMLElement>(".error")!;
+
+/** Respuesta de POST /api/register. */
+interface RespuestaRegistro {
+    status: "ok" | "Error";
+    message?: string;
+    redirect?: string;
+}
+
+const valorCampo = (id: string): string => (document.getElementById(id) as HTMLInputElement).value;
 
 
 
@@ -6,16 +15,16 @@ document.addEventListener("DOMContentLoaded", () => {
     const form = document.getElementById("registerForm");
 
     if (form) {
-        form.addEventListener("submit", async function(event) {
+        form.addEventListener("submit", async function(event: SubmitEvent) {
             event.preventDefault(); // Evitamos que el formulario recargue la página
             
-            const name = document.getElementById("name").value;
-            const lastname = document.getElementById("lastname").value;
-            const email = document.getElementById("email").value;
-            const user = document.getElementById("user").value;
-            const telefono = document.getElementById("telefono").value;
-            const password = document.getElementById("password").value;
-            const confirmPassword = document.getElementById("confirmPassword").value;
+            const name = valorCampo("name");
+            const lastname = valorCampo("lastname");
+            const email = valorCampo("email");
+            const user = valorCampo("user");
+            const telefono = valorCampo("telefono");
+            const password = valorCampo("password");
+            const confirmPassword = valorCampo("confirmPassword");
 
             if (password !== confirmPassword) {
                 mensajeError.textContent = "Las contraseñas no coinciden";
@@ -34,15 +43,15 @@ document.addEventListener("DOMContentLoaded", () => {
                     body: JSON.stringify({ name, lastname, email, user, telefono, password })
                 });
 
-                const result = await response.json();
+                const result: RespuestaRegistro = await response.json();
 
                 if (result.status === "ok") {
-                    const successModal = new bootstrap.Modal(document.getElementById("successModal"));
+                    const successModal = new bootstrap.Modal(document.getElementById("successModal")!);
                     successModal.show();
 
-                    const redirectBtn = document.getElementById("redirectBtn");
+                    const redirectBtn = document.getElementById("redirectBtn")!;
                     redirectBtn.addEventListener("click", () => {
-                        window.location.href = result.redirect;
+                        window.location.href = result.redirect ?? "/";
                     });
                 } else {
                     mensajeError.textContent = result.message || "No se pudo completar el registro";

@@ -1,12 +1,21 @@
+// ts/admin/index.ts (se sirve como /js/admin/index.js): listado de "Gestión de mensajes".
+/* exported irAPagina, editarFila */ // se llaman desde onclick en el HTML generado
+
+/** Fila del listado (POST /api/messages sin messageCompleto). */
+type MensajeListado = Pick<Mensaje, 'id' | 'title' | 'estado' | 'compartido' | 'created_at' | 'link_song'> & {
+    user_id?: number;
+    user?: string;
+};
+
 let currentPage = 1;
 let entriesPerPage = 10;
-let messages = {};
-let filteredCatalogoMessages = [];
-let idUsuarioA = null;
+let messages: { success?: boolean; messages?: MensajeListado[] } = {};
+let filteredCatalogoMessages: MensajeListado[] = [];
+let idUsuarioA: number | null = null;
 
 const tbodyMessages = document.getElementById("tbody-messages");
-const tableSearchInput = document.getElementById('table-search');
-const entriesPerPageSelect = document.getElementById('entries-per-page');
+const tableSearchInput = document.getElementById('table-search') as HTMLInputElement;
+const entriesPerPageSelect = document.getElementById('entries-per-page') as HTMLSelectElement | null;
 const paginationControls = document.getElementById("pagination-controls");
 const gmEmpty = document.getElementById("gm-empty");
 const gmTableWrap = document.querySelector(".gm-table-wrap table");
@@ -21,10 +30,10 @@ const statTotal = document.getElementById('stat-total');
 const statActivos = document.getElementById('stat-activos');
 const statCompartidos = document.getElementById('stat-compartidos');
 
-const filterEstado = document.getElementById('filter-estado');
-const filterStartDate = document.getElementById('filter-start-date');
-const filterEndDate = document.getElementById('filter-end-date');
-const filterUsuario = document.getElementById('filter-usuario');
+const filterEstado = document.getElementById('filter-estado') as HTMLSelectElement | null;
+const filterStartDate = document.getElementById('filter-start-date') as HTMLInputElement | null;
+const filterEndDate = document.getElementById('filter-end-date') as HTMLInputElement | null;
+const filterUsuario = document.getElementById('filter-usuario') as HTMLInputElement | null;
 const btnAplicarFiltros = document.getElementById('btn-aplicar-filtros');
 
 document.addEventListener("DOMContentLoaded", async () => {
@@ -124,7 +133,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
 
 // 🔹 Renderiza la tabla con los datos recibidos
-function renderizarTabla(dataToRender) {
+function renderizarTabla(dataToRender: MensajeListado[]): void {
     if (!tbodyMessages) return;
     tbodyMessages.innerHTML = "";
 
@@ -163,39 +172,39 @@ function renderizarTabla(dataToRender) {
         tr.appendChild(tdCompartido);
         tr.appendChild(tdEstado);
 
-        tbodyMessages.appendChild(tr);
+        tbodyMessages!.appendChild(tr);
     });
 }
 
 
 // 🔹 Calcula y pinta el resumen de estadísticas del header
-function actualizarEstadisticas(data) {
+function actualizarEstadisticas(data: MensajeListado[]): void {
     if (!statTotal || !statActivos || !statCompartidos) return;
 
     const total = data.length;
     const activos = data.filter(item => item.estado).length;
     const compartidos = data.filter(item => item.compartido).length;
 
-    statTotal.textContent = total;
-    statActivos.textContent = activos;
-    statCompartidos.textContent = compartidos;
+    statTotal.textContent = String(total);
+    statActivos.textContent = String(activos);
+    statCompartidos.textContent = String(compartidos);
 }
 
 
 // 🔹 Carga datos según la página actual y búsqueda
-function cargarCatalogo(page = 1, search = "") {
+function cargarCatalogo(page = 1, search = ""): void {
     currentPage = page;
 
     // Filtrar por búsqueda (si hay texto)
-    let datosFiltrados = filteredCatalogoMessages.filter(item => {
+    const datosFiltrados = filteredCatalogoMessages.filter(item => {
         const title = (item.title || '').toLowerCase();
         const matchesSearch = title.includes(search.toLowerCase());
 
         const matchesEstado = !filterEstado || !filterEstado.value ||
             (filterEstado.value === 'activo' && Boolean(item.estado)) ||
-            (filterEstado.value === 'inactivo' && !Boolean(item.estado)) ||
+            (filterEstado.value === 'inactivo' && !item.estado) ||
             (filterEstado.value === 'compartido' && Boolean(item.compartido)) ||
-            (filterEstado.value === 'privado' && !Boolean(item.compartido));
+            (filterEstado.value === 'privado' && !item.compartido);
 
         const createdAt = item.created_at ? new Date(item.created_at) : null;
         const start = filterStartDate && filterStartDate.value ? new Date(filterStartDate.value + 'T00:00:00') : null;
@@ -221,7 +230,7 @@ function cargarCatalogo(page = 1, search = "") {
 
 
 // 🔹 Control de paginación
-function actualizarPaginacion(totalItems) {
+function actualizarPaginacion(totalItems: number): void {
     if (!paginationControls) return;
     paginationControls.innerHTML = "";
     const totalPages = Math.ceil(totalItems / entriesPerPage);
@@ -238,7 +247,7 @@ function actualizarPaginacion(totalItems) {
     // Máximo 5 páginas visibles
     const maxPagesToShow = 5;
     let startPage = Math.max(currentPage - Math.floor(maxPagesToShow / 2), 1);
-    let endPage = Math.min(startPage + maxPagesToShow - 1, totalPages);
+    const endPage = Math.min(startPage + maxPagesToShow - 1, totalPages);
 
     if (endPage - startPage < maxPagesToShow - 1) {
         startPage = Math.max(endPage - maxPagesToShow + 1, 1);
@@ -262,7 +271,7 @@ function actualizarPaginacion(totalItems) {
 }
 
 
-function irAPagina(page) {
+function irAPagina(page: number): void {
 
     if (page < 1 || page > Math.ceil(filteredCatalogoMessages.length / entriesPerPage)) return;
     cargarCatalogo(page); // Ya no pasa el searchQuery directamente
@@ -271,17 +280,17 @@ function irAPagina(page) {
 
 
 // 🔹 Redirección para editar fila
-function editarFila(id) {
+function editarFila(id: number | string): void {
     window.location.href = `/admin/creacionmensajes?id=${id}`;
 }
 
 
 // 📌 Cargar usuario desde sessionStorage
-function cargarUsuarioDesdeSessionStorage() {
+function cargarUsuarioDesdeSessionStorage(): void {
     const storedInfoUsuario = sessionStorage.getItem('infoUsuario');
     if (storedInfoUsuario) {
         try {
-            const infoUsuario = JSON.parse(storedInfoUsuario);
+            const infoUsuario: InfoUsuario = JSON.parse(storedInfoUsuario);
             idUsuarioA = infoUsuario.id || null;
         } catch (error) {
             console.error("Error al parsear infoUsuario:", error);

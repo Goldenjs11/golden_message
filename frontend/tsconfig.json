@@ -1,0 +1,23 @@
+{
+  // Frontend: scripts clásicos de navegador (<script src="/js/...js" defer>).
+  // El servidor quita los tipos de frontend/ts/**/*.ts al servirlos como /js/**/*.js
+  // (ver backend/src/config/frontendScripts.ts), así que aquí solo se comprueban tipos.
+  "compilerOptions": {
+    "target": "es2022",
+    "lib": ["es2023", "dom", "dom.iterable"],
+    "module": "preserve",
+    "moduleDetection": "force",
+    "types": [],
+
+    "noEmit": true,
+    "erasableSyntaxOnly": true,
+    "verbatimModuleSyntax": true,
+
+    "strict": true,
+    "noImplicitOverride": true,
+    "noFallthroughCasesInSwitch": true,
+    "skipLibCheck": true,
+    "isolatedModules": true
+  },
+  "include": ["ts/**/*.ts"]
+}

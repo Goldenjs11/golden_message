@@ -1,49 +1,51 @@
-// js/core/shell.js — layout común del panel: sidebar con los módulos
+// ts/core/shell.ts (se sirve como /js/core/shell.js) — layout común del panel: sidebar con los módulos
 // permitidos (sessionStorage.permisos), cuenta, tema y cierre de sesión.
 // Uso: <div class="gm-app" id="gm-app"><main class="gm-main">…</main></div>
 (function () {
     const app = document.getElementById("gm-app");
     if (!app) return;
 
-    const infoUsuario = leerSesion("infoUsuario");
+    const infoUsuario = leerSesion<InfoUsuario>("infoUsuario");
     if (!infoUsuario) {
         window.location.href = "/login";
         return;
     }
+    // Copia ya comprobada: las funciones de abajo no heredan el estrechamiento de tipo.
+    const usuario: InfoUsuario = infoUsuario;
 
-    const permisos = leerSesion("permisos") || [];
+    const permisos = leerSesion<PermisoModulo[]>("permisos") || [];
     const rutaActual = normalizarRuta(app.dataset.active || window.location.pathname);
 
     app.prepend(crearSidebar(), crearTopbar());
 
-    function leerSesion(clave) {
+    function leerSesion<T>(clave: string): T | null {
         try {
-            return JSON.parse(sessionStorage.getItem(clave));
+            return JSON.parse(sessionStorage.getItem(clave) ?? "null") as T | null;
         } catch (error) {
             console.error(`Error al parsear ${clave}:`, error);
             return null;
         }
     }
 
-    function normalizarRuta(ruta) {
+    function normalizarRuta(ruta: string | null | undefined): string {
         return (ruta || "").toLowerCase().replace(/\/+$/, "") || "/";
     }
 
-    function crearElemento(tag, className, texto) {
+    function crearElemento<K extends keyof HTMLElementTagNameMap>(tag: K, className?: string, texto?: string): HTMLElementTagNameMap[K] {
         const el = document.createElement(tag);
         if (className) el.className = className;
         if (texto) el.textContent = texto;
         return el;
     }
 
-    function crearIcono(icono) {
+    function crearIcono(icono?: string | null): HTMLElement {
         const i = document.createElement("i");
         i.className = `fa-solid ${icono || "fa-circle"}`;
         i.setAttribute("aria-hidden", "true");
         return i;
     }
 
-    function crearMarca() {
+    function crearMarca(): HTMLAnchorElement {
         const marca = crearElemento("a", "gm-brand");
         marca.href = "/admin";
         marca.append(crearElemento("span", "gm-monogram", "GM"));
@@ -53,7 +55,7 @@
         return marca;
     }
 
-    function crearBotonTema() {
+    function crearBotonTema(): HTMLButtonElement {
         const boton = crearElemento("button", "gm-theme-toggle");
         boton.type = "button";
         boton.setAttribute("data-theme-toggle", "");
@@ -62,13 +64,13 @@
         return boton;
     }
 
-    function esItemCerrarSesion(item) {
+    function esItemCerrarSesion(item: PermisoModulo): boolean {
         const nombre = (item.nombre || "").toLowerCase();
         const ruta = (item.ruta || "").toLowerCase();
         return nombre.includes("cerrar") || nombre.includes("salir") || ruta.includes("logout");
     }
 
-    function crearItemNav(item) {
+    function crearItemNav(item: PermisoModulo): HTMLLIElement {
         const li = document.createElement("li");
         const link = crearElemento("a", "gm-nav-link");
         link.href = item.ruta || "#";
@@ -83,7 +85,7 @@
         return li;
     }
 
-    function crearSidebar() {
+    function crearSidebar(): HTMLElement {
         const aside = crearElemento("aside", "gm-sidebar offcanvas-lg offcanvas-start");
         aside.id = "gmSidebar";
         aside.tabIndex = -1;
@@ -113,11 +115,11 @@
 
         const foot = crearElemento("div", "gm-sidebar-foot");
         const cuenta = crearElemento("div", "gm-account");
-        const nombreCuenta = infoUsuario.username || "Mi cuenta";
+        const nombreCuenta = usuario.username || "Mi cuenta";
         cuenta.append(crearElemento("span", "gm-account-avatar", nombreCuenta.charAt(0).toUpperCase()));
         const meta = crearElemento("div", "gm-account-meta");
         meta.append(crearElemento("strong", "", nombreCuenta));
-        meta.append(crearElemento("small", "", infoUsuario.email || ""));
+        meta.append(crearElemento("small", "", usuario.email || ""));
         cuenta.append(meta, crearBotonTema());
         foot.append(cuenta);
 
@@ -132,7 +134,7 @@
         return aside;
     }
 
-    function crearTopbar() {
+    function crearTopbar(): HTMLElement {
         const topbar = crearElemento("header", "gm-topbar");
         topbar.append(crearMarca());
 
@@ -151,13 +153,13 @@
         return topbar;
     }
 
-    async function cerrarSesion(event) {
+    async function cerrarSesion(event: MouseEvent): Promise<void> {
         event.preventDefault();
 
-        const boton = event.currentTarget;
+        const boton = event.currentTarget as HTMLButtonElement;
         boton.disabled = true;
         boton.setAttribute("aria-busy", "true");
-        let timeoutId;
+        let timeoutId: ReturnType<typeof setTimeout> | undefined;
 
         try {
             const controller = new AbortController();

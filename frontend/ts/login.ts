@@ -1,9 +1,24 @@
-const mensajeError = document.querySelector(".error");
-const mensajeErrorPermiso = document.querySelector(".error-permiso");
-let infoUsuario;
+// Elementos fijos de login.html.
+const mensajeError = document.querySelector<HTMLElement>(".error")!;
+const mensajeErrorPermiso = document.querySelector<HTMLElement>(".error-permiso")!;
+
+/** Respuesta de POST /api/login. */
+interface RespuestaLogin {
+    status: "ok" | "Error";
+    message?: string;
+    redirect?: string;
+    usuario?: InfoUsuario;
+}
+
+/** Respuesta de GET /api/permisos. */
+interface RespuestaPermisos {
+    status: "ok" | "Error";
+    message?: string;
+    permisos?: PermisoModulo[];
+}
 
 document.addEventListener("DOMContentLoaded", () => {
-    const loginForm = document.getElementById("login-form");
+    const loginForm = document.getElementById("login-form") as HTMLFormElement | null;
     const params = new URLSearchParams(window.location.search);
     const verified = params.get("verified");
 
@@ -22,8 +37,9 @@ document.addEventListener("DOMContentLoaded", () => {
         loginForm.addEventListener("submit", async (e) => {
             e.preventDefault();
             ocultarMensajes();
-            const username = e.target.username.value;
-            const password = e.target.password.value;
+            const campos = loginForm.elements;
+            const username = (campos.namedItem("username") as HTMLInputElement).value;
+            const password = (campos.namedItem("password") as HTMLInputElement).value;
 
             try {
                 const res = await fetch("/api/login", {
@@ -34,13 +50,13 @@ document.addEventListener("DOMContentLoaded", () => {
                 });
 
                 if (!res.ok) {
-                    const errorData = await res.json();
+                    const errorData: RespuestaLogin = await res.json();
                     mensajeError.textContent = errorData.message || "Error en la solicitud de login";
                     mensajeError.classList.remove("d-none");
                     return;
                 }
 
-                const resJson = await res.json();
+                const resJson: RespuestaLogin = await res.json();
 
                 if (resJson.status === "Error") {
                     mensajeError.textContent = resJson.message || "Error desconocido";
@@ -62,29 +78,29 @@ document.addEventListener("DOMContentLoaded", () => {
 
             } catch (error) {
                 console.error("Error en el login:", error);
-                mensajeError.textContent = "Error interno: " + error.message;
+                mensajeError.textContent = "Error interno: " + (error as Error).message;
                 mensajeError.classList.remove("d-none");
             }
         });
     }
 });
 
-function ocultarMensajes() {
+function ocultarMensajes(): void {
     mensajeError.classList.add("d-none");
     mensajeError.classList.remove("is-success");
     mensajeErrorPermiso.classList.add("d-none");
 }
 
-async function obtenerPermisos() {
+async function obtenerPermisos(): Promise<PermisoModulo[]> {
     try {
         const response = await fetch('/api/permisos', {
             method: 'GET',
             credentials: 'include'
         });
-        const data = await response.json();
+        const data: RespuestaPermisos = await response.json();
         if (data.status === "ok") {
             sessionStorage.setItem('permisos', JSON.stringify(data.permisos));
-            return data.permisos;
+            return data.permisos ?? [];
         } else {
             mensajeErrorPermiso.innerHTML = data.message || "Error al obtener permisos";
             mensajeErrorPermiso.classList.remove("d-none");
@@ -92,7 +108,7 @@ async function obtenerPermisos() {
         }
     } catch (error) {
         console.error('Error al obtener permisos:', error);
-        mensajeErrorPermiso.innerHTML = "Error interno: " + error.message;
+        mensajeErrorPermiso.innerHTML = "Error interno: " + (error as Error).message;
         mensajeErrorPermiso.classList.remove("d-none");
         return [];
     }

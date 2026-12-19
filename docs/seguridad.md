@@ -1,6 +1,6 @@
 # Auditoría de seguridad de Golden Message
 
-Fecha: 19 de diciembre de 2026. Alcance: backend Express (`backend/src`), frontend estático (`frontend/js`), dependencias npm y configuración (`.env`, CORS, base de datos). Revisión manual del código más `npm audit`, y verificación de cada arreglo contra un PostgreSQL local con el esquema de `database/`.
+Fecha: 19 de diciembre de 2026. Alcance: backend Express (`backend/src`), frontend estático (entonces `frontend/js`, hoy `frontend/ts`), dependencias npm y configuración (`.env`, CORS, base de datos). Revisión manual del código más `npm audit`, y verificación de cada arreglo contra un PostgreSQL local con el esquema de `database/`.
 
 ## Resumen
 

@@ -21,6 +21,8 @@ Golden Message es un monolito Node.js: un único proceso Express sirve la API JS
 | `config/db.ts` | Carga `backend/.env` con dotenv, valida `DATABASE_URL` y crea el `Pool` de `pg` con el modo TLS de `DB_SSL`. Hace una conexión de prueba al arrancar y termina el proceso si falla. |
 | `config/cors.ts` | Calcula los orígenes permitidos a partir de `CORS_ORIGIN`, `RENDER_EXTERNAL_URL`, `APP_URL` y, fuera de producción, `http://localhost:PORT`. Un origen desconocido no lanza error: simplemente no recibe cabeceras CORS. |
 | `config/uploads.ts` | Carpeta física (`UPLOAD_ROOT`) y ruta pública (`PUBLIC_UPLOAD_BASE`) de los archivos subidos. |
+| `config/frontendScripts.ts` | Sirve `/js/*.js` a partir de `frontend/ts/*.ts`, quitando los tipos con amaro y cacheando el resultado en memoria. |
+| `config/jwt.ts` | Devuelve el secreto de los JWT (`JWT_SECRET`) como `string`. |
 | `routes/` | `message.routes.ts` contiene todas las rutas `/api`. `friends.routes.ts` existe pero **no está montado** en `server.ts`. |
 | `controllers/` | Lógica de cada endpoint: autenticación, mensajes y reacciones, usuarios, amigos. |
 | `middlewares/authorization.ts` | Lectura de la cookie JWT y control de acceso (ver más abajo). |
@@ -32,7 +34,7 @@ Golden Message es un monolito Node.js: un único proceso Express sirve la API JS
 
 ## Frontend
 
-Páginas HTML estáticas en `frontend/pages`, con su JS en `frontend/js` y estilos en `frontend/styles` (tokens y componentes comunes en `styles/core`). El JS llama a la API con `fetch` y la cookie de sesión viaja sola (`credentials`).
+Páginas HTML estáticas en `frontend/pages`, con sus scripts en TypeScript en `frontend/ts` (el servidor los sirve sin tipos como `/js/*.js`, ver `config/frontendScripts.ts`) y estilos en `frontend/styles` (tokens y componentes comunes en `styles/core`). El JS llama a la API con `fetch` y la cookie de sesión viaja sola (`credentials`).
 
 | Página | Ruta | Acceso |
 | --- | --- | --- |

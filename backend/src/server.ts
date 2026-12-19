@@ -11,6 +11,7 @@ import logger from "./utils/logger.ts";
 import { uploadRoot, publicUploadBase } from './config/uploads.ts';
 import { crearOpcionesCors } from './config/cors.ts';
 import { securityHeaders } from './middlewares/security.ts';
+import { servirScriptsFrontend } from './config/frontendScripts.ts';
 
 export const app = express();
 const PORT = process.env.PORT || 4000;
@@ -63,7 +64,8 @@ app.get('/health', async (req, res) => {
 // Rutas de la API
 app.use("/api", messageRoutes);
 
-// Servir frontend
+// Servir frontend: los scripts /js/*.js salen de frontend/ts/*.ts sin tipos.
+app.use("/js", servirScriptsFrontend(path.join(__dirname, "../../frontend/ts")));
 app.use(express.static(path.join(__dirname, "../../frontend")));
 
 // Ruta raíz → carga el login.html

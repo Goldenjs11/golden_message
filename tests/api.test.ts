@@ -67,7 +67,7 @@ test('package manifest exposes lint and typecheck scripts with ESLint and TypeSc
   const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
 
   assert.equal(pkg.scripts.lint, 'eslint .');
-  assert.equal(pkg.scripts.typecheck, 'tsc');
+  assert.equal(pkg.scripts.typecheck, 'tsc && tsc -p frontend');
   assert.match(pkg.devDependencies.typescript ?? '', /^[~^]\d+\.\d+\.\d+$/);
   assert.match(pkg.devDependencies.eslint ?? '', /^\^\d+\.\d+\.\d+$/);
 });

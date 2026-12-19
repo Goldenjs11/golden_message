@@ -1,11 +1,42 @@
-let messageDetails = [];    // Mensajes completos
-let groupedMessages = [];     // Mensajes agrupados por position
+// ts/views.ts (se sirve como /js/views.js): vista pública de un mensaje (enlace o QR).
+/* exported cerrarMensaje */ // se llama desde onclick en el HTML generado
+
+/** Contenido de un mensaje disponible (GET/POST /api/message/:hash). */
+interface ContenidoMensaje {
+    message: Mensaje;
+    messagedetails: DetalleMensaje[];
+    banerUser?: BannerUsuario;
+    reactions?: Partial<ResumenReacciones>;
+}
+
+/** Respuesta de GET/POST /api/message/:hash, con éxito o con el motivo del bloqueo. */
+interface RespuestaMensaje {
+    success: boolean;
+    content?: ContenidoMensaje;
+    vistasRestantes?: number;
+    error?: string;
+    requierePassword?: boolean;
+    disponible?: boolean;
+    disponible_en?: string;
+}
+
+/** Respuesta de /api/message/:hash/reactions. */
+interface RespuestaReacciones {
+    success: boolean;
+    reactions?: Partial<ResumenReacciones>;
+    error?: string;
+}
+
+// Los elementos que se buscan por id existen en views_mensajes.html o los crea este script.
+const porId = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
+
+let messageDetails: DetalleMensaje[] = [];    // Mensajes completos
+let groupedMessages: DetalleMensaje[][] = [];     // Mensajes agrupados por position
 let currentGroupIndex = 0;    // Índice del grupo actual
-let datosBanerUsuario;
-let autoTimeout = null;
-let messageLinkSong = null;
-let currentMessageHash = null;
-let currentReactions = null;
+let datosBanerUsuario: BannerUsuario | undefined;
+let messageLinkSong: string | null = null;
+let currentMessageHash: string | null = null;
+let currentReactions: ResumenReacciones | null = null;
 
 
 const DEFAULT_BANNER_BG1 = "#9c7a3c";
@@ -16,7 +47,7 @@ const DEFAULT_BANNER_TEXT2 = "#ffffff";
 const DEFAULT_EMBED_SONG = "https://www.youtube.com/embed/MATmOn-Nk5Y?autoplay=1&mute=0&loop=1&playlist=MATmOn-Nk5Y&controls=1&modestbranding=1&rel=0";
 
 // Escapa texto antes de interpolarlo en innerHTML (títulos de otros usuarios, etc.).
-function escapeHtml(value) {
+function escapeHtml(value: unknown): string {
   return String(value ?? "")
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
@@ -27,13 +58,13 @@ function escapeHtml(value) {
 
 // Solo se aceptan embeds HTTPS de YouTube como src del reproductor; cualquier otro
 // valor (p. ej. "javascript:...") se sustituye por la canción por defecto.
-function safeYoutubeEmbed(url, fallback) {
+function safeYoutubeEmbed(url: unknown, fallback: string): string {
   const valido = /^https:\/\/(www\.)?youtube(-nocookie)?\.com\/embed\/[\w-]{6,20}(\?[\w\-=&%.]*)?$/;
   return typeof url === "string" && valido.test(url.trim()) ? url.trim() : fallback;
 }
 
-function configurarBotonDetalles(estaListo = false) {
-    const boton = document.getElementById("btnVerDetalles");
+function configurarBotonDetalles(estaListo = false): void {
+    const boton = document.getElementById("btnVerDetalles") as HTMLButtonElement | null;
     if (!boton) return;
 
     boton.disabled = !estaListo;
@@ -51,7 +82,7 @@ function configurarBotonDetalles(estaListo = false) {
     if (estaListo) prepararReproductor();
 }
 
-function cargarMensaje() {
+function cargarMensaje(): void {
     const params = new URLSearchParams(window.location.search);
     const messageId = params.get('id_messagge');
     currentMessageHash = messageId;
@@ -69,7 +100,7 @@ function cargarMensaje() {
 
     // 🚨 Aquí hacemos la petición al backend
     fetch(`/api/message/${encodedId}`)
-        .then(res => res.json())
+        .then(res => res.json() as Promise<RespuestaMensaje>)
         .then(data => {
             if (data.requierePassword) {
                 mostrarModalPassword(messageId);
@@ -93,33 +124,33 @@ function cargarMensaje() {
             }
 
             // Si el mensaje está disponible, ocultamos contador
-            document.getElementById('contadorDisponibilidad').classList.add('d-none');
+            porId('contadorDisponibilidad').classList.add('d-none');
 
-            const { message, messagedetails, banerUser, reactions } = data.content;
+            const { message, messagedetails, banerUser, reactions } = data.content!;
             messageLinkSong = message.link_song;
             datosBanerUsuario = banerUser;
             currentReactions = normalizarReacciones(reactions);
-            let vistasRestantes = data.vistasRestantes;
+            const vistasRestantes = data.vistasRestantes ?? 0;
 
             messageDetails = messagedetails;
             groupedMessages = agruparPorPosition(messageDetails);
 
 
-            document.getElementById('messageTitle').textContent = message.title;
-            document.getElementById('vistasRestantes').textContent = vistasRestantes;
-            document.getElementById('messageStatus').textContent = message.estado ? "Activo" : "Inactivo";
+            porId('messageTitle').textContent = message.title;
+            porId('vistasRestantes').textContent = String(vistasRestantes);
+            porId('messageStatus').textContent = message.estado ? "Activo" : "Inactivo";
 
             poblaBaner(banerUser);
 
             if (message.qr_code) {
-                document.getElementById('qrContainer').style.display = 'block';
-                document.getElementById('qrImage').src = message.qr_code;
+                porId('qrContainer').style.display = 'block';
+                porId<HTMLImageElement>('qrImage').src = message.qr_code;
             }
 
-            document.getElementById('messageLink').textContent = "Abrir enlace del mensaje";
-            document.getElementById('messageLink').href = message.link;
+            porId('messageLink').textContent = "Abrir enlace del mensaje";
+            porId<HTMLAnchorElement>('messageLink').href = message.link ?? '';
 
-            const alertVistas = document.getElementById('alertVistas');
+            const alertVistas = porId('alertVistas');
             if (vistasRestantes <= 2) {
                 alertVistas.classList.remove("d-none");
             }
@@ -133,7 +164,7 @@ function cargarMensaje() {
         });
 }
 
-function poblaBaner(datosBaner) {
+function poblaBaner(datosBaner: BannerUsuario | undefined): void {
     const bannerCard = document.getElementById('bannerPreview');
     const usernameDisplay = document.getElementById('usernameDisplay');
     const facebookPreview = document.getElementById('facebookLinkPreview');
@@ -186,8 +217,8 @@ function poblaBaner(datosBaner) {
     // 🎨 Aplicamos el degradado del nombre (texto)
     usernameDisplay.textContent = nombre;
     usernameDisplay.style.background = `linear-gradient(45deg, ${text1}, ${text2})`;
-    usernameDisplay.style.webkitBackgroundClip = "text";
-    usernameDisplay.style.webkitTextFillColor = "transparent";
+    usernameDisplay.style.setProperty("-webkit-background-clip", "text");
+    usernameDisplay.style.setProperty("-webkit-text-fill-color", "transparent");
     usernameDisplay.style.backgroundClip = "text";
 
     if (avatarInitial) {
@@ -200,7 +231,7 @@ function poblaBaner(datosBaner) {
     }
 }
 
-function normalizarUrl(url) {
+function normalizarUrl(url: string): string {
     if (!url) return "";
     if (!/^https?:\/\//i.test(url)) {
         return "https://" + url;
@@ -209,8 +240,8 @@ function normalizarUrl(url) {
 }
 
 
-function mensajeNoDisponible(mensaje) {
-    const mensajeDiv = document.getElementById('MensajeDisponibilidad');
+function mensajeNoDisponible(mensaje: string): void {
+    const mensajeDiv = porId('MensajeDisponibilidad');
     mensajeDiv.innerHTML = `
         <i class="fa-regular fa-hourglass-half"></i>
         <span>${escapeHtml(mensaje)}</span>
@@ -223,8 +254,8 @@ function mensajeNoDisponible(mensaje) {
     }, 10);
 }
 
-function cerrarMensaje() {
-    const mensajeDiv = document.getElementById('MensajeDisponibilidad');
+function cerrarMensaje(): void {
+    const mensajeDiv = porId('MensajeDisponibilidad');
     mensajeDiv.classList.remove('show');
     setTimeout(() => {
         mensajeDiv.classList.add('d-none');
@@ -233,8 +264,8 @@ function cerrarMensaje() {
 
 
 
-function iniciarContador(fechaDisponibilidad) {
-    const contador = document.getElementById('contadorDisponibilidad');
+function iniciarContador(fechaDisponibilidad: string): void {
+    const contador = porId('contadorDisponibilidad');
     contador.classList.remove('d-none');
 
     // ✅ Convertimos la fecha de disponibilidad a milisegundos (sin tocar la zona horaria original)
@@ -264,10 +295,10 @@ function iniciarContador(fechaDisponibilidad) {
         const segundos = String(Math.floor((diferencia % (1000 * 60)) / 1000)).padStart(2, '0');
 
         // ✅ Actualizamos el DOM
-        document.getElementById('dias').textContent = dias;
-        document.getElementById('horas').textContent = horas;
-        document.getElementById('minutos').textContent = minutos;
-        document.getElementById('segundos').textContent = segundos;
+        porId('dias').textContent = dias;
+        porId('horas').textContent = horas;
+        porId('minutos').textContent = minutos;
+        porId('segundos').textContent = segundos;
 
     }, 1000);
 }
@@ -275,24 +306,25 @@ function iniciarContador(fechaDisponibilidad) {
 
 
 // Agrupar mensajes por position
-function agruparPorPosition(mensajes) {
-    const grupos = {};
+function agruparPorPosition(mensajes: DetalleMensaje[]): DetalleMensaje[][] {
+    const grupos: Record<string, DetalleMensaje[]> = {};
 
     mensajes.forEach(msg => {
-        if (!grupos[msg.position]) {
-            grupos[msg.position] = [];
+        const posicion = String(msg.position);
+        if (!grupos[posicion]) {
+            grupos[posicion] = [];
         }
-        grupos[msg.position].push(msg);
+        grupos[posicion].push(msg);
     });
 
     // Ordenar grupos por position
     return Object.keys(grupos)
-        .sort((a, b) => a - b)
+        .sort((a, b) => Number(a) - Number(b))
         .map(pos => grupos[pos]);
 }
 
 // Función para animar texto con efecto máquina de escribir
-function escribirTexto(elemento, texto, velocidad = 40, callback) {
+function escribirTexto(elemento: HTMLElement, texto: string, velocidad = 40, callback?: () => void): void {
     let i = 0;
     elemento.textContent = "";
 
@@ -310,18 +342,18 @@ function escribirTexto(elemento, texto, velocidad = 40, callback) {
 
 // Mostrar grupo de mensajes
 
-function mostrarGrupo(index) {
+function mostrarGrupo(index: number): void {
     if (index >= groupedMessages.length) {
         mostrarPantallaFinal();
         return;
     }
 
     const grupo = groupedMessages[index];
-    const container = document.querySelector(".card");
+    const container = document.querySelector<HTMLElement>(".card")!;
     const esUltimoGrupo = index === groupedMessages.length - 1;
 
     // Si es la primera vez → creamos la estructura base con reproductor
-if (!document.getElementById("contenedorMensajes")) {
+if (!porId("contenedorMensajes")) {
     container.innerHTML = `
         <div class="gm-access-card vw-access-compact" id="bannerPreview">
             <div class="gm-access-mid">
@@ -355,12 +387,12 @@ if (!document.getElementById("contenedorMensajes")) {
     `;
 }
 
-    const contenedorMensajes = document.getElementById("contenedorMensajes");
+    const contenedorMensajes = porId("contenedorMensajes");
     contenedorMensajes.innerHTML = "";
 
-    const botonContainer = document.getElementById("botonSiguienteContainer");
-    const botonSiguiente = document.getElementById("botonSiguiente");
-    const contador = document.getElementById("contadorGrupos");
+    const botonContainer = porId("botonSiguienteContainer");
+    const botonSiguiente = porId("botonSiguiente");
+    const contador = porId("contadorGrupos");
     contador.textContent = `Parte ${index + 1} de ${groupedMessages.length}`;
 
     // Ordenar mensajes por prioridad
@@ -368,7 +400,7 @@ if (!document.getElementById("contenedorMensajes")) {
     const mensajesPrincipales = grupo.filter(msg => msg.priority === 2);
     const pie = grupo.find(msg => msg.priority === 3);
 
-    const mensajesOrdenados = [];
+    const mensajesOrdenados: DetalleMensaje[] = [];
     if (titulo) mensajesOrdenados.push(titulo);
     mensajesOrdenados.push(...mensajesPrincipales);
     if (pie) mensajesOrdenados.push(pie);
@@ -388,7 +420,7 @@ if (!document.getElementById("contenedorMensajes")) {
         }
 
         // Fuente y transición
-        msgDiv.style.fontFamily = msg.font_family;
+        msgDiv.style.fontFamily = msg.font_family ?? "";
         msgDiv.style.fontSize = `${msg.font_size}px`;
         msgDiv.style.transition = "opacity 0.5s ease-in-out";
 
@@ -399,8 +431,8 @@ if (!document.getElementById("contenedorMensajes")) {
         // 🎨 Texto (gradiente o color sólido)
         if (msg.text_color && msg.text_color2) {
             textoElemento.style.background = `linear-gradient(135deg, ${msg.text_color}, ${msg.text_color2})`;
-            textoElemento.style.webkitBackgroundClip = "text";
-            textoElemento.style.webkitTextFillColor = "transparent";
+            textoElemento.style.setProperty("-webkit-background-clip", "text");
+            textoElemento.style.setProperty("-webkit-text-fill-color", "transparent");
         } else {
             textoElemento.style.color = msg.text_color || "#000000";
         }
@@ -411,7 +443,7 @@ if (!document.getElementById("contenedorMensajes")) {
         // Animación máquina de escribir
         setTimeout(() => {
             msgDiv.classList.remove("opacity-0");
-            escribirTexto(textoElemento, msg.detail, 35, () => {
+            escribirTexto(textoElemento, msg.detail ?? "", 35, () => {
                 mensajesCompletados++;
 
                 if (mensajesCompletados === mensajesOrdenados.length) {
@@ -432,7 +464,7 @@ if (!document.getElementById("contenedorMensajes")) {
                             mostrarPantallaFinal();
                         }
                     }, 500);
-                }, msg.display_time * 1000);
+                }, Number(msg.display_time) * 1000);
             });
         }, idx * 300);
     });
@@ -445,8 +477,8 @@ if (!document.getElementById("contenedorMensajes")) {
     };
 }
 
-function mostrarPantallaFinal() {
-    const container = document.querySelector(".card");
+function mostrarPantallaFinal(): void {
+    const container = document.querySelector<HTMLElement>(".card")!;
     container.innerHTML = `
         <div class="message-finished">
             <div class="finished-mark">
@@ -459,24 +491,24 @@ function mostrarPantallaFinal() {
         </div>
     `;
 
-    agregarReacciones(document.getElementById("reaccionesFinales"));
+    agregarReacciones(porId("reaccionesFinales"));
 }
 
 
 
 
 // 🔹 Mostramos modal y solicitamos contraseña
-function mostrarModalPassword(messageId) {
-    const modal = new bootstrap.Modal(document.getElementById('modalPassword'));
+function mostrarModalPassword(messageId: string): void {
+    const modal = new bootstrap.Modal(porId('modalPassword'));
     modal.show();
 
-    const btnCheck = document.getElementById('btnCheckPassword');
+    const btnCheck = porId('btnCheckPassword');
     btnCheck.onclick = () => {
-        const password = document.getElementById('inputPassword').value.trim();
+        const password = porId<HTMLInputElement>('inputPassword').value.trim();
 
         if (!password) {
-            document.getElementById('errorPassword').textContent = "La contraseña es obligatoria";
-            document.getElementById('errorPassword').classList.remove("d-none");
+            porId('errorPassword').textContent = "La contraseña es obligatoria";
+            porId('errorPassword').classList.remove("d-none");
             return;
         }
         const encodedId = encodeURIComponent(messageId);
@@ -487,51 +519,51 @@ function mostrarModalPassword(messageId) {
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ password })
         })
-            .then(res => res.json())
+            .then(res => res.json() as Promise<RespuestaMensaje>)
             .then(result => {
-                if (result.success) {
+                if (result.success && result.content) {
                     modal.hide();
                     currentMessageHash = messageId;
                     currentReactions = normalizarReacciones(result.content.reactions);
                     datosBanerUsuario = result.content.banerUser;
                     messageLinkSong = result.content.message.link_song;
-                    actualizarVistaConMensaje(result.content.message, result.content.messagedetails, result.content.banerUser, result.vistasRestantes);
+                    actualizarVistaConMensaje(result.content.message, result.content.messagedetails, result.content.banerUser, result.vistasRestantes ?? 0);
                 } else {
-                    document.getElementById('errorPassword').textContent = result.error || "Contraseña incorrecta";
-                    document.getElementById('errorPassword').classList.remove("d-none");
+                    porId('errorPassword').textContent = result.error || "Contraseña incorrecta";
+                    porId('errorPassword').classList.remove("d-none");
                 }
             })
             .catch(err => {
                 console.error(err);
-                document.getElementById('errorPassword').textContent = "Error al verificar contraseña";
-                document.getElementById('errorPassword').classList.remove("d-none");
+                porId('errorPassword').textContent = "Error al verificar contraseña";
+                porId('errorPassword').classList.remove("d-none");
             });
     };
 }
 
 // 🔹 Nueva función para actualizar la vista con los datos del mensaje desbloqueado
-function actualizarVistaConMensaje(message, messagedetails, banerUser, vistasRestantes) {
+function actualizarVistaConMensaje(message: Mensaje, messagedetails: DetalleMensaje[], banerUser: BannerUsuario | undefined, vistasRestantes: number): void {
     messageDetails = messagedetails;
     groupedMessages = agruparPorPosition(messageDetails);
     datosBanerUsuario = banerUser;
 
-    document.getElementById('messageTitle').textContent = message.title;
-    document.getElementById('vistasRestantes').textContent = vistasRestantes;
-    document.getElementById('messageStatus').textContent = message.estado ? "Activo" : "Inactivo";
+    porId('messageTitle').textContent = message.title;
+    porId('vistasRestantes').textContent = String(vistasRestantes);
+    porId('messageStatus').textContent = message.estado ? "Activo" : "Inactivo";
     poblaBaner(banerUser);
 
     // Actualizar QR si existe
     if (message.qr_code) {
-        document.getElementById('qrContainer').style.display = 'block';
-        document.getElementById('qrImage').src = message.qr_code;
+        porId('qrContainer').style.display = 'block';
+        porId<HTMLImageElement>('qrImage').src = message.qr_code;
     }
 
     // Actualizar link
-    document.getElementById('messageLink').textContent = "Abrir enlace del mensaje";
-    document.getElementById('messageLink').href = message.link;
+    porId('messageLink').textContent = "Abrir enlace del mensaje";
+    porId<HTMLAnchorElement>('messageLink').href = message.link ?? '';
 
     // Alertar si quedan pocas vistas
-    const alertVistas = document.getElementById('alertVistas');
+    const alertVistas = porId('alertVistas');
     if (vistasRestantes <= 2) {
         alertVistas.classList.remove("d-none");
     } else {
@@ -547,26 +579,26 @@ function actualizarVistaConMensaje(message, messagedetails, banerUser, vistasRes
 // el mensaje está listo y se pone en marcha en el clic de "Abrir mensaje".
 // Si aun así el navegador lo bloquea, se muestra un botón para activarla.
 
-let ytPlayer = null;
+let ytPlayer: YTPlayer | null = null;
 let ytPlayerListo = false;
-let ytApiPromesa = null;
+let ytApiPromesa: Promise<YTNamespace> | null = null;
 let musicaSolicitada = false;
-let musicaVigilancia = null;
+let musicaVigilancia: ReturnType<typeof setTimeout> | undefined;
 
-function idVideoYoutube(embedUrl) {
+function idVideoYoutube(embedUrl: string): string | null {
     const coincidencia = /\/embed\/([\w-]{6,20})/.exec(embedUrl);
     return coincidencia ? coincidencia[1] : null;
 }
 
-function cargarApiYoutube() {
+function cargarApiYoutube(): Promise<YTNamespace> {
     if (window.YT && window.YT.Player) return Promise.resolve(window.YT);
     if (ytApiPromesa) return ytApiPromesa;
 
-    ytApiPromesa = new Promise((resolve, reject) => {
+    ytApiPromesa = new Promise<YTNamespace>((resolve, reject) => {
         const anterior = window.onYouTubeIframeAPIReady;
         window.onYouTubeIframeAPIReady = () => {
             if (typeof anterior === "function") anterior();
-            resolve(window.YT);
+            resolve(window.YT!);
         };
 
         const script = document.createElement("script");
@@ -581,7 +613,7 @@ function cargarApiYoutube() {
 
 // El contenedor vive fuera de .card (que se reescribe con innerHTML en cada
 // grupo): mover o recrear un iframe lo recarga y cortaría la música.
-function contenedorReproductor() {
+function contenedorReproductor(): HTMLElement {
     let contenedor = document.getElementById("reproductorYoutubeContainer");
     if (contenedor) return contenedor;
 
@@ -598,14 +630,14 @@ function contenedorReproductor() {
     const escenario = document.querySelector(".vw-stage") || document.body;
     escenario.appendChild(contenedor);
 
-    contenedor.querySelector("#btnActivarMusica").addEventListener("click", () => {
+    contenedor.querySelector("#btnActivarMusica")!.addEventListener("click", () => {
         reproducirMusica();
     });
 
     return contenedor;
 }
 
-function prepararReproductor() {
+function prepararReproductor(): void {
     if (ytPlayer) return;
 
     const embed = safeYoutubeEmbed(messageLinkSong, DEFAULT_EMBED_SONG);
@@ -647,13 +679,13 @@ function prepararReproductor() {
         .catch(error => console.error(error));
 }
 
-function iniciarMusica() {
+function iniciarMusica(): void {
     musicaSolicitada = true;
     contenedorReproductor().classList.remove("vw-player-oculto");
     reproducirMusica();
 }
 
-function reproducirMusica() {
+function reproducirMusica(): void {
     if (!ytPlayer || !ytPlayerListo) {
         // Aún cargando: onReady lo intentará y la vigilancia ofrecerá el botón.
         vigilarMusica();
@@ -672,12 +704,12 @@ function reproducirMusica() {
 }
 
 // Si a los pocos segundos no suena (bloqueo de autoplay), se pide un toque.
-function vigilarMusica() {
+function vigilarMusica(): void {
     clearTimeout(musicaVigilancia);
     musicaVigilancia = setTimeout(() => {
         const sonando = ytPlayer && ytPlayerListo
             && typeof ytPlayer.getPlayerState === "function"
-            && ytPlayer.getPlayerState() === window.YT.PlayerState.PLAYING
+            && ytPlayer.getPlayerState() === window.YT?.PlayerState.PLAYING
             && !ytPlayer.isMuted();
 
         if (!sonando) {
@@ -686,14 +718,14 @@ function vigilarMusica() {
     }, 2500);
 }
 
-function ocultarBotonActivarMusica() {
+function ocultarBotonActivarMusica(): void {
     clearTimeout(musicaVigilancia);
     document.getElementById("btnActivarMusica")?.classList.add("d-none");
 }
 
 
-function normalizarReacciones(reactions) {
-    const counts = {
+function normalizarReacciones(reactions: Partial<ResumenReacciones> | null | undefined): ResumenReacciones {
+    const counts: Record<TipoReaccion, number> = {
         like: 0,
         love: 0,
         smile: 0,
@@ -707,12 +739,12 @@ function normalizarReacciones(reactions) {
     };
 }
 
-async function cargarReacciones() {
+async function cargarReacciones(): Promise<ResumenReacciones> {
     if (!currentMessageHash) return normalizarReacciones(currentReactions);
 
     const encodedId = encodeURIComponent(currentMessageHash);
     const response = await fetch(`/api/message/${encodedId}/reactions`);
-    const data = await response.json();
+    const data: RespuestaReacciones = await response.json();
 
     if (!response.ok || !data.success) {
         throw new Error(data.error || "No se pudieron cargar las reacciones");
@@ -722,33 +754,33 @@ async function cargarReacciones() {
     return currentReactions;
 }
 
-function pintarReacciones(reactionsDiv) {
+function pintarReacciones(reactionsDiv: HTMLElement): void {
     const reactions = normalizarReacciones(currentReactions);
 
-    reactionsDiv.querySelectorAll(".reaction-button").forEach(button => {
-        const reactionType = button.dataset.reactionType;
+    reactionsDiv.querySelectorAll<HTMLButtonElement>(".reaction-button").forEach(button => {
+        const reactionType = button.dataset.reactionType as TipoReaccion;
         const total = reactions.counts[reactionType] || 0;
         const count = button.querySelector(".reaction-count");
 
         button.classList.toggle("active", reactions.selectedReaction === reactionType);
-        if (count) count.textContent = total;
+        if (count) count.textContent = String(total);
     });
 }
 
-async function guardarReaccion(reactionType, button, reactionsDiv) {
+async function guardarReaccion(reactionType: TipoReaccion, button: HTMLButtonElement, reactionsDiv: HTMLElement): Promise<void> {
     if (!currentMessageHash) return;
 
     const encodedId = encodeURIComponent(currentMessageHash);
     const wasActive = button.classList.contains("active");
     const method = wasActive ? "DELETE" : "POST";
-    const options = {
+    const options: RequestInit = {
         method,
         headers: { "Content-Type": "application/json" }
     };
 
     if (!wasActive) {
-        const viewerName = document.getElementById("reactionViewerName")?.value || "";
-        const comment = document.getElementById("reactionComment")?.value || "";
+        const viewerName = (document.getElementById("reactionViewerName") as HTMLInputElement | null)?.value || "";
+        const comment = (document.getElementById("reactionComment") as HTMLTextAreaElement | null)?.value || "";
 
         options.body = JSON.stringify({
             reactionType,
@@ -761,7 +793,7 @@ async function guardarReaccion(reactionType, button, reactionsDiv) {
 
     try {
         const response = await fetch(`/api/message/${encodedId}/reactions`, options);
-        const data = await response.json();
+        const data: RespuestaReacciones = await response.json();
 
         if (!response.ok || !data.success) {
             throw new Error(data.error || "No se pudo guardar la reaccion");
@@ -771,13 +803,13 @@ async function guardarReaccion(reactionType, button, reactionsDiv) {
         pintarReacciones(reactionsDiv);
     } catch (error) {
         console.error(error);
-        mensajeNoDisponible(error.message || "Error al guardar la reaccion");
+        mensajeNoDisponible((error as Error).message || "Error al guardar la reaccion");
     } finally {
         button.disabled = false;
     }
 }
 
-function agregarReacciones(container) {
+function agregarReacciones(container: HTMLElement): void {
     const reactionForm = document.createElement("div");
     reactionForm.className = "reaction-form";
     reactionForm.innerHTML = `
@@ -801,7 +833,7 @@ function agregarReacciones(container) {
     const reactionsDiv = document.createElement("div");
     reactionsDiv.className = "reactions";
 
-    const reacciones = [
+    const reacciones: { type: TipoReaccion; icon: string; label: string }[] = [
         { type: "like", icon: "fa-thumbs-up", label: "Me gusta" },
         { type: "love", icon: "fa-heart", label: "Me encanta" },
         { type: "smile", icon: "fa-face-smile", label: "Sonrisa" },

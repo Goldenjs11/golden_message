@@ -1,0 +1,120 @@
+// Tipos compartidos por los scripts del frontend. Este archivo solo existe para
+// el type checker: nunca se sirve al navegador.
+
+declare global {
+  /** Usuario guardado en sessionStorage.infoUsuario tras el login (POST /api/login). */
+  interface InfoUsuario {
+    id: number;
+    username?: string | null;
+    email?: string | null;
+    telefono?: string | null;
+    id_sesion?: number;
+  }
+
+  /** Módulo del panel guardado en sessionStorage.permisos (GET /api/permisos). */
+  interface PermisoModulo {
+    id: number;
+    nombre: string | null;
+    contenido: string | null;
+    icono: string | null;
+    color: string | null;
+    ruta: string | null;
+    boton: string | null;
+    estado: boolean | null;
+  }
+
+  /** Detalle (diapositiva) de un mensaje, tal como lo devuelve la API. */
+  interface DetalleMensaje {
+    id?: number | string | null;
+    message_id?: number;
+    detail: string | null;
+    position: string | null;
+    priority: number | string | null;
+    display_time: number | string | null;
+    font_size: string | null;
+    font_family: string | null;
+    background_color: string | null;
+    background_color2: string | null;
+    text_color: string | null;
+    text_color2: string | null;
+  }
+
+  /** Mensaje sin el hash de la contraseña (serializeMessage en el backend). */
+  interface Mensaje {
+    id: number;
+    user_id: number;
+    title: string;
+    max_views: number | null;
+    views_count: number;
+    expires_at: string | null;
+    start_date: string | null;
+    estado: boolean;
+    has_password?: boolean;
+    link_song: string | null;
+    compartido: boolean;
+    link: string | null;
+    qr_code: string | null;
+    hash_link_id: string | null;
+    created_at: string;
+    updated_at?: string;
+    details?: DetalleMensaje[];
+  }
+
+  type TipoReaccion = 'like' | 'love' | 'smile' | 'clap' | 'star';
+
+  interface ResumenReacciones {
+    counts: Record<TipoReaccion, number>;
+    selectedReaction: TipoReaccion | null;
+  }
+
+  /** Perfil público del creador que se pinta como banner en la vista pública. */
+  interface BannerUsuario {
+    username_public: string | null;
+    instagram_link: string | null;
+    facebook_link: string | null;
+    banner_bg1: string | null;
+    banner_bg2: string | null;
+    banner_text1: string | null;
+    banner_text2: string | null;
+  }
+
+  // Bootstrap 5 llega por CDN (bootstrap.bundle.min.js): solo lo que se usa.
+  const bootstrap: {
+    Modal: new (elemento: Element | string, opciones?: Record<string, unknown>) => { show(): void; hide(): void };
+    Alert: { getOrCreateInstance(elemento: Element): { close(): void } };
+  };
+
+  // API de iframes de YouTube (https://www.youtube.com/iframe_api): solo lo que se usa.
+  interface YTPlayer {
+    unMute(): void;
+    isMuted(): boolean;
+    setVolume(volumen: number): void;
+    playVideo(): void;
+    getPlayerState(): number;
+  }
+
+  interface YTNamespace {
+    Player: new (
+      elementoId: string,
+      opciones: {
+        width?: string;
+        height?: string;
+        videoId?: string | null;
+        playerVars?: Record<string, string | number | null>;
+        events?: {
+          onReady?: () => void;
+          onStateChange?: (evento: { data: number }) => void;
+        };
+      }
+    ) => YTPlayer;
+    PlayerState: { PLAYING: number };
+  }
+
+  interface Window {
+    gmTheme?: { aplicarTema(tema: string): void; alternarTema(): void };
+    onYouTubeIframeAPIReady?: () => void;
+    YT?: YTNamespace;
+  }
+}
+
+export {};

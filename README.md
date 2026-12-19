@@ -4,7 +4,7 @@ Golden Message es una aplicación web para crear **mensajes animados que se comp
 
 - **Backend:** TypeScript sobre Node.js 26 + Express 5 (ES Modules). Node ejecuta los `.ts` directamente, sin paso de compilación
 - **Base de datos:** PostgreSQL (esquema `goldenmessages`)
-- **Frontend:** HTML, CSS y JavaScript sin framework, servido por el propio Express
+- **Frontend:** HTML, CSS y TypeScript sin framework, servido por el propio Express
 - **Correo:** [Resend](https://resend.com) (verificación de cuenta y avisos de visualización)
 
 ## Índice de la documentación
@@ -74,6 +74,15 @@ El backend y los tests están en TypeScript. Node 26 ejecuta los `.ts` quitando 
 - Los tipos de las tablas están en `backend/src/types/db.ts`; si cambias `database/schema.sql`, actualízalos. `backend/src/types/express.d.ts` añade `req.usuario`.
 - El CI ejecuta `pnpm typecheck` dentro del job *Lint*.
 
+### Frontend
+
+Los scripts de las páginas están en `frontend/ts/` y son scripts clásicos de navegador (sin `import`/`export`). Las páginas siguen pidiendo `/js/<ruta>.js`: el servidor lee `frontend/ts/<ruta>.ts`, le quita los tipos con [amaro](https://github.com/nodejs/amaro) (el mismo *type stripping* de Node) y lo guarda en memoria (`backend/src/config/frontendScripts.ts`). No hay build ni archivos generados.
+
+- `frontend/tsconfig.json` comprueba los tipos con la librería del DOM. `moduleDetection: force` hace que cada archivo se revise por separado, aunque en el navegador compartan el ámbito global.
+- Los tipos comunes (respuestas de la API, `bootstrap`, la API de YouTube) están en `frontend/ts/types/global.d.ts`.
+- Las funciones que se llaman desde `onclick` en el HTML se declaran con un comentario `/* exported nombre */` para ESLint.
+- `tests/frontend.test.ts` comprueba que cada script queda como JavaScript válido y que `/js/...` no sirve nada fuera de `frontend/ts`.
+
 ## Tests
 
 Los tests están en `tests/` y usan `node:test` + `supertest` contra la app de Express importada directamente (sin levantar puerto).
@@ -102,7 +111,8 @@ backend/
 database/              # scripts SQL
 frontend/
   pages/               # HTML (públicas y /admin)
-  js/  styles/  assets/
+  ts/                  # scripts de las páginas en TypeScript (se sirven como /js/*.js)
+  styles/  assets/
 tests/
 docs/
 ```

@@ -1,12 +1,29 @@
-let idUsuarioA = null;
-let messagesd = {};
-let filteredCatalogoMessages = [];
+// ts/admin/menu.ts (se sirve como /js/admin/menu.js): inicio del panel.
+/* exported nuevoMensaje */ // se llama desde onclick en menu.html
+
+/** Mensaje del listado completo (POST /api/messages con messageCompleto). */
+type MensajeMenu = Pick<Mensaje, 'id' | 'title' | 'estado' | 'compartido' | 'created_at' | 'link_song'> & {
+  details?: DetalleMensaje[];
+  // openMessage los lee, pero la API no los envía (se muestran como "undefined").
+  owner?: string;
+  time?: string;
+  preview?: string;
+};
+
+interface ContactoDemo {
+  id: number;
+  name: string;
+  subtitle: string;
+}
+
+let idUsuarioA: number | null = null;
+let messagesd: { success?: boolean; messages?: MensajeMenu[] } = {};
+let filteredCatalogoMessages: MensajeMenu[] = [];
 let currentGroupIndex = 0;
-let groupedMessages = [];
-let messageLinkSong = null;
+let groupedMessages: DetalleMensaje[][] = [];
 
 // Escapa texto antes de interpolarlo en innerHTML (títulos de otros usuarios, etc.).
-function escapeHtml(value) {
+function escapeHtml(value: unknown): string {
   return String(value ?? "")
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
@@ -17,7 +34,7 @@ function escapeHtml(value) {
 
 // Solo se aceptan embeds HTTPS de YouTube como src del reproductor; cualquier otro
 // valor (p. ej. "javascript:...") se sustituye por la canción por defecto.
-function safeYoutubeEmbed(url, fallback) {
+function safeYoutubeEmbed(url: unknown, fallback: string): string {
   const valido = /^https:\/\/(www\.)?youtube(-nocookie)?\.com\/embed\/[\w-]{6,20}(\?[\w\-=&%.]*)?$/;
   return typeof url === "string" && valido.test(url.trim()) ? url.trim() : fallback;
 }
@@ -26,8 +43,8 @@ function safeYoutubeEmbed(url, fallback) {
 
 document.addEventListener("DOMContentLoaded", async () => {
   cargarUsuarioDesdeSessionStorage();
-  const infoUsuario = JSON.parse(sessionStorage.getItem('infoUsuario'));
-  const permisos = JSON.parse(sessionStorage.getItem('permisos'));
+  const infoUsuario: InfoUsuario | null = JSON.parse(sessionStorage.getItem('infoUsuario') ?? 'null');
+  const permisos: PermisoModulo[] | null = JSON.parse(sessionStorage.getItem('permisos') ?? 'null');
   if (!infoUsuario) {
     window.location.href = "/"; // Redirigir al login si no hay info de usuario
     return;
@@ -69,7 +86,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
 
 // === Datos demo (sustituye por tu API) ===
-const contacts = [
+const contacts: ContactoDemo[] = [
   { id: 1, name: 'Carolina', subtitle: 'Le dejó un mensaje de audio' },
   { id: 2, name: 'Miguel', subtitle: 'Compartió un mensaje privado' },
   { id: 3, name: 'Paula', subtitle: 'Mensaje programado para hoy' },
@@ -78,16 +95,17 @@ const contacts = [
 
 
 
-const contactsList = document.getElementById('contactsList');
-const messagesList = document.getElementById('messagesList');
-const viewer = document.getElementById('viewer');
-const viewerTitle = document.getElementById('viewerTitle');
-const viewerSubtitle = document.getElementById('viewerSubtitle');
-const qrImage = document.getElementById('qrImage');
-const bannerMini = document.getElementById('bannerMini');
+// Elementos de menu.html. Si alguno falta, el script falla igual que antes.
+const contactsList = document.getElementById('contactsList')!;
+const messagesList = document.getElementById('messagesList')!;
+const viewer = document.getElementById('viewer')!;
+const viewerTitle = document.getElementById('viewerTitle')!;
+const viewerSubtitle = document.getElementById('viewerSubtitle')!;
+const qrImage = document.getElementById('qrImage') as HTMLImageElement;
+const bannerMini = document.getElementById('bannerMini')!;
 
 // ✅ Renderizar lista de contactos
-function renderContacts() {
+function renderContacts(): void {
   contactsList.innerHTML = '';
   contacts.forEach(c => {
     const el = document.createElement('div');
@@ -108,7 +126,7 @@ function renderContacts() {
 }
 
 // ✅ Renderizar lista de mensajes desde backend (manteniendo time y compartido)
-function renderMessages() {
+function renderMessages(): void {
   messagesList.innerHTML = '';
 
   if (!filteredCatalogoMessages || filteredCatalogoMessages.length === 0) {
@@ -127,7 +145,7 @@ filteredCatalogoMessages.forEach(m => {
 
   const el = document.createElement('div');
   el.className = 'card-msg';
-  el.setAttribute("data-id-message", m.id); // clave para observer
+  el.setAttribute("data-id-message", String(m.id)); // clave para observer
 
   el.innerHTML = `
     <div class="card-msg-head">
@@ -157,10 +175,10 @@ activarObserver();
 }
 
 
-let lastActiveId = null;
-let observer = null;
+let lastActiveId: string | null = null;
+let observer: IntersectionObserver | null = null;
 
-function activarObserver() {
+function activarObserver(): void {
   if (observer) observer.disconnect(); // limpiar si ya existe
 
   const options = {
@@ -175,8 +193,8 @@ function activarObserver() {
     if (visibles.length === 0) return;
 
     // Calcular cuál está más cerca del centro de la pantalla
-    let centroPantalla = window.innerHeight / 2;
-    let masCercano = visibles.reduce((prev, curr) => {
+    const centroPantalla = window.innerHeight / 2;
+    const masCercano = visibles.reduce((prev, curr) => {
       const rect = curr.target.getBoundingClientRect();
       const centroCard = rect.top + rect.height / 2;
       const distancia = Math.abs(centroPantalla - centroCard);
@@ -188,7 +206,7 @@ function activarObserver() {
       return distancia < distanciaPrev ? curr : prev;
     });
 
-    const card = masCercano.target;
+    const card = masCercano.target as HTMLElement;
     const idMessage = card.getAttribute("data-id-message");
 
     // Si ya está activo, no repetir
@@ -198,28 +216,28 @@ function activarObserver() {
     if (lastActiveId) {
       const oldContainer = document.getElementById(`contenedorMensajes-${lastActiveId}`);
       if (oldContainer) oldContainer.innerHTML = "";
-      const oldIframe = document.getElementById(`youtubePlayer-${lastActiveId}`);
+      const oldIframe = document.getElementById(`youtubePlayer-${lastActiveId}`) as HTMLIFrameElement | null;
       if (oldIframe) oldIframe.src = ""; // parar video
     }
 
     lastActiveId = idMessage;
 
-    const details = JSON.parse(card.dataset.details);
-    const linkSong = card.dataset.linkSong;
+    const details: DetalleMensaje[] = JSON.parse(card.dataset.details ?? '[]');
+    const linkSong = card.dataset.linkSong ?? '';
 
     currentGroupIndex = 0;
-    mostrarGrupo(details, currentGroupIndex, idMessage, linkSong);
+    mostrarGrupo(details, currentGroupIndex, idMessage ?? '', linkSong);
   }, options);
 
-  document.querySelectorAll('.card-msg').forEach(card => observer.observe(card));
+  document.querySelectorAll('.card-msg').forEach(card => observer!.observe(card));
 }
 
 
 
-function timeAgo(dateString) {
+function timeAgo(dateString: string): string {
   const date = new Date(dateString);
   const now = new Date();
-  const diff = (now - date) / 1000; // diferencia en segundos
+  const diff = (now.getTime() - date.getTime()) / 1000; // diferencia en segundos
 
   if (diff < 60) return "hace unos segundos";
   if (diff < 3600) return `hace ${Math.floor(diff / 60)} min`;
@@ -232,7 +250,7 @@ function timeAgo(dateString) {
 
 
 // ✅ Abrir contacto
-function openContact(c) {
+function openContact(c: ContactoDemo): void {
   viewerTitle.textContent = c.name;
   viewerSubtitle.textContent = c.subtitle;
 
@@ -246,12 +264,12 @@ function openContact(c) {
     </div>
   `;
 
-  bannerMini.querySelector('div').textContent = c.name;
+  bannerMini.querySelector('div')!.textContent = c.name;
   qrImage.src = `https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=https://golden-message.app/m/${c.id}`;
 }
 
 // ✅ Abrir mensaje
-function openMessage(m) {
+function openMessage(m: MensajeMenu): void {
   viewerTitle.textContent = m.title;
   viewerSubtitle.textContent = `${m.owner} • ${m.time}`;
 
@@ -267,7 +285,7 @@ function openMessage(m) {
 }
 
 // ✅ Crear nuevo mensaje
-function nuevoMensaje() {
+function nuevoMensaje(): void {
   window.location.href = '/admin/creacionmensajes';
 }
 
@@ -276,11 +294,11 @@ function nuevoMensaje() {
 renderContacts(); renderMessages();
 
 // 📌 Cargar usuario desde sessionStorage
-function cargarUsuarioDesdeSessionStorage() {
+function cargarUsuarioDesdeSessionStorage(): void {
   const storedInfoUsuario = sessionStorage.getItem('infoUsuario');
   if (storedInfoUsuario) {
     try {
-      const infoUsuario = JSON.parse(storedInfoUsuario);
+      const infoUsuario: InfoUsuario = JSON.parse(storedInfoUsuario);
       idUsuarioA = infoUsuario.id || null;
     } catch (error) {
       console.error("Error al parsear infoUsuario:", error);
@@ -291,7 +309,7 @@ function cargarUsuarioDesdeSessionStorage() {
 
 
 /* Funcion Mostrar Mensajes */
-function mostrarGrupo(messageDetails, index, idMessage, messageLinkSong) {
+function mostrarGrupo(messageDetails: DetalleMensaje[], index: number, idMessage: string, messageLinkSong: string): void {
   groupedMessages = agruparPorPosition(messageDetails);
 
   // 👉 Si llegamos al final de los grupos → reiniciamos en 0 después de un pequeño delay
@@ -304,7 +322,7 @@ function mostrarGrupo(messageDetails, index, idMessage, messageLinkSong) {
   }
 
   const grupo = groupedMessages[index];
-  const container = document.getElementById(`message-${idMessage}`);
+  const container = document.getElementById(`message-${idMessage}`)!;
 
   // Si es la primera vez → creamos la estructura base con IDs únicos
   if (!document.getElementById(`contenedorMensajes-${idMessage}`)) {
@@ -327,10 +345,10 @@ function mostrarGrupo(messageDetails, index, idMessage, messageLinkSong) {
     `;
   }
 
-  const contenedorMensajes = document.getElementById(`contenedorMensajes-${idMessage}`);
+  const contenedorMensajes = document.getElementById(`contenedorMensajes-${idMessage}`)!;
   contenedorMensajes.innerHTML = "";
 
-  const contador = document.getElementById(`contadorGrupos-${idMessage}`);
+  const contador = document.getElementById(`contadorGrupos-${idMessage}`)!;
   contador.textContent = `Mostrando grupo ${index + 1} de ${groupedMessages.length}`;
 
   // Ordenar mensajes por prioridad
@@ -338,7 +356,7 @@ function mostrarGrupo(messageDetails, index, idMessage, messageLinkSong) {
   const mensajesPrincipales = grupo.filter(msg => msg.priority === 2);
   const pie = grupo.find(msg => msg.priority === 3);
 
-  const mensajesOrdenados = [];
+  const mensajesOrdenados: DetalleMensaje[] = [];
   if (titulo) mensajesOrdenados.push(titulo);
   mensajesOrdenados.push(...mensajesPrincipales);
   if (pie) mensajesOrdenados.push(pie);
@@ -356,7 +374,7 @@ function mostrarGrupo(messageDetails, index, idMessage, messageLinkSong) {
     }
 
     // Fuente y transición
-    msgDiv.style.fontFamily = msg.font_family;
+    msgDiv.style.fontFamily = msg.font_family ?? "";
     msgDiv.style.fontSize = `${msg.font_size}px`;
     msgDiv.style.transition = "opacity 0.5s ease-in-out";
 
@@ -367,8 +385,8 @@ function mostrarGrupo(messageDetails, index, idMessage, messageLinkSong) {
     // 🎨 Texto (gradiente o color sólido)
     if (msg.text_color && msg.text_color2) {
       textoElemento.style.background = `linear-gradient(135deg, ${msg.text_color}, ${msg.text_color2})`;
-      textoElemento.style.webkitBackgroundClip = "text";
-      textoElemento.style.webkitTextFillColor = "transparent";
+      textoElemento.style.setProperty("-webkit-background-clip", "text");
+      textoElemento.style.setProperty("-webkit-text-fill-color", "transparent");
     } else {
       textoElemento.style.color = msg.text_color || "#000000";
     }
@@ -379,7 +397,7 @@ function mostrarGrupo(messageDetails, index, idMessage, messageLinkSong) {
     // Animación máquina de escribir
     setTimeout(() => {
       msgDiv.classList.remove("opacity-0");
-      escribirTexto(textoElemento, msg.detail, 35, () => {
+      escribirTexto(textoElemento, msg.detail ?? "", 35, () => {
         mensajesCompletados++;
 
         setTimeout(() => {
@@ -396,7 +414,7 @@ function mostrarGrupo(messageDetails, index, idMessage, messageLinkSong) {
             }
 
           }, 500);
-        }, msg.display_time * 1000);
+        }, Number(msg.display_time) * 1000);
       });
     }, idx * 300);
   });
@@ -408,7 +426,7 @@ function mostrarGrupo(messageDetails, index, idMessage, messageLinkSong) {
 
 
 // Función para animar texto con efecto máquina de escribir
-function escribirTexto(elemento, texto, velocidad = 40, callback) {
+function escribirTexto(elemento: HTMLElement, texto: string, velocidad = 40, callback?: () => void): void {
   let i = 0;
   elemento.textContent = "";
 
@@ -433,18 +451,19 @@ function escribirTexto(elemento, texto, velocidad = 40, callback) {
 
 
 
-function agruparPorPosition(mensajes) {
-  const grupos = {};
+function agruparPorPosition(mensajes: DetalleMensaje[]): DetalleMensaje[][] {
+  const grupos: Record<string, DetalleMensaje[]> = {};
 
   mensajes.forEach(msg => {
-    if (!grupos[msg.position]) {
-      grupos[msg.position] = [];
+    const posicion = String(msg.position);
+    if (!grupos[posicion]) {
+      grupos[posicion] = [];
     }
-    grupos[msg.position].push(msg);
+    grupos[posicion].push(msg);
   });
 
   // Ordenar grupos por position
   return Object.keys(grupos)
-    .sort((a, b) => a - b)
+    .sort((a, b) => Number(a) - Number(b))
     .map(pos => grupos[pos]);
 }

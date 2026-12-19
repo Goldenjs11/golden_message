@@ -12,15 +12,16 @@
 
 
     let currentIndex = 0;
-    const leftVid = document.getElementById("leftVid");
-    const centerVid = document.getElementById("centerVid");
-    const rightVid = document.getElementById("rightVid");
-    const gallery = document.getElementById("videoGallery");
-    const leftWrap = document.getElementById("leftWrap");
-    const rightWrap = document.getElementById("rightWrap");
+    // Elementos fijos de about.html.
+    const leftVid = document.getElementById("leftVid") as HTMLVideoElement;
+    const centerVid = document.getElementById("centerVid") as HTMLVideoElement;
+    const rightVid = document.getElementById("rightVid") as HTMLVideoElement;
+    const gallery = document.getElementById("videoGallery")!;
+    const leftWrap = document.getElementById("leftWrap")!;
+    const rightWrap = document.getElementById("rightWrap")!;
 
     // Carga las fuentes en los elementos de video (usa video.src para mayor compatibilidad)
-    function applySources() {
+    function applySources(): void {
       leftVid.src = videos[(currentIndex) % videos.length];
       centerVid.src = videos[(currentIndex + 1) % videos.length];
       rightVid.src = videos[(currentIndex + 2) % videos.length];
@@ -38,7 +39,7 @@
     }
 
     // Rotar al siguiente (suave)
-    function rotateNext() {
+    function rotateNext(): void {
       gallery.classList.add("fading");            // atenuar suavemente
       setTimeout(() => {
         currentIndex = (currentIndex + 1) % videos.length;
@@ -49,7 +50,7 @@
     }
 
     // Rotar al anterior (suave)
-    function rotatePrev() {
+    function rotatePrev(): void {
       gallery.classList.add("fading");
       setTimeout(() => {
         currentIndex = (currentIndex - 1 + videos.length) % videos.length;
@@ -59,7 +60,7 @@
     }
 
     // Inicializar
-    function initGallery() {
+    function initGallery(): void {
   
       applySources();
 
