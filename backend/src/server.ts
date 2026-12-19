@@ -101,11 +101,18 @@ app.get("/admin/creacionmensajes",authorization.soloSesion, authorization.verifi
 app.get("/admin/perfil",authorization.soloSesion, authorization.verificarPermiso("Gestión de Perfil"), (req, res) => {    
   res.sendFile(path.join(__dirname, "../../frontend/pages/admin", "gestion de perfil.html"));
 });
+app.get("/admin/contenedores",authorization.soloSesion, authorization.verificarPermiso("Contenedores"), (req, res) => {
+  res.sendFile(path.join(__dirname, "../../frontend/pages/admin", "contenedores.html"));
+});
 app.get("/admin/detallemensajes",authorization.soloSesion, (req, res) => {    
   res.sendFile(path.join(__dirname, "../../frontend/pages/admin", "detalle mensajes.html"));
 });
 app.get("/views_message", (req, res) => {    
   res.sendFile(path.join(__dirname, "../../frontend/pages", "views_mensajes.html"));
+});
+
+app.get("/contenedor", (req, res) => {
+  res.sendFile(path.join(__dirname, "../../frontend/pages", "views_contenedor.html"));
 });
 
 app.use(notFoundHandler);

@@ -111,3 +111,24 @@ export interface PermisoRow {
   boton: string | null;
   estado: boolean | null;
 }
+
+/** Contenedor: un enlace/QR que agrupa varios mensajes (database/message_containers.sql). */
+export interface ContainerRow {
+  id: number;
+  user_id: number;
+  title: string;
+  description: string | null;
+  estado: boolean;
+  hash_link_id: string | null;
+  link: string | null;
+  qr_code: string | null;
+  created_at: Date;
+  updated_at: Date;
+}
+
+export interface ContainerItemRow {
+  id: number;
+  container_id: number;
+  message_id: number;
+  position: number;
+}

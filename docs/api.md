@@ -189,6 +189,32 @@ Crea o sustituye la reacción del visitante. `201` `{ success: true, message, re
 
 Borra la reacción del visitante actual.
 
+## Contenedores
+
+Un contenedor agrupa varios mensajes propios bajo un solo enlace y QR. El dueño se toma de la sesión.
+
+### `GET /api/containers` · Sesión
+
+`200` `{ success, containers: [ { id, user_id, title, description, estado, hash_link_id, link, qr_code, created_at, updated_at, message_ids: [..] } ], messages: [ { id, title, estado, theme, created_at } ] }`. `messages` son los mensajes propios que se pueden meter en un contenedor.
+
+### `POST /api/containers` · Sesión
+
+Body: `{ title, description?, estado?, message_ids: [id, ...] }`. `title` de 2 a 150 caracteres, `description` hasta 500, `estado` booleano (por defecto `true`), `message_ids` de 1 a 50 ids sin repetir, en el orden en que se mostrarán. Todos los mensajes deben ser del usuario.
+
+`201` `{ success, message, container }` · `400` `{ success: false, error }`.
+
+### `PUT /api/containers/:id` · Dueño del contenedor (o administrador)
+
+Mismo body que al crear; reemplaza título, descripción, estado y la lista de mensajes. El enlace y el QR no cambian. `200` `{ success, message, container }` · `403` · `404`.
+
+### `DELETE /api/containers/:id` · Dueño del contenedor (o administrador)
+
+Borra el contenedor (no sus mensajes). `200` `{ success, message }` · `403` · `404`.
+
+### `GET /api/container/:hash` · Pública
+
+No consume vistas de ningún mensaje. `200` `{ success, content: { title, description, banerUser, messages: [ { title, theme, hash_link_id } ] } }` con solo los mensajes activos, en orden · `403` `{ success: false, error, disponible: false }` si el contenedor está desactivado · `404`. Límite: 60 peticiones por minuto e IP.
+
 ## Perfil de usuario
 
 ### `GET /api/user/:id` · Dueño
@@ -216,11 +242,13 @@ Devuelven HTML, no JSON.
 | `GET /` | Pública (presentación) |
 | `GET /login`, `GET /register` | Pública |
 | `GET /verificar/:token` | Pública. Verifica la cuenta y redirige a `/login?verified=1` o `?verified=0` |
-| `GET /views_message?id_messagge=<hash>` | Pública. Visor del mensaje |
+| `GET /views_message?id_messagge=<hash>` | Pública. Visor del mensaje (con `&contenedor=<hash>` muestra «Volver a los mensajes») |
+| `GET /contenedor?id=<hash>` | Pública. Lista de mensajes de un contenedor |
 | `GET /admin` | Sesión de cuenta verificada |
 | `GET /admin/gestionmensajes` | Sesión + permiso «Gestión de Mensajes» |
 | `GET /admin/creacionmensajes` | Sesión + permiso «Crear Mensaje» |
 | `GET /admin/perfil` | Sesión + permiso «Gestión de Perfil» |
+| `GET /admin/contenedores` | Sesión + permiso «Contenedores» |
 | `GET /admin/detallemensajes` | Sesión de cuenta verificada |
 
 ## Rutas no expuestas

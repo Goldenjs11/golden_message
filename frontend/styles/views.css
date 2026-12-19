@@ -576,3 +576,19 @@
   position: relative;
   z-index: 1;
 }
+
+/* Botón "Volver al contenedor" en la vista de un mensaje abierto desde un contenedor */
+.vw-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  max-width: 600px;
+  font-size: var(--gm-text-sm);
+  color: var(--gm-text-muted);
+  text-decoration: none;
+}
+
+.vw-back:hover {
+  color: var(--gm-gold);
+}

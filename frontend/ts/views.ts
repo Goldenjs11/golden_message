@@ -88,6 +88,7 @@ function cargarMensaje(): void {
     const params = new URLSearchParams(window.location.search);
     const messageId = params.get('id_messagge');
     currentMessageHash = messageId;
+    mostrarVueltaAlContenedor(params.get('contenedor'));
     configurarBotonDetalles(false);
 
 
@@ -165,6 +166,14 @@ function cargarMensaje(): void {
             mensajeNoDisponible("Error al cargar el mensaje");
             configurarBotonDetalles(false);
         });
+}
+
+// Si el mensaje se abrió desde un contenedor, enlaza de vuelta a su lista.
+function mostrarVueltaAlContenedor(hashContenedor: string | null): void {
+    const enlace = document.getElementById('backToContainer') as HTMLAnchorElement | null;
+    if (!enlace || !hashContenedor) return;
+    enlace.href = `/contenedor?id=${encodeURIComponent(hashContenedor)}`;
+    enlace.classList.remove('d-none');
 }
 
 function poblaBaner(datosBaner: BannerUsuario | undefined): void {

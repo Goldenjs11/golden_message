@@ -14,11 +14,12 @@ Aplícalos en este orden:
 | 2 | `database/message_reactions.sql` | Crea `message_reactions` con sus índices |
 | 3 | `database/message_reactions_add_comment_fields.sql` | Migración: añade `viewer_name` y `comment` a `message_reactions` (no hace nada si ya existen) |
 | 4 | `database/message_appearance.sql` | Migración: añade `messages.theme` y `message_details.animation` (no hace nada si ya existen) |
+| 5 | `database/message_containers.sql` | Migración: crea `message_containers` y `message_container_items`, y el módulo «Contenedores» del panel con su permiso para los roles 1 y 2 |
 
 Todos son idempotentes (`IF NOT EXISTS`, `ON CONFLICT DO NOTHING`), se pueden volver a ejecutar.
 
 ```bash
-for f in schema message_reactions message_reactions_add_comment_fields message_appearance; do
+for f in schema message_reactions message_reactions_add_comment_fields message_appearance message_containers; do
   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "database/$f.sql"
 done
 ```
@@ -37,6 +38,9 @@ erDiagram
     messages ||--o{ message_reactions : recibe
     messages ||--o{ message_recipients : "se comparte con"
     permisos_modulos ||--o{ permisos_asignados : asigna
+    users ||--o{ message_containers : crea
+    message_containers ||--o{ message_container_items : contiene
+    messages ||--o{ message_container_items : "está en"
 ```
 
 ## Tablas
@@ -89,6 +93,11 @@ El script crea tres módulos y los asigna a los roles 1 y 2:
 | Gestión de Mensajes | `/admin/gestionmensajes` |
 | Crear Mensaje | `/admin/creacionmensajes` |
 | Gestión de Perfil | `/admin/perfil` |
+| Contenedores | `/admin/contenedores` (lo crea `message_containers.sql`) |
+
+### `message_containers` y `message_container_items`
+
+Un contenedor agrupa varios mensajes de su dueño bajo un único enlace (`<APP_URL>/contenedor?id=<hash_link_id>`) y código QR (`qr_code`, PNG en base64). `hash_link_id` es aleatorio (24 caracteres base64url) y único. `message_container_items` guarda qué mensajes contiene y en qué orden (`position`, desde 1); borrar un contenedor o un mensaje borra sus filas en cascada. El contenedor no cambia las reglas de cada mensaje: la vista pública solo lista los mensajes activos y cada uno se abre en su propio visor, que cuenta sus vistas y pide su contraseña como siempre.
 
 ### `contacts` y `message_recipients`
 

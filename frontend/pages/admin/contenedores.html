@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="dark" data-bs-theme="dark">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Contenedores · Golden Message</title>
+    <script>(function(){var t="dark";try{t=localStorage.getItem("theme")||"dark"}catch(e){}document.documentElement.setAttribute("data-theme",t);document.documentElement.setAttribute("data-bs-theme",t);})();</script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <link rel="stylesheet" href="/styles/core/tokens.css">
+    <link rel="stylesheet" href="/styles/core/bootstrap-theme.css">
+    <link rel="stylesheet" href="/styles/core/base.css">
+    <link rel="stylesheet" href="/styles/core/components.css">
+    <link rel="stylesheet" href="/styles/core/shell.css">
+    <link rel="stylesheet" href="/styles/admin/contenedores.css">
+    <script src="/js/theme.js" defer></script>
+    <script src="/js/core/shell.js" defer></script>
+    <script src="/js/core/apariencia.js" defer></script>
+    <script src="/js/admin/contenedores.js" defer></script>
+</head>
+
+<body>
+    <div class="gm-app" id="gm-app" data-active="/admin/contenedores">
+        <main class="gm-main">
+            <div class="gm-page">
+
+                <header class="gm-page-header">
+                    <div>
+                        <span class="gm-eyebrow">Panel de mensajes</span>
+                        <h1>Contenedores</h1>
+                        <p>Agrupa varios mensajes en un solo enlace y código QR. Quien lo escanee verá la lista y podrá abrir cada mensaje.</p>
+                    </div>
+                    <div class="gm-page-actions">
+                        <button class="btn btn-primary" id="btn-nuevo" type="button">
+                            <i class="fa-solid fa-plus"></i> Nuevo contenedor
+                        </button>
+                    </div>
+                </header>
+
+                <section id="ct-grid" class="ct-grid" aria-label="Tus contenedores"></section>
+
+                <section class="gm-card gm-empty d-none" id="ct-empty">
+                    <i class="fa-solid fa-box-open"></i>
+                    <h3>Aún no tienes contenedores</h3>
+                    <p>Crea uno, elige los mensajes que quieres meter dentro y comparte un único código QR.</p>
+                    <button class="btn btn-primary" id="btn-nuevo-empty" type="button">
+                        <i class="fa-solid fa-plus"></i> Crear contenedor
+                    </button>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <!-- Crear / editar contenedor -->
+    <div class="modal fade" id="modalContenedor" tabindex="-1" aria-labelledby="modalContenedorLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-xl">
+            <form class="modal-content" id="formContenedor" novalidate>
+                <div class="modal-header">
+                    <h5 class="modal-title" id="modalContenedorLabel">Nuevo contenedor</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row g-3">
+                        <div class="col-md-8">
+                            <label class="form-label" for="ct-title">Título</label>
+                            <input type="text" class="form-control" id="ct-title" maxlength="150" required placeholder="Ej.: Mensajes de cumpleaños">
+                        </div>
+                        <div class="col-md-4 d-flex align-items-end">
+                            <div class="form-check form-switch mb-2">
+                                <input class="form-check-input" type="checkbox" role="switch" id="ct-estado" checked>
+                                <label class="form-check-label" for="ct-estado">Activo</label>
+                            </div>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label" for="ct-description">Descripción <span class="text-body-secondary">(opcional)</span></label>
+                            <textarea class="form-control" id="ct-description" rows="2" maxlength="500" placeholder="Un texto corto que verá quien abra el contenedor"></textarea>
+                        </div>
+                    </div>
+
+                    <div class="ct-picker">
+                        <div class="ct-picker-col">
+                            <div class="ct-picker-head">
+                                <h6>Tus mensajes</h6>
+                                <div class="gm-search">
+                                    <i class="fa-solid fa-magnifying-glass"></i>
+                                    <input type="text" id="ct-search" placeholder="Buscar mensaje…" aria-label="Buscar mensaje">
+                                </div>
+                            </div>
+                            <ul class="ct-pick-list" id="ct-disponibles"></ul>
+                            <p class="ct-pick-empty d-none" id="ct-disponibles-vacio">No tienes mensajes que coincidan. Crea mensajes primero en <a href="/admin/creacionmensajes">Crear mensaje</a>.</p>
+                        </div>
+                        <div class="ct-picker-col">
+                            <div class="ct-picker-head">
+                                <h6>Dentro del contenedor <span class="badge text-bg-secondary" id="ct-count">0</span></h6>
+                                <small class="text-body-secondary">Usa las flechas para cambiar el orden.</small>
+                            </div>
+                            <ol class="ct-pick-list ct-selected" id="ct-seleccionados"></ol>
+                            <p class="ct-pick-empty" id="ct-seleccionados-vacio">Marca mensajes de la lista para agregarlos.</p>
+                        </div>
+                    </div>
+                    <div class="alert alert-danger d-none mt-3 mb-0" id="ct-error" role="alert"></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary" id="btn-guardar">Guardar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- QR del contenedor -->
+    <div class="modal fade" id="modalQr" tabindex="-1" aria-labelledby="modalQrLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="modalQrLabel">Código QR</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body d-grid gap-3">
+                    <div class="gm-qr-frame">
+                        <img id="qr-img" alt="Código QR del contenedor">
+                    </div>
+                    <div class="gm-link-row">
+                        <a id="qr-link" target="_blank" rel="noopener"></a>
+                        <button type="button" class="gm-copy-btn" id="qr-copy" aria-label="Copiar enlace">
+                            <i class="fa-regular fa-copy"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <a class="btn btn-outline-secondary" id="qr-download" download="contenedor-qr.png">
+                        <i class="fa-solid fa-download"></i> Descargar QR
+                    </a>
+                    <a class="btn btn-primary" id="qr-open" target="_blank" rel="noopener">
+                        <i class="fa-solid fa-arrow-up-right-from-square"></i> Abrir
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Confirmar eliminación -->
+    <div class="modal fade" id="modalEliminar" tabindex="-1" aria-labelledby="modalEliminarLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="modalEliminarLabel">Eliminar contenedor</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="mb-0">Se eliminará <strong id="eliminar-nombre"></strong> y su código QR dejará de funcionar. Los mensajes que contiene no se borran.</p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="button" class="btn btn-danger" id="btn-confirmar-eliminar">Eliminar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast-container" class="gm-toast-stack" aria-live="polite"></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+
+</html>
