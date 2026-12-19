@@ -22,10 +22,12 @@
     <link rel="stylesheet" href="/styles/core/components.css">
     <link rel="stylesheet" href="/styles/core/shell.css">
     <link rel="stylesheet" href="/styles/core/apariencia.css">
+    <link rel="stylesheet" href="/styles/core/motion.css">
     <link rel="stylesheet" href="/styles/admin/creacionmensajes.css">
     <script src="/js/theme.js" defer></script>
     <script src="/js/core/shell.js" defer></script>
     <script src="/js/core/apariencia.js" defer></script>
+    <script src="/js/core/motion.js" defer></script>
     <script src="/js/admin/creacionmensajes.js" defer></script>
 </head>
 
@@ -35,10 +37,17 @@
             <div class="gm-page">
 
                 <header class="gm-page-header">
-                    <div>
-                        <span class="gm-eyebrow" id="pageEyebrow">Nuevo mensaje</span>
-                        <h1 id="pageTitle">Crear mensaje</h1>
-                        <p>Define el contenido, las reglas de acceso y la música. Al guardar obtendrás su enlace y código QR.</p>
+                    <div class="gm-hero-title">
+                        <div class="gm-emblem" aria-hidden="true">
+                            <span class="gm-emblem-ring"></span>
+                            <span class="gm-emblem-logo"></span>
+                            <span class="gm-emblem-spark"></span>
+                        </div>
+                        <div>
+                            <span class="gm-eyebrow" id="pageEyebrow">Nuevo mensaje</span>
+                            <h1 id="pageTitle">Crear mensaje</h1>
+                            <p>Define el contenido, las reglas de acceso y la música. Al guardar obtendrás su enlace y código QR.</p>
+                        </div>
                     </div>
                     <div class="gm-page-actions">
                         <a class="btn btn-outline-secondary" href="/admin/gestionmensajes">
@@ -47,10 +56,13 @@
                     </div>
                 </header>
 
-                <div class="gm-create-grid">
-                    <form id="messageForm" class="gm-create-form">
+                <!-- Barra de pasos: la construye /js/core/motion.js a partir de los data-step -->
+                <nav class="gm-steps" aria-label="Pasos para crear el mensaje"></nav>
 
-                        <section class="gm-card">
+                <div class="gm-create-grid">
+                    <form id="messageForm" class="gm-create-form" data-steps-form>
+
+                        <section class="gm-card" data-step="Contenido">
                             <div class="gm-card-head">
                                 <span class="gm-icon-tile"><i class="fa-solid fa-feather-pointed"></i></span>
                                 <div>
@@ -71,7 +83,7 @@
                             </div>
                         </section>
 
-                        <section class="gm-card">
+                        <section class="gm-card" data-step="Apariencia">
                             <div class="gm-card-head">
                                 <span class="gm-icon-tile"><i class="fa-solid fa-palette"></i></span>
                                 <div>
@@ -79,18 +91,21 @@
                                     <p>El tema define los colores de la página y un efecto de ambiente.</p>
                                 </div>
                             </div>
-                            <div class="gm-theme-grid" id="themeOptions" role="radiogroup" aria-label="Tema del mensaje"></div>
-
-                            <span class="gm-label gm-theme-preview-label">Vista previa</span>
+                            <span class="gm-label gm-theme-preview-label">Vista previa · <span id="themePreviewName">Clásico</span></span>
                             <div class="gm-theme-preview gm-theme-stage" id="themePreview">
                                 <div class="gm-reveal-item" id="themePreviewItem">
                                     <div class="mensaje-texto" id="themePreviewText"></div>
                                 </div>
                             </div>
                             <div class="form-text">La animación de cada parte se elige al crear los detalles del mensaje.</div>
+
+                            <span class="gm-label gm-theme-grid-label" id="themeOptionsLabel">Elige un tema</span>
+                            <div class="gm-theme-scroll">
+                                <div class="gm-theme-grid" id="themeOptions" role="radiogroup" aria-labelledby="themeOptionsLabel"></div>
+                            </div>
                         </section>
 
-                        <section class="gm-card">
+                        <section class="gm-card" data-step="Fechas">
                             <div class="gm-card-head">
                                 <span class="gm-icon-tile"><i class="fa-regular fa-calendar"></i></span>
                                 <div>
@@ -115,7 +130,7 @@
                             </div>
                         </section>
 
-                        <section class="gm-card">
+                        <section class="gm-card" data-step="Acceso">
                             <div class="gm-card-head">
                                 <span class="gm-icon-tile"><i class="fa-solid fa-shield-halved"></i></span>
                                 <div>
@@ -147,7 +162,7 @@
                             </div>
                         </section>
 
-                        <section class="gm-card">
+                        <section class="gm-card" data-step="Música">
                             <div class="gm-card-head">
                                 <span class="gm-icon-tile"><i class="fa-solid fa-music"></i></span>
                                 <div>
@@ -172,11 +187,11 @@
                         <div class="mensajes d-none"></div>
 
                         <div class="gm-form-actions">
-                            <button type="submit" class="btn btn-primary btn-lg" id="generar-qr">
+                            <button type="submit" class="btn btn-primary btn-lg btn-shine" id="generar-qr">
                                 <i class="fa-solid fa-qrcode"></i> Generar mensaje y QR
                             </button>
 
-                            <button id="btn-crear-detalles" type="button" class="btn btn-primary btn-lg d-none">
+                            <button id="btn-crear-detalles" type="button" class="btn btn-primary btn-lg btn-shine d-none">
                                 <i class="fa-solid fa-list-ol"></i> Crear detalles del mensaje
                             </button>
 

@@ -22,10 +22,12 @@
     <link rel="stylesheet" href="/styles/core/components.css">
     <link rel="stylesheet" href="/styles/core/shell.css">
     <link rel="stylesheet" href="/styles/core/apariencia.css">
+    <link rel="stylesheet" href="/styles/core/motion.css">
     <link rel="stylesheet" href="/styles/admin/detallemensajes.css">
     <script src="/js/theme.js" defer></script>
     <script src="/js/core/shell.js" defer></script>
     <script src="/js/core/apariencia.js" defer></script>
+    <script src="/js/core/motion.js" defer></script>
     <script src="/js/admin/detallemensajes.js" defer></script>
 </head>
 
@@ -35,10 +37,17 @@
             <div class="gm-page gm-page-narrow">
 
                 <header class="gm-page-header">
-                    <div>
-                        <span class="gm-eyebrow">Contenido del mensaje</span>
-                        <h1>Detalles del mensaje</h1>
-                        <p>Cada detalle es una frase que se revela en orden. Escribe varias a la vez, una por línea.</p>
+                    <div class="gm-hero-title">
+                        <div class="gm-emblem" aria-hidden="true">
+                            <span class="gm-emblem-ring"></span>
+                            <span class="gm-emblem-logo"></span>
+                            <span class="gm-emblem-spark"></span>
+                        </div>
+                        <div>
+                            <span class="gm-eyebrow">Contenido del mensaje</span>
+                            <h1>Detalles del mensaje</h1>
+                            <p>Cada detalle es una frase que se revela en orden. Escribe varias a la vez, una por línea.</p>
+                        </div>
                     </div>
                     <div class="gm-page-actions">
                         <a class="btn btn-outline-secondary" href="/admin/gestionmensajes">
@@ -62,7 +71,7 @@
                         <textarea id="quickDetails" class="form-control gm-quick-textarea" rows="5"
                             placeholder="Gracias por estar siempre.&#10;Tu apoyo hizo la diferencia.&#10;Este mensaje es para ti."></textarea>
                         <div class="gm-quick-actions">
-                            <button type="button" id="createQuickDetails" class="btn btn-primary">
+                            <button type="button" id="createQuickDetails" class="btn btn-primary btn-shine">
                                 <i class="fa-solid fa-plus"></i> Crear detalles
                             </button>
                             <button type="button" id="addDetail" class="btn btn-outline-secondary">

@@ -267,6 +267,17 @@
   }
 }
 
+/* Teléfonos de 320-380 px: "COMPARTIDOS" tocaba el borde de su tarjeta */
+@media (max-width: 380px) {
+  .gm-stat-card {
+    padding: 12px 10px;
+  }
+
+  .gm-stat-card small {
+    letter-spacing: 0.02em;
+  }
+}
+
 /* ---------- Badges ---------- */
 .gm-badge {
   display: inline-flex;

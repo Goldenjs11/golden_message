@@ -393,8 +393,12 @@ detailsContainer.addEventListener("click", (e) => {
     }
 
     if (removeButton) {
-        removeButton.closest(".detail-card")!.remove();
-        renumberDetails();
+        const tarjeta = removeButton.closest(".detail-card")!;
+        if (window.gmMotion) window.gmMotion.retirar(tarjeta, renumberDetails);
+        else {
+            tarjeta.remove();
+            renumberDetails();
+        }
         return;
     }
 
@@ -410,8 +414,11 @@ detailsContainer.addEventListener("click", (e) => {
 btnCrearDetalles.addEventListener("click", async (e) => {
     e.preventDefault();
 
+    const boton = btnCrearDetalles as HTMLButtonElement;
+    if (boton.disabled) return;
     const details = collectDetails(false);
     if (!validateDetails(details, "enviar")) return;
+    window.gmMotion?.cargando(boton, true, "Guardando detalles…");
 
     const bodyData = {
         message_id: inputIdMessage.value,
@@ -431,6 +438,7 @@ btnCrearDetalles.addEventListener("click", async (e) => {
 
         if (response.ok) {
             showToast("Detalles creados correctamente", "success");
+            window.gmMotion?.celebrar("¡Detalles guardados!", "Tu mensaje ya tiene todo lo que quieres decir.");
             detailsContainer.innerHTML = "";
             detailIndex = 1;
             updateDetailsCounter();
@@ -439,14 +447,20 @@ btnCrearDetalles.addEventListener("click", async (e) => {
         }
     } catch (error) {
         showToast("Hubo un error al enviar los datos.", "error");
+    } finally {
+        window.gmMotion?.cargando(boton, false);
     }
 });
 
 async function updateDetails(e: Event): Promise<void> {
     e.preventDefault();
 
+    const boton = btnActualizarDetalles as HTMLButtonElement;
+    if (boton.disabled) return;
     const details = collectDetails(true);
     if (!validateDetails(details, "actualizar")) return;
+    window.gmMotion?.cargando(boton, true, "Guardando cambios…");
+    let recargando = false;
 
     const bodyData = {
         message_id: inputIdMessage.value,
@@ -464,6 +478,8 @@ async function updateDetails(e: Event): Promise<void> {
 
         if (response.ok) {
             showToast("Detalles actualizados correctamente", "success");
+            window.gmMotion?.celebrar("¡Cambios guardados!", "Recargando los detalles…");
+            recargando = true;
             setTimeout(() => {
                 location.reload();
             }, 1500);
@@ -472,6 +488,9 @@ async function updateDetails(e: Event): Promise<void> {
         }
     } catch (error) {
         showToast("Hubo un error al enviar los datos.", "error");
+    } finally {
+        // Si la página se va a recargar, el botón sigue bloqueado para no guardar dos veces.
+        if (!recargando) window.gmMotion?.cargando(boton, false);
     }
 }
 
