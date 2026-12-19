@@ -16,6 +16,7 @@ Golden Message es una aplicación web para crear **mensajes animados que se comp
 | [docs/variables-de-entorno.md](docs/variables-de-entorno.md) | Todas las variables de entorno, con valores por defecto |
 | [docs/base-de-datos.md](docs/base-de-datos.md) | Tablas, relaciones, scripts SQL y cómo crear una base local |
 | [docs/despliegue.md](docs/despliegue.md) | Docker, CI con GitHub Actions y despliegue |
+| [docs/identidad-de-marca.md](docs/identidad-de-marca.md) | Logotipo, colores, tipografía y archivos de marca |
 | [docs/seguridad.md](docs/seguridad.md) | Informe de la auditoría de seguridad y medidas aplicadas |
 | [docs/plan-mejora-30-dias.md](docs/plan-mejora-30-dias.md) | Plan de mejora por días (histórico) |
 

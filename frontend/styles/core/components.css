@@ -15,6 +15,8 @@
   color: var(--gm-text);
 }
 
+/* Símbolo de marca: sobre abierto con estrella (assets/brand/logo-simbolo-mono.svg).
+   Se pinta con máscara para que tome el oro del tema activo. */
 .gm-monogram {
   flex: 0 0 auto;
   width: 40px;
@@ -26,10 +28,26 @@
   background: var(--gm-surface-2);
   border: 1px solid var(--gm-border-strong);
   color: var(--gm-gold);
-  font-family: var(--gm-font-display);
-  font-size: 1.15rem;
-  font-weight: 700;
-  letter-spacing: 0.02em;
+}
+
+.gm-monogram::before {
+  content: "";
+  width: 66%;
+  height: 70%;
+  background: var(--gm-gold-gradient);
+  -webkit-mask: var(--gm-logo-mask) center / contain no-repeat;
+  mask: var(--gm-logo-mask) center / contain no-repeat;
+}
+
+.gm-logo-mark {
+  display: inline-block;
+  flex: 0 0 auto;
+  width: 1.1em;
+  height: 1.2em;
+  background: currentColor;
+  -webkit-mask: var(--gm-logo-mask) center / contain no-repeat;
+  mask: var(--gm-logo-mask) center / contain no-repeat;
+  vertical-align: -0.2em;
 }
 
 .gm-brand-name {
@@ -432,8 +450,8 @@
   opacity: 0.95;
 }
 
-.gm-access-brand i {
-  font-size: 0.8rem;
+.gm-access-brand .gm-logo-mark {
+  font-size: 0.95rem;
 }
 
 .gm-access-chip {
