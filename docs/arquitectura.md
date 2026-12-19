@@ -3,36 +3,38 @@
 Golden Message es un monolito Node.js: un único proceso Express sirve la API JSON, las páginas HTML del frontend y los archivos subidos. La persistencia es PostgreSQL y el correo sale por Resend.
 
 ```
- Navegador ──HTTP──▶ Express (backend/src/server.js)
-                      ├── /api/*            → routes/message.routes.js → controllers → PostgreSQL
+ Navegador ──HTTP──▶ Express (backend/src/server.ts)
+                      ├── /api/*            → routes/message.routes.ts → controllers → PostgreSQL
                       ├── /health           → SELECT 1 contra PostgreSQL
                       ├── /, /login, /admin → frontend/pages/*.html
                       ├── /js, /styles, ... → frontend/ (estáticos)
                       └── /uploads          → UPLOAD_ROOT (estáticos)
                                      │
-                                     └── utils/mail.service.js → Resend
+                                     └── utils/mail.service.ts → Resend
 ```
 
 ## Capas del backend
 
 | Carpeta | Responsabilidad |
 | --- | --- |
-| `server.js` | Crea la app (`export const app`), registra CORS, estáticos, `/health`, `/api`, las rutas de páginas y los manejadores de error. Solo llama a `listen` si se ejecuta como módulo principal, para que los tests puedan importar `app`. |
-| `config/db.js` | Carga `backend/.env` con dotenv, valida `DATABASE_URL` y crea el `Pool` de `pg` con el modo TLS de `DB_SSL`. Hace una conexión de prueba al arrancar y termina el proceso si falla. |
-| `config/cors.js` | Calcula los orígenes permitidos a partir de `CORS_ORIGIN`, `RENDER_EXTERNAL_URL`, `APP_URL` y, fuera de producción, `http://localhost:PORT`. Un origen desconocido no lanza error: simplemente no recibe cabeceras CORS. |
-| `config/uploads.js` | Carpeta física (`UPLOAD_ROOT`) y ruta pública (`PUBLIC_UPLOAD_BASE`) de los archivos subidos. |
-| `routes/` | `message.routes.js` contiene todas las rutas `/api`. `friends.routes.js` existe pero **no está montado** en `server.js`. |
+| `server.ts` | Crea la app (`export const app`), registra CORS, estáticos, `/health`, `/api`, las rutas de páginas y los manejadores de error. Solo llama a `listen` si se ejecuta como módulo principal, para que los tests puedan importar `app`. |
+| `config/db.ts` | Carga `backend/.env` con dotenv, valida `DATABASE_URL` y crea el `Pool` de `pg` con el modo TLS de `DB_SSL`. Hace una conexión de prueba al arrancar y termina el proceso si falla. |
+| `config/cors.ts` | Calcula los orígenes permitidos a partir de `CORS_ORIGIN`, `RENDER_EXTERNAL_URL`, `APP_URL` y, fuera de producción, `http://localhost:PORT`. Un origen desconocido no lanza error: simplemente no recibe cabeceras CORS. |
+| `config/uploads.ts` | Carpeta física (`UPLOAD_ROOT`) y ruta pública (`PUBLIC_UPLOAD_BASE`) de los archivos subidos. |
+| `config/frontendScripts.ts` | Sirve `/js/*.js` a partir de `frontend/ts/*.ts`, quitando los tipos con amaro y cacheando el resultado en memoria. |
+| `config/jwt.ts` | Devuelve el secreto de los JWT (`JWT_SECRET`) como `string`. |
+| `routes/` | `message.routes.ts` contiene todas las rutas `/api`. `friends.routes.ts` existe pero **no está montado** en `server.ts`. |
 | `controllers/` | Lógica de cada endpoint: autenticación, mensajes y reacciones, usuarios, amigos. |
-| `middlewares/authorization.js` | Lectura de la cookie JWT y control de acceso (ver más abajo). |
-| `middlewares/errorHandler.js` | 404 y errores no controlados en JSON `{ status: "Error", message }`. En los `5xx` el mensaje es genérico. |
-| `middlewares/security.js` | Cabeceras de seguridad (`nosniff`, `X-Frame-Options`, `Referrer-Policy`, HSTS en producción…) y un limitador de peticiones en memoria por IP para login, registro, contraseña de mensajes y reacciones. |
-| `services/messageService.js` | Crea un mensaje, genera su enlace público y su QR. |
-| `validators/validators.js` | Validación de payloads (registro, login, mensaje, reacción, perfil, filtros). |
+| `middlewares/authorization.ts` | Lectura de la cookie JWT y control de acceso (ver más abajo). |
+| `middlewares/errorHandler.ts` | 404 y errores no controlados en JSON `{ status: "Error", message }`. En los `5xx` el mensaje es genérico. |
+| `middlewares/security.ts` | Cabeceras de seguridad (`nosniff`, `X-Frame-Options`, `Referrer-Policy`, HSTS en producción…) y un limitador de peticiones en memoria por IP para login, registro, contraseña de mensajes y reacciones. |
+| `services/messageService.ts` | Crea un mensaje, genera su enlace público y su QR. |
+| `validators/validators.ts` | Validación de payloads (registro, login, mensaje, reacción, perfil, filtros). |
 | `utils/` | Logger `pino`, envío de correos con plantillas HTML, serializadores que quitan campos sensibles (`password`, `password_hash`, tokens) antes de responder. |
 
 ## Frontend
 
-Páginas HTML estáticas en `frontend/pages`, con su JS en `frontend/js` y estilos en `frontend/styles` (tokens y componentes comunes en `styles/core`). El JS llama a la API con `fetch` y la cookie de sesión viaja sola (`credentials`).
+Páginas HTML estáticas en `frontend/pages`, con sus scripts en TypeScript en `frontend/ts` (el servidor los sirve sin tipos como `/js/*.js`, ver `config/frontendScripts.ts`) y estilos en `frontend/styles` (tokens y componentes comunes en `styles/core`). El JS llama a la API con `fetch` y la cookie de sesión viaja sola (`credentials`).
 
 | Página | Ruta | Acceso |
 | --- | --- | --- |
@@ -83,12 +85,12 @@ Middlewares disponibles:
 
 ## Registro (logs)
 
-`utils/logger.js` usa `pino` con salida JSON y marca de tiempo ISO; el nivel se controla con `LOG_LEVEL`. Parte del código antiguo todavía usa `console.log` / `console.error`.
+`utils/logger.ts` usa `pino` con salida JSON y marca de tiempo ISO; el nivel se controla con `LOG_LEVEL`. Parte del código antiguo todavía usa `console.log` / `console.error`.
 
 ## Notas y deuda técnica conocida
 
 El estado de seguridad (hallazgos corregidos y pendientes) está en [seguridad.md](seguridad.md).
 
-- `friends.routes.js` y las funciones `shareMessageWithFriends` y `getMessagesSharedWithMe` existen pero no están expuestas en ninguna ruta.
+- `friends.routes.ts` y las funciones `shareMessageWithFriends` y `getMessagesSharedWithMe` existen pero no están expuestas en ninguna ruta.
 - Las fechas de disponibilidad se evalúan en la zona horaria `America/Bogota`, fija en el código.
 - Los QR de ejemplo en `backend/uploads/qr/` están versionados; los QR actuales se guardan en base64 en la base de datos.

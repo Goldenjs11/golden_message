@@ -40,6 +40,7 @@ VOLUME ["/app/uploads"]
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
     CMD node -e "fetch('http://127.0.0.1:'+(process.env.PORT||4000)+'/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
 
-# Ejecuta node directamente (no vía pnpm) para que reciba SIGTERM.
+# Ejecuta node directamente (no vía pnpm) para que reciba SIGTERM. Node 26 ejecuta
+# TypeScript sin compilar (type stripping), así que no hay paso de build.
 # Usa `docker run --init` o `init: true` en compose para tener un PID 1 que recoja zombis.
-CMD ["node", "backend/src/server.js"]
+CMD ["node", "backend/src/server.ts"]

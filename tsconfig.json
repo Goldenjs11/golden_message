@@ -1,0 +1,28 @@
+{
+  // Solo comprobación de tipos: Node 26 ejecuta los .ts directamente
+  // (type stripping), así que no hay paso de compilación ni carpeta dist/.
+  "compilerOptions": {
+    "target": "es2024",
+    "lib": ["es2024"],
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "types": ["node"],
+
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    // Prohíbe sintaxis que Node no puede borrar sin compilar (enum, namespace,
+    // parameter properties) y obliga a marcar los imports de solo tipos.
+    "erasableSyntaxOnly": true,
+    "verbatimModuleSyntax": true,
+
+    "strict": true,
+    "noImplicitOverride": true,
+    "noFallthroughCasesInSwitch": true,
+    "useUnknownInCatchVariables": true,
+    "skipLibCheck": true,
+    "esModuleInterop": true,
+    "resolveJsonModule": true,
+    "isolatedModules": true
+  },
+  "include": ["backend/src/**/*.ts", "tests/**/*.ts"]
+}

@@ -72,7 +72,7 @@
 
 ## Día 18 — Refactor de frontend API
 - Centralizar llamadas fetch y separar endpoints de acceso a datos.
-- Reducir lógica duplicada en [frontend/js](../frontend/js).
+- Reducir lógica duplicada en [frontend/ts](../frontend/ts).
 
 ## Día 19 — Base de documentos y README
 - Crear documentación de instalación local y despliegue.

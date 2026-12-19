@@ -221,4 +221,4 @@ Devuelven HTML, no JSON.
 
 ## Rutas no expuestas
 
-`backend/src/routes/friends.routes.js` define rutas de amistades (`/search`, `/request`, `/:userId`, `/pending/:userId`) que **no están montadas** en `server.js`, igual que `shareMessageWithFriends` y `getMessagesSharedWithMe` en el controlador de mensajes.
+`backend/src/routes/friends.routes.ts` define rutas de amistades (`/search`, `/request`, `/:userId`, `/pending/:userId`) que **no están montadas** en `server.ts`, igual que `shareMessageWithFriends` y `getMessagesSharedWithMe` en el controlador de mensajes.

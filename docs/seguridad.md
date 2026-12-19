@@ -1,6 +1,6 @@
 # Auditoría de seguridad de Golden Message
 
-Fecha: 19 de diciembre de 2026. Alcance: backend Express (`backend/src`), frontend estático (`frontend/js`), dependencias npm y configuración (`.env`, CORS, base de datos). Revisión manual del código más `npm audit`, y verificación de cada arreglo contra un PostgreSQL local con el esquema de `database/`.
+Fecha: 19 de diciembre de 2026. Alcance: backend Express (`backend/src`), frontend estático (entonces `frontend/js`, hoy `frontend/ts`), dependencias npm y configuración (`.env`, CORS, base de datos). Revisión manual del código más `npm audit`, y verificación de cada arreglo contra un PostgreSQL local con el esquema de `database/`.
 
 ## Resumen
 
@@ -32,7 +32,7 @@ Fecha: 19 de diciembre de 2026. Alcance: backend Express (`backend/src`), fronte
 
 **2 y 3. XSS almacenado.** `link_song` se insertaba sin validar como `src` de un `<iframe>`; un `javascript:` ejecuta código en el origen de la app para cualquiera que abra el QR, y el título de un mensaje compartido se pintaba con `innerHTML` en el panel de otros usuarios. Ahora el backend solo acepta embeds `https://www.youtube.com/embed/...` (o `youtube-nocookie`), y el frontend escapa el título y vuelve a validar la URL antes de pintarla.
 
-**4. Fuerza bruta.** Limitador en memoria por IP (`middlewares/security.js`): login 10 por 15 min, registro 5 por hora, contraseña de mensaje 20 por 15 min, reacciones 30 por minuto. Responde 429 con `Retry-After`. Con varias réplicas hará falta un almacén compartido (Redis).
+**4. Fuerza bruta.** Limitador en memoria por IP (`middlewares/security.ts`): login 10 por 15 min, registro 5 por hora, contraseña de mensaje 20 por 15 min, reacciones 30 por minuto. Responde 429 con `Retry-After`. Con varias réplicas hará falta un almacén compartido (Redis).
 
 **6. Fuga de hash.** El `UPDATE ... RETURNING *` del perfil se sustituye por una lista explícita de columnas públicas.
 
@@ -50,12 +50,12 @@ Fecha: 19 de diciembre de 2026. Alcance: backend Express (`backend/src`), fronte
 
 **18.** El email del perfil se puede cambiar sin confirmar la nueva dirección. Recomendado: guardarlo como pendiente y enviar un enlace de verificación.
 
-**19.** `routes/friends.routes.js` no comprueba sesión ni propiedad. Hoy no está montado en `server.js`; si se monta, debe ir detrás de `requireAuth` y validar que `userId` sea el del usuario autenticado.
+**19.** `routes/friends.routes.ts` no comprueba sesión ni propiedad. Hoy no está montado en `server.ts`; si se monta, debe ir detrás de `requireAuth` y validar que `userId` sea el del usuario autenticado.
 
 **Content-Security-Policy.** No se añadió porque el frontend usa manejadores inline (`onclick`) y CDNs; una CSP estricta exige antes mover esos manejadores a `addEventListener`.
 
 ## Pruebas
 
-- `tests/security.test.js` cubre cabeceras, limitador (429), errores 500 genéricos, validación de `link_song`, CORS con `*` en producción y que `updatedetails` exige sesión.
+- `tests/security.test.ts` cubre cabeceras, limitador (429), errores 500 genéricos, validación de `link_song`, CORS con `*` en producción y que `updatedetails` exige sesión.
 - Suite completa: 28 de 28 pruebas pasan; `npm run lint` sin errores.
 - Verificación de extremo a extremo contra PostgreSQL local: IDOR rechazado con 403, perfil sin `password_hash`, `link_song` con `javascript:` rechazado con 400, POST sin contraseña consume la vista (el segundo intento ya da 403) y el login 14 seguido da 429.

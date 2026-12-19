@@ -1,6 +1,6 @@
 # Variables de entorno
 
-El backend carga las variables desde **`backend/.env`** (lo hace `backend/src/config/db.js` con dotenv). Las variables definidas en el entorno del proceso tienen prioridad, así que en Docker o en un PaaS se pueden pasar directamente sin archivo.
+El backend carga las variables desde **`backend/.env`** (lo hace `backend/src/config/db.ts` con dotenv). Las variables definidas en el entorno del proceso tienen prioridad, así que en Docker o en un PaaS se pueden pasar directamente sin archivo.
 
 Plantilla: [`backend/.env.example`](../backend/.env.example). Copia el archivo, no lo subas nunca a git (`.env` está en `.gitignore`).
 

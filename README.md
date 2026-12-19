@@ -2,9 +2,9 @@
 
 Golden Message es una aplicación web para crear **mensajes animados que se comparten con un enlace o un código QR**. Quien crea el mensaje decide cuántas veces se puede ver, cuándo empieza a estar disponible, cuándo caduca y si se puede seguir viendo con contraseña una vez agotado. Quien lo recibe lo abre sin registrarse y puede dejar una reacción y un comentario.
 
-- **Backend:** Node.js 26 + Express 5 (ES Modules)
+- **Backend:** TypeScript sobre Node.js 26 + Express 5 (ES Modules). Node ejecuta los `.ts` directamente, sin paso de compilación
 - **Base de datos:** PostgreSQL (esquema `goldenmessages`)
-- **Frontend:** HTML, CSS y JavaScript sin framework, servido por el propio Express
+- **Frontend:** HTML, CSS y TypeScript sin framework, servido por el propio Express
 - **Correo:** [Resend](https://resend.com) (verificación de cuenta y avisos de visualización)
 
 ## Índice de la documentación
@@ -57,19 +57,38 @@ Más detalle sobre la base de datos en [docs/base-de-datos.md](docs/base-de-dato
 
 | Comando | Qué hace |
 | --- | --- |
-| `pnpm start` | Arranca el servidor (`node backend/src/server.js`) |
+| `pnpm start` | Arranca el servidor (`node backend/src/server.ts`) |
 | `pnpm dev` | Arranca con `nodemon` y recarga al guardar |
 | `pnpm test` | Ejecuta los tests con el runner nativo de Node (`node --test`) |
-| `pnpm lint` | Pasa ESLint sobre `backend/src` y `tests` |
+| `pnpm lint` | Pasa ESLint (con `typescript-eslint`) sobre `backend/src` y `tests` |
+| `pnpm typecheck` | Comprueba los tipos con `tsc` (no genera archivos) |
 | `pnpm docker:up` | `docker compose up --build -d` |
 | `pnpm docker:down` | `docker compose down` |
+
+## TypeScript
+
+El backend y los tests están en TypeScript. Node 26 ejecuta los `.ts` quitando los tipos al cargarlos (*type stripping*), así que no hay carpeta `dist/` ni paso de build: `node backend/src/server.ts` funciona tal cual.
+
+- `tsconfig.json` solo sirve para `pnpm typecheck` (`noEmit`). Activa `strict`, `erasableSyntaxOnly` (prohíbe `enum`, `namespace` y otras construcciones que Node no puede borrar) y `verbatimModuleSyntax`.
+- Los imports relativos llevan la extensión `.ts` (`import pool from '../config/db.ts'`) y los que solo traen tipos van con `import type`.
+- Los tipos de las tablas están en `backend/src/types/db.ts`; si cambias `database/schema.sql`, actualízalos. `backend/src/types/express.d.ts` añade `req.usuario`.
+- El CI ejecuta `pnpm typecheck` dentro del job *Lint*.
+
+### Frontend
+
+Los scripts de las páginas están en `frontend/ts/` y son scripts clásicos de navegador (sin `import`/`export`). Las páginas siguen pidiendo `/js/<ruta>.js`: el servidor lee `frontend/ts/<ruta>.ts`, le quita los tipos con [amaro](https://github.com/nodejs/amaro) (el mismo *type stripping* de Node) y lo guarda en memoria (`backend/src/config/frontendScripts.ts`). No hay build ni archivos generados.
+
+- `frontend/tsconfig.json` comprueba los tipos con la librería del DOM. `moduleDetection: force` hace que cada archivo se revise por separado, aunque en el navegador compartan el ámbito global.
+- Los tipos comunes (respuestas de la API, `bootstrap`, la API de YouTube) están en `frontend/ts/types/global.d.ts`.
+- Las funciones que se llaman desde `onclick` en el HTML se declaran con un comentario `/* exported nombre */` para ESLint.
+- `tests/frontend.test.ts` comprueba que cada script queda como JavaScript válido y que `/js/...` no sirve nada fuera de `frontend/ts`.
 
 ## Tests
 
 Los tests están en `tests/` y usan `node:test` + `supertest` contra la app de Express importada directamente (sin levantar puerto).
 
-- `tests/validation.test.js`: validadores puros, no necesitan base de datos.
-- `tests/api.test.js`: rutas HTTP, CORS, serializadores y utilidades. Necesitan que `DATABASE_URL` esté definido porque importar la app abre el pool de PostgreSQL. El test de `/health` acepta `200` o `503`, así que funcionan aunque la base no esté disponible del todo.
+- `tests/validation.test.ts`: validadores puros, no necesitan base de datos.
+- `tests/api.test.ts`: rutas HTTP, CORS, serializadores y utilidades. Necesitan que `DATABASE_URL` esté definido porque importar la app abre el pool de PostgreSQL. El test de `/health` acepta `200` o `503`, así que funcionan aunque la base no esté disponible del todo.
 
 Los tests esperan que `ADMIN_ROLE_ID` **no** esté definido (usan el valor por defecto `1`).
 
@@ -78,7 +97,9 @@ Los tests esperan que `ADMIN_ROLE_ID` **no** esté definido (usan el valor por d
 ```
 backend/
   src/
-    server.js          # app Express, rutas de páginas y arranque
+    server.ts          # app Express, rutas de páginas y arranque
+    server.js          # compatibilidad temporal: solo arranca server.ts
+    types/             # tipos de las filas de la BD y de Express
     config/            # db (pool pg), cors, uploads
     routes/            # rutas /api
     controllers/       # lógica de cada endpoint
@@ -90,7 +111,8 @@ backend/
 database/              # scripts SQL
 frontend/
   pages/               # HTML (públicas y /admin)
-  js/  styles/  assets/
+  ts/                  # scripts de las páginas en TypeScript (se sirven como /js/*.js)
+  styles/  assets/
 tests/
 docs/
 ```
