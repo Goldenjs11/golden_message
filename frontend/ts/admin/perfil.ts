@@ -16,8 +16,10 @@ interface PayloadPerfil {
   banner_text2: string;
 }
 
-/** Perfil tal como lo devuelve GET /api/user/:id (los campos pueden faltar o ser null). */
-type PerfilUsuario = { id?: number } & { [K in keyof PayloadPerfil]?: string | boolean | null };
+/** PostgreSQL devuelve el indicador como booleano y los campos de texto vacíos como null. */
+type PerfilUsuario = {
+  [K in Exclude<keyof PayloadPerfil, 'username_public_share'>]: string | null
+} & { username_public_share: boolean };
 
 const campo = (id: string) => document.getElementById(id) as HTMLInputElement;
 
@@ -30,15 +32,14 @@ const bannerText1 = campo("bannerText1");
 const bannerText2 = campo("bannerText2");
 const avatarInitial = document.getElementById("avatarInitial");
 const shareBadge = document.getElementById("shareStatusBadge");
-const shareSelect = document.getElementById("username_public_share") as HTMLSelectElement | null;
+const shareSelect = document.getElementById("username_public_share") as HTMLSelectElement;
 const changeState = document.getElementById("perfilChangeState");
 const saveButton = document.querySelector<HTMLButtonElement>("#formPerfil .pf-save-btn");
 let idUsuarioA: number | null = null;
-let usuario: PerfilUsuario | undefined;
 
 
 // 📌 Guardamos los datos del usuario original
-let usuarioOriginal: PerfilUsuario = {};
+let usuarioOriginal: PayloadPerfil | undefined;
 
 document.addEventListener("DOMContentLoaded", async () => {
   cargarUsuarioDesdeSessionStorage();
@@ -58,8 +59,7 @@ async function datosUsuario(): Promise<void> {
     if (!response.ok) throw new Error(`Error HTTP: ${response.status}`);
 
     const data: { user: PerfilUsuario[] | null } = await response.json();
-    usuario = data.user?.[0]; // ✅ Obtenemos solo el objeto de usuario
-
+    const usuario = data.user?.[0];
 
     if (usuario) {
       cargarDatosEditarMenssage(usuario);
@@ -72,47 +72,46 @@ async function datosUsuario(): Promise<void> {
 
 function cargarDatosEditarMenssage(usuario: PerfilUsuario): void {
   // ✅ Llenamos los inputs con la info del usuario
-  campo('username').value = String(usuario.username_public || '');
-  campo('name').value = String(usuario.name || '');
-  campo('last_name').value = String(usuario.last_name || '');
-  campo('email').value = String(usuario.email || '');
-  campo('telefono').value = String(usuario.telefono || '');
-  campo('facebook_link').value = String(usuario.facebook_link || '');
-  campo('instagram_link').value = String(usuario.instagram_link || '');
-  campo('username_public_share').value = String(usuario.username_public_share || '');
+  campo('username').value = usuario.username_public ?? '';
+  campo('name').value = usuario.name ?? '';
+  campo('last_name').value = usuario.last_name ?? '';
+  campo('email').value = usuario.email ?? '';
+  campo('telefono').value = usuario.telefono ?? '';
+  campo('facebook_link').value = usuario.facebook_link ?? '';
+  campo('instagram_link').value = usuario.instagram_link ?? '';
+  shareSelect.value = String(usuario.username_public_share);
 
   // ✅ Cargamos los colores guardados del banner (o los valores por defecto de los inputs)
-  bannerBg1.value = String(usuario.banner_bg1 || bannerBg1.value);
-  bannerBg2.value = String(usuario.banner_bg2 || bannerBg2.value);
-  bannerText1.value = String(usuario.banner_text1 || bannerText1.value);
-  bannerText2.value = String(usuario.banner_text2 || bannerText2.value);
+  bannerBg1.value = usuario.banner_bg1 || bannerBg1.value;
+  bannerBg2.value = usuario.banner_bg2 || bannerBg2.value;
+  bannerText1.value = usuario.banner_text1 || bannerText1.value;
+  bannerText2.value = usuario.banner_text2 || bannerText2.value;
 
   bannerPreview.style.background = `linear-gradient(45deg, ${bannerBg1.value}, ${bannerBg2.value})`;
   usernameDisplay.style.background = `linear-gradient(45deg, ${bannerText1.value}, ${bannerText2.value})`;
   aplicarDegradadoTexto();
 
   // ✅ Mostramos el nombre del usuario en el banner
-  usernameDisplay.textContent = String(usuario.username_public || "Usuario");
+  usernameDisplay.textContent = usuario.username_public || "Usuario";
   // ✅ Actualizamos los enlaces del banner
   const facebookPreview = document.getElementById('facebookLinkPreview')!;
   const instagramPreview = document.getElementById('instagramLinkPreview')!;
 
   if (usuario.facebook_link) {
-    facebookPreview.setAttribute("href", normalizarUrl(String(usuario.facebook_link)));
+    facebookPreview.setAttribute("href", normalizarUrl(usuario.facebook_link));
     facebookPreview.style.display = "inline-block";
   } else {
     facebookPreview.style.display = "none";
   }
 
   if (usuario.instagram_link) {
-    instagramPreview.setAttribute("href", normalizarUrl(String(usuario.instagram_link)));
+    instagramPreview.setAttribute("href", normalizarUrl(usuario.instagram_link));
     instagramPreview.style.display = "inline-block";
   } else {
     instagramPreview.style.display = "none";
   }
 
-    // 📌 Guardamos copia de datos originales
-  usuarioOriginal = { ...usuario };
+  usuarioOriginal = obtenerPayloadActual();
 
   // ✅ Sincronizamos avatar y badge con los datos ya cargados
   actualizarAvatar();
@@ -152,7 +151,7 @@ function obtenerPayloadActual(): PayloadPerfil {
     telefono: campo('telefono').value.trim(),
     facebook_link: campo('facebook_link').value.trim(),
     instagram_link: campo('instagram_link').value.trim(),
-    username_public_share: campo('username_public_share').value,
+    username_public_share: shareSelect.value,
     banner_bg1: bannerBg1.value,
     banner_bg2: bannerBg2.value,
     banner_text1: bannerText1.value,
@@ -163,10 +162,10 @@ function obtenerPayloadActual(): PayloadPerfil {
 function detectarCambios(): Partial<PayloadPerfil> {
   const nuevosDatos = obtenerPayloadActual();
   const cambios: Partial<PayloadPerfil> = {};
+  if (!usuarioOriginal) return cambios;
 
   for (const key of Object.keys(nuevosDatos) as (keyof PayloadPerfil)[]) {
-    const valorOriginal = usuarioOriginal[key] ?? '';
-    if (String(nuevosDatos[key]) !== String(valorOriginal)) {
+    if (nuevosDatos[key] !== usuarioOriginal[key]) {
       cambios[key] = nuevosDatos[key];
     }
   }
@@ -279,7 +278,7 @@ async function guardarCambios(): Promise<void> {
     const response = await fetch(`/api/user/${idUsuarioA}`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(cambios),
+      body: JSON.stringify({ ...cambios, username_public: nuevosDatos.username_public }),
     });
 
     if (!response.ok) {

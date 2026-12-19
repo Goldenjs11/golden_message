@@ -23,6 +23,10 @@ export interface CreateMessageResult {
 }
 
 export async function createMessageService({ title, viewsLimit, expiresAt, status, user_id, password, link_song, compartido, startDate }: CreateMessageInput): Promise<CreateMessageResult> {
+  const urlMensaje = new URL('views_message', process.env.APP_URL);
+  if (!['https:', 'http:'].includes(urlMensaje.protocol)) {
+    throw new Error('APP_URL debe usar HTTP o HTTPS');
+  }
   const query = `
     INSERT INTO goldenmessages.messages (title, max_views, expires_at, user_id, estado, password, link_song, compartido, start_date)
     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
@@ -35,8 +39,8 @@ export async function createMessageService({ title, viewsLimit, expiresAt, statu
   const message = rows[0];
 
   const hashedLink = await bcryptjs.hash(message.id.toString(), 10);
-  const appUrl = (process.env.APP_URL ?? '').replace(/\/[^/]*$/, '');
-  const link = `${appUrl}/views_message?id_messagge=${hashedLink}`;
+  urlMensaje.searchParams.set('id_messagge', hashedLink);
+  const link = urlMensaje.href;
 
   const qrBase64 = await QRCode.toDataURL(link, {
     margin: 1,

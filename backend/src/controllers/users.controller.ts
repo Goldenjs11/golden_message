@@ -1,18 +1,17 @@
 import pool from '../config/db.ts';
-import { serializeUserPublic } from '../utils/serializeUserPublic.ts';
 import { validateProfileUpdatePayload } from '../validators/validators.ts';
 import type { ProfileUpdatePayload } from '../validators/validators.ts';
 import type { Request, Response } from 'express';
 import type { UserRow } from '../types/db.ts';
 
 type UserIdParams = { id: string };
-
+type Perfil = Pick<UserRow, CampoEditable | 'id' | 'username'>;
 
 export const getUserById = async (req: Request<UserIdParams>, res: Response) => {
     try {
         const { id} = req.params;
 
-        const result = await pool.query<UserRow>(
+        const result = await pool.query<Perfil>(
             `SELECT name, last_name, email, username, username_public, telefono,
                     facebook_link, instagram_link, username_public_share,
                     banner_bg1, banner_bg2, banner_text1, banner_text2, id
@@ -24,9 +23,7 @@ export const getUserById = async (req: Request<UserIdParams>, res: Response) => 
             return res.status(200).json({ user: null });
         }
 
-        const safeRows = result.rows.map(serializeUserPublic);
-
-        res.json({ user: safeRows });
+        res.json({ user: result.rows });
     } catch (error) {
         console.error('Error al obtener el usuario:', error);
         res.status(500).json({ error: 'Error interno del servidor' });
@@ -101,7 +98,7 @@ export const updateUserById = async (req: Request<UserIdParams, unknown, Profile
                              facebook_link, instagram_link, username_public_share,
                              banner_bg1, banner_bg2, banner_text1, banner_text2`;
 
-    const result = await pool.query<Omit<UserRow, 'password_hash' | 'token_verificacion' | 'verificado' | 'id_role' | 'created_at'>>(query, [...values, id]);
+    const result = await pool.query<Perfil>(query, [...values, id]);
 
     res.json({
       message: "Usuario actualizado correctamente",

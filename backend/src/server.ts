@@ -1,7 +1,7 @@
 import express from "express";
 import cors from "cors";
 import path from "path";
-import { fileURLToPath, pathToFileURL } from "url";
+import { fileURLToPath } from "url";
 import messageRoutes from "./routes/message.routes.ts";
 import { verificarCuenta, logout } from "./controllers/authentication.controller.ts";
 import { methods as authorization } from "./middlewares/authorization.ts";
@@ -66,7 +66,9 @@ app.use("/api", messageRoutes);
 
 // Servir frontend: los scripts /js/*.js salen de frontend/ts/*.ts sin tipos.
 app.use("/js", servirScriptsFrontend(path.join(__dirname, "../../frontend/ts")));
-app.use(express.static(path.join(__dirname, "../../frontend")));
+for (const carpeta of ["assets", "pages", "styles"]) {
+  app.use(`/${carpeta}`, express.static(path.join(__dirname, "../../frontend", carpeta)));
+}
 
 // Ruta raíz → carga el login.html
 app.get("/", (req, res) => {    
@@ -117,8 +119,6 @@ export function iniciarServidor(): void {
 
 // Solo escucha si se ejecuta directamente (`node backend/src/server.ts`), no al
 // importarlo desde los tests.
-const isMainModule = import.meta.url === pathToFileURL(process.argv[1] ?? '').href;
-
-if (isMainModule) {
+if (import.meta.main) {
   iniciarServidor();
 }

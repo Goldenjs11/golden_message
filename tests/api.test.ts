@@ -1,8 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { randomUUID } from 'node:crypto';
+import jwt from 'jsonwebtoken';
 import request from 'supertest';
 import { app } from '../backend/src/server.ts';
+import pool from '../backend/src/config/db.ts';
+import { getJwtSecret } from '../backend/src/config/jwt.ts';
 import { uploadRoot, publicUploadBase } from '../backend/src/config/uploads.ts';
 import { serializeUserPublic } from '../backend/src/utils/serializeUserPublic.ts';
 import { validateReactionPayload, validateMessageFilters } from '../backend/src/validators/validators.ts';
@@ -198,4 +202,50 @@ test('GET /admin redirects visitors without a session back to the landing page',
 
   assert.equal(response.statusCode, 302);
   assert.equal(response.headers.location, '/');
+});
+
+test('el panel conserva los datos de perfil y crea enlaces públicos absolutos', async (t) => {
+  const client = await pool.connect();
+  const appUrlAnterior = process.env.APP_URL;
+  try {
+    await client.query('BEGIN');
+    // Las peticiones HTTP usan la misma transacción que los datos de prueba.
+    t.mock.method(pool, 'query', client.query.bind(client));
+    const username = randomUUID();
+    const { rows: [usuario] } = await client.query<{ id: number }>(
+      `INSERT INTO goldenmessages.users (username, email, password_hash, verificado, username_public)
+       VALUES ($1, $2, 'test', true, 'Luna') RETURNING id`, [username, `${username}@example.com`]
+    );
+    const cookie = `jwt=${jwt.sign({ id: usuario.id }, getJwtSecret())}`;
+    const rutaPerfil = `/api/user/${usuario.id}`;
+    await request(app).put(rutaPerfil).set('Cookie', cookie)
+      .send({ username_public: 'Luna', name: 'Ana', banner_bg1: '#123456' }).expect(200);
+    const { body: { user: [perfil] } } = await request(app).get(rutaPerfil).set('Cookie', cookie).expect(200);
+    assert.equal(perfil.name, 'Ana');
+    assert.equal(perfil.banner_bg1, '#123456');
+    assert.equal(perfil.username_public_share, false);
+    assert.ok(!('password_hash' in perfil) && !('token_verificacion' in perfil));
+
+    process.env.APP_URL = 'https://mensajes.example';
+    const { body } = await request(app).post('/api/message').set('Cookie', cookie)
+      .send({ title: 'Hola', user_id: usuario.id, status: true, compartido: false }).expect(200);
+    const url = new URL(body.link);
+    const { rows: [guardado] } = await client.query(
+      'SELECT hash_link_id, qr_code FROM goldenmessages.messages WHERE id = $1', [body.message.id]
+    );
+    assert.equal(url.origin, process.env.APP_URL);
+    assert.equal(url.pathname, '/views_message');
+    assert.equal(url.searchParams.get('id_messagge'), guardado.hash_link_id);
+    assert.match(body.qrUrl, /^data:image\/png;base64,/);
+    assert.equal(body.qrUrl, guardado.qr_code);
+  } finally {
+    if (appUrlAnterior === undefined) delete process.env.APP_URL;
+    else process.env.APP_URL = appUrlAnterior;
+    t.mock.restoreAll();
+    try {
+      await client.query('ROLLBACK');
+    } finally {
+      client.release();
+    }
+  }
 });

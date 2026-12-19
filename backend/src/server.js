@@ -4,4 +4,8 @@
 // `node backend/src/server.ts`.
 import { iniciarServidor } from './server.ts';
 
-iniciarServidor();
+export { app } from './server.ts';
+
+if (import.meta.main) {
+  iniciarServidor();
+}

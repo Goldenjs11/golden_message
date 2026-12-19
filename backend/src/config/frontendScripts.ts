@@ -31,15 +31,22 @@ export function servirScriptsFrontend(carpetaTs: string): RequestHandler {
     }
 
     // /admin/menu.js -> <raiz>/admin/menu.ts, sin salir de la carpeta.
-    const relativa = decodeURIComponent(req.path).replace(/\.js$/, '.ts');
+    let relativa: string;
+    try {
+      relativa = decodeURIComponent(req.path).replace(/\.js$/, '.ts');
+    } catch {
+      return res.sendStatus(400);
+    }
     const archivo = path.resolve(raiz, `.${relativa}`);
-    if (!archivo.startsWith(raiz + path.sep) || archivo.endsWith('.d.ts')) {
+    if (!archivo.startsWith(raiz + path.sep) || archivo.toLowerCase().endsWith('.d.ts')) {
       return next();
     }
 
     let mtimeMs: number;
     try {
-      mtimeMs = (await stat(archivo)).mtimeMs;
+      const info = await stat(archivo);
+      if (!info.isFile()) return next();
+      mtimeMs = info.mtimeMs;
     } catch {
       return next();
     }
