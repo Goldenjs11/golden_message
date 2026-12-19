@@ -2,7 +2,7 @@
 
 ## Requisitos de cualquier despliegue
 
-- Node.js 22 o superior y pnpm 10 (`packageManager: pnpm@10.28.0`; `corepack enable` instala la versión correcta), o la imagen Docker del proyecto.
+- Node.js 26 (LTS; `.node-version` lo fija) y pnpm 12 (`packageManager: pnpm@12.30.1`; con `corepack enable` se instala esa versión en local), o la imagen Docker del proyecto.
 - PostgreSQL con los scripts de [base-de-datos.md](base-de-datos.md) aplicados.
 - Las variables de [variables-de-entorno.md](variables-de-entorno.md). Como mínimo: `DATABASE_URL`, `JWT_SECRET` (32 caracteres o más en producción), `JWT_EXPIRATION`, `APP_URL`, `RESEND_API_KEY` y `NODE_ENV=production`. En producción conviene `DB_SSL=verify`.
 - Persistir `UPLOAD_ROOT` si se suben archivos.
@@ -33,7 +33,7 @@ docker compose down -v          # parar y BORRAR los datos de PostgreSQL y los a
 | Servicio | Imagen | Detalles |
 | --- | --- | --- |
 | `db` | `postgres:17-bookworm` | Arranca con `ssl=on` usando el certificado autofirmado de Debian. Al crearse el volumen por primera vez carga, en orden, `schema.sql`, `message_reactions.sql` y `message_reactions_add_comment_fields.sql`. El puerto 5432 solo se publica en `127.0.0.1` (`POSTGRES_PORT`). |
-| `app` | Construida desde el `Dockerfile` (`node:22-bookworm-slim`) | Solo dependencias de producción, se ejecuta con el usuario `node` y con `init: true`. Espera a que `db` esté sana. `DATABASE_URL` se construye a partir de `POSTGRES_USER`, `POSTGRES_PASSWORD` y `POSTGRES_DB`. Se publica en `APP_PORT` (4000 por defecto). |
+| `app` | Construida desde el `Dockerfile` (`node:26-bookworm-slim`) | Solo dependencias de producción, se ejecuta con el usuario `node` y con `init: true`. Espera a que `db` esté sana. `DATABASE_URL` se construye a partir de `POSTGRES_USER`, `POSTGRES_PASSWORD` y `POSTGRES_DB`. Se publica en `APP_PORT` (4000 por defecto). |
 
 ### Volúmenes
 
@@ -81,7 +81,7 @@ La configuración de CORS ya reconoce `RENDER_EXTERNAL_URL`, que Render define a
 
 Opciones:
 
-- **Servicio Node:** build `corepack enable && pnpm install --frozen-lockfile --prod`, arranque `pnpm start`, health check path `/health`.
+- **Servicio Node:** build `pnpm install --frozen-lockfile`, arranque `node backend/src/server.js`, health check path `/health`. No pongas `corepack enable` en el build: Render ya trae pnpm y `/usr/bin` es de solo lectura, así que falla con `EROFS`. Render toma la versión de Node de `.node-version`.
 - **Servicio Docker:** apunta Render al `Dockerfile` del repositorio y define las variables de entorno en el panel.
 
 En ambos casos usa una base PostgreSQL gestionada, aplica los scripts SQL una vez y define `NODE_ENV=production`.

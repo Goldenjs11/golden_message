@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1.7
 
-ARG NODE_VERSION=22
+ARG NODE_VERSION=26
 
 # ---------- Base: Node + pnpm (vía corepack) ----------
 FROM node:${NODE_VERSION}-bookworm-slim AS base
@@ -12,7 +12,7 @@ WORKDIR /app
 
 # ---------- Dependencias de producción ----------
 FROM base AS deps
-COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc ./
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN --mount=type=cache,id=pnpm,target=/pnpm/store \
     pnpm install --prod --frozen-lockfile
 
