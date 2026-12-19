@@ -25,7 +25,11 @@ export async function revisarCookie(req) {
         }
 
         const token = cookieJWT.slice(4);
-        const decodificada = jsonwebtoken.verify(token, process.env.JWT_SECRET);
+        const decodificada = jsonwebtoken.verify(token, process.env.JWT_SECRET, { algorithms: ['HS256'] });
+        // Solo los tokens de sesión llevan id; el de verificación de correo no sirve aquí.
+        if (!decodificada || !Number.isInteger(decodificada.id)) {
+            return null;
+        }
 
         const resultado = await pool.query(
             'SELECT id, name, last_name, email, id_role, verificado, username FROM goldenmessages.users WHERE id = $1',
@@ -38,7 +42,8 @@ export async function revisarCookie(req) {
 
         return resultado.rows[0];
     } catch (error) {
-        console.error('Error al verificar la cookie:', error);
+        // Un token caducado o manipulado es normal: no volcamos la traza.
+        console.warn('Cookie de sesión no válida:', error.message);
         return null;
     }
 }
@@ -182,7 +187,9 @@ export function verificarPermiso(nombreModulo) {
                         pa.id_role = (SELECT id_role FROM goldenmessages.users WHERE id = $1)
                     )
                 WHERE pm.nombre = $2
-                ORDER BY pa.id_usuario DESC
+                -- El permiso propio del usuario prevalece sobre el del rol. Sin NULLS LAST,
+                -- PostgreSQL ordena los NULL (filas de rol) primero en DESC.
+                ORDER BY pa.id_usuario DESC NULLS LAST
                 LIMIT 1;
             `;
 

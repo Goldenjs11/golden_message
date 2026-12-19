@@ -1,10 +1,9 @@
-import express, { Router } from 'express';
+import { Router } from 'express';
 import { createMessage, getMessage , getAllMessages, saveMessageDetails, getMessageById, getMessageDetailsById, updateDetails , updateMessage, getMessageReactions, saveMessageReaction, deleteMessageReaction} from '../controllers/message.controller.js';
 import {register, login, logout} from '../controllers/authentication.controller.js';
-import multer from 'multer';
 import { methods as authorization, obtenerPermisos, requireAuth, verificarPropietario, verificarPropietarioMensaje } from '../middlewares/authorization.js';
 import { getUserById, updateUserById } from '../controllers/users.controller.js';
-import { uploadRoot, publicUploadBase } from '../config/uploads.js';
+import { rateLimit } from '../middlewares/security.js';
 
 const router = Router();
 
@@ -14,25 +13,14 @@ const propietarioDelBody = (req) => Number(req.body.user_id ?? req.body.idUsuari
 const messageIdDeParam = (req) => Number(req.params.id) || Number(req.params.messageId);
 const messageIdDelBody = (req) => Number(req.body.message_id);
 
-// Configuración de Multer para guardar imágenes
-const storage = multer.diskStorage({
-    destination: (req, file, cb) => {
-        cb(null, uploadRoot);
-    },
-    filename: (req, file, cb) => {
-        const uniqueSuffix = Date.now() + "-" + Math.round(Math.random() * 1E9);
-        cb(null, "img_" + uniqueSuffix + "_" + file.originalname);
-    }
-});
+// Límites contra fuerza bruta y abuso (por IP).
+const limiteLogin = rateLimit({ windowMs: 15 * 60 * 1000, max: 10, message: 'Demasiados intentos de inicio de sesión. Espera unos minutos.' });
+const limiteRegistro = rateLimit({ windowMs: 60 * 60 * 1000, max: 5, message: 'Demasiados registros desde esta conexión. Inténtalo más tarde.' });
+const limitePasswordMensaje = rateLimit({ windowMs: 15 * 60 * 1000, max: 20, message: 'Demasiados intentos. Espera unos minutos.' });
+const limiteReacciones = rateLimit({ windowMs: 60 * 1000, max: 30 });
 
-export const upload = multer({ storage });
-
-router.use(publicUploadBase, express.static(uploadRoot));
-
-
-
-router.post('/register', register);
-router.post('/login', login);
+router.post('/register', limiteRegistro, register);
+router.post('/login', limiteLogin, login);
 router.post('/logout', logout);
 
 // ruta para obtener permisos del usuario
@@ -62,11 +50,11 @@ router.put("/updatedetails/:messageId", requireAuth, verificarPropietarioMensaje
 
 // ── Reacciones: públicas por diseño (cualquiera con el enlace del QR puede ver/reaccionar) ──
 router.get('/message/:id/reactions', getMessageReactions);
-router.post('/message/:id/reactions', saveMessageReaction);
-router.delete('/message/:id/reactions', deleteMessageReaction);
+router.post('/message/:id/reactions', limiteReacciones, saveMessageReaction);
+router.delete('/message/:id/reactions', limiteReacciones, deleteMessageReaction);
 // Ver/validar mensaje público vía enlace compartido
 router.get('/message/:id', getMessage);
-router.post('/message/:id', getMessage);
+router.post('/message/:id', limitePasswordMensaje, getMessage);
 
 /* Perfil Usuario */
 // Ver perfil propio (o admin)

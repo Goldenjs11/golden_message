@@ -10,24 +10,33 @@ import pool from "./config/db.js";
 import logger from "./utils/logger.js";
 import { uploadRoot, publicUploadBase } from './config/uploads.js';
 import { crearOpcionesCors } from './config/cors.js';
+import { securityHeaders } from './middlewares/security.js';
 
 export const app = express();
 const PORT = process.env.PORT || 4000;
 
 app.set("trust proxy", 1);
+app.disable("x-powered-by");
+
+// En producción, un JWT_SECRET ausente o corto permite falsificar sesiones.
+if (process.env.NODE_ENV === "production" && (process.env.JWT_SECRET || "").length < 32) {
+  logger.fatal("JWT_SECRET debe tener al menos 32 caracteres en producción");
+  process.exit(1);
+}
 
 // Necesario para __dirname en ES Modules
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
+app.use(securityHeaders);
 app.use(cors(crearOpcionesCors()));
 
 // Hacemos que la carpeta uploads sea pública desde la configuración central
 app.use(publicUploadBase, express.static(uploadRoot));
 
 // Middlewares
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+app.use(express.json({ limit: '100kb' }));
+app.use(express.urlencoded({ extended: false, limit: '100kb' }));
 
 app.get('/health', async (req, res) => {
   const health = {
@@ -45,7 +54,8 @@ app.get('/health', async (req, res) => {
   } catch (error) {
     health.status = 'degraded';
     health.database = 'down';
-    health.error = error.message || 'Database unavailable';
+    // No exponemos error.message: puede revelar host, usuario o puerto de la BD.
+    logger.error({ err: error }, 'Health check: base de datos no disponible');
     return res.status(503).json(health);
   }
 });

@@ -141,3 +141,15 @@ export function validateMessageFilters(payload) {
 
   return errors.length > 0 ? { ok: false, errors } : { ok: true, errors: [] };
 }
+
+// link_song se pinta como src de un <iframe> en la vista pública y en el panel.
+// Solo aceptamos embeds HTTPS de YouTube: un "javascript:" o un dominio ajeno
+// permitiría ejecutar código en el origen de la app (XSS).
+const YOUTUBE_EMBED = /^https:\/\/(www\.)?youtube(-nocookie)?\.com\/embed\/[\w-]{6,20}(\?[\w\-=&%.]*)?$/;
+
+export function isSafeSongLink(value) {
+  if (value === undefined || value === null || value === '') {
+    return true;
+  }
+  return typeof value === 'string' && YOUTUBE_EMBED.test(value.trim());
+}

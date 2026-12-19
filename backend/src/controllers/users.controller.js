@@ -87,7 +87,10 @@ export const updateUserById = async (req, res) => {
     // Ej: ["name = $1", "email = $2", ...]
     const setQuery = keys.map((key, idx) => `${key} = $${idx + 1}`).join(", ");
 
-    const query = `UPDATE goldenmessages.users SET ${setQuery} WHERE id = $${keys.length + 1} RETURNING *`;
+    // Nunca RETURNING *: devolvería password_hash y token_verificacion.
+    const query = `UPDATE goldenmessages.users SET ${setQuery} WHERE id = $${keys.length + 1} RETURNING id, name, last_name, email, username, username_public, telefono,
+                             facebook_link, instagram_link, username_public_share,
+                             banner_bg1, banner_bg2, banner_text1, banner_text2`;
 
     const result = await pool.query(query, [...values, id]);
 

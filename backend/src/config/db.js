@@ -20,11 +20,19 @@ if (!process.env.DATABASE_URL) {
 console.log("✅ DATABASE_URL detectada correctamente");
 
 // Configurar Pool de PostgreSQL
+// DB_SSL controla el TLS hacia PostgreSQL:
+//   verify    → TLS validando el certificado (recomendado en producción)
+//   no-verify → TLS sin validar el certificado (valor por defecto, compatible)
+//   disable   → sin TLS (solo redes privadas, p. ej. docker compose)
+function opcionesSsl(modo = process.env.DB_SSL || 'no-verify') {
+  if (modo === 'disable') return false;
+  if (modo === 'verify') return { rejectUnauthorized: true };
+  return { rejectUnauthorized: false };
+}
+
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
-  ssl: {
-    rejectUnauthorized: false
-  }
+  ssl: opcionesSsl()
 });
 // Manejo de errores global del pool
 pool.on('error', (err) => {

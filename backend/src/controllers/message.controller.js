@@ -5,7 +5,7 @@ import crypto from 'crypto';
 import { enviarMailNotificacionVisualizacionSimple } from '../utils/mail.service.js';
 import path from "path";
 import  { fileURLToPath } from "url";
-import { validateMessagePayload, validateReactionPayload, validateMessageFilters } from '../validators/validators.js';
+import { validateMessagePayload, validateReactionPayload, validateMessageFilters, isSafeSongLink } from '../validators/validators.js';
 import { createMessageService } from '../services/messageService.js';
 import { isMessageExpired } from '../utils/messageAccess.js';
 import { serializeMessage } from '../utils/serializeMessage.js';
@@ -15,15 +15,9 @@ const __dirname = path.dirname(__filename);
 
 const fontPath = path.join(__dirname, "../fonts/Story_Script/StoryScript-Regular.ttf");
 
-const getClientIp = (req) => {
-    const forwardedFor = req.headers["x-forwarded-for"];
-
-    if (typeof forwardedFor === "string" && forwardedFor.trim()) {
-        return forwardedFor.split(",")[0].trim();
-    }
-
-    return req.ip || req.socket?.remoteAddress || null;
-};
+// req.ip ya resuelve X-Forwarded-For según "trust proxy"; leer la cabecera a mano
+// deja que cualquiera falsee su IP (y con ella el hash de visitante).
+const getClientIp = (req) => req.ip || req.socket?.remoteAddress || null;
 
 const registerMessageView = async (messageId, req) => {
     const ipAddress = getClientIp(req);
@@ -122,6 +116,10 @@ export const createMessage = async (req, res) => {
             return res.status(400).json({ status: "Error", message: validation.errors.join('. ') });
         }
 
+        if (!isSafeSongLink(body.link_song)) {
+            return res.status(400).json({ status: "Error", message: "link_song debe ser un enlace embed de YouTube (https://www.youtube.com/embed/...)" });
+        }
+
         const result = await createMessageService(body);
 
         return res.json({ message: serializeMessage(result.message), messages: "Mensaje creado correctamente", link: result.link, qrUrl: result.qrUrl });
@@ -206,6 +204,10 @@ export const updateMessage = async (req, res) => {
         // Validar campos obligatorios (excepto password que es opcional en actualización)
         if (!title || !viewsLimit || !expiresAt || !status) {
             return res.status(400).json({ error: "Todos los campos son obligatorios (menos password)" });
+        }
+
+        if (!isSafeSongLink(link_song)) {
+            return res.status(400).json({ error: "link_song debe ser un enlace embed de YouTube (https://www.youtube.com/embed/...)" });
         }
 
         let query;
@@ -443,6 +445,9 @@ export const getMessage = async (req, res) => {
         }
 
 
+        // Acceso concedido con la contraseña del mensaje (no consume vistas).
+        let accesoConPassword = false;
+
         // 5. Verificar expiración de forma centralizada
         if (isMessageExpired(message)) {
             notifyMessageView(user, message);
@@ -452,6 +457,7 @@ export const getMessage = async (req, res) => {
                 if (!result.success) {
                     return res.status(result.status).json(result);
                 }
+                accesoConPassword = true;
             } else {
                 return res.status(403).json({
                     success: false,
@@ -463,7 +469,7 @@ export const getMessage = async (req, res) => {
 
         // 6. Verificar límite de vistas
         let vistasRestantes = Math.max(message.max_views - message.views_count, 0);
-        if (message.views_count >= message.max_views) {
+        if (!accesoConPassword && message.views_count >= message.max_views) {
             notifyMessageView(user, message);
 
             if (message.password) {
@@ -471,20 +477,22 @@ export const getMessage = async (req, res) => {
                 if (!result.success) {
                     return res.status(result.status).json(result);
                 }
+                accesoConPassword = true;
             } else {
                 return res.status(403).json({ success: false, error: "Este mensaje ya no está disponible" });
             }
         }
 
-        // 7. Si aún no está agotado, procesamos vista
-        if (req.method === "GET") {
+        // 7. Si aún no está agotado, procesamos vista. Un POST sin contraseña válida
+        // cuenta igual que un GET; antes permitía leer el mensaje sin gastar vistas.
+        if (!accesoConPassword) {
             await pool.query("UPDATE goldenmessages.messages SET views_count = views_count + 1 WHERE id = $1", [message.id]);
             await registerMessageView(message.id, req);
             vistasRestantes--;
 
             // 🔔 Enviar notificación al creador (también aquí)
             notifyMessageView(user, message);
-        } else if (req.method === "POST") {
+        } else {
             await registerMessageView(message.id, req);
         }
 
@@ -721,6 +729,10 @@ export const updateDetails = async (req, res) => {
     const { details } = req.body;
 
 
+    if (!Array.isArray(details)) {
+        return res.status(400).json({ message: "details debe ser un arreglo" });
+    }
+
     try {
         // Primero, eliminamos los detalles existentes que ya no están en el array
         const existingDetails = await pool.query(
@@ -728,7 +740,13 @@ export const updateDetails = async (req, res) => {
             [messageId]
         );
 
-        const incomingIds = details.filter(d => d.id).map(d => parseInt(d.id));
+        const incomingIds = details.filter(d => d.id).map(d => parseInt(d.id, 10));
+        const idsDelMensaje = new Set(existingDetails.rows.map(row => row.id));
+
+        // Un id que no pertenece a este mensaje sería un detalle de otro usuario (IDOR).
+        if (incomingIds.some(id => !idsDelMensaje.has(id))) {
+            return res.status(403).json({ message: "Uno o más detalles no pertenecen a este mensaje" });
+        }
         const idsToDelete = existingDetails.rows
             .filter(row => !incomingIds.includes(row.id))
             .map(row => row.id);
@@ -748,7 +766,7 @@ export const updateDetails = async (req, res) => {
                     `UPDATE goldenmessages.message_details 
                      SET detail = $1, position = $2, priority = $3, display_time = $4,
                          font_size = $5, font_family = $6, background_color = $7, background_color2 = $8, text_color = $9 , text_color2 = $10
-                     WHERE id = $11`,
+                     WHERE id = $11 AND message_id = $12`,
                     [
                         d.detail,
                         d.position,
@@ -760,7 +778,8 @@ export const updateDetails = async (req, res) => {
                         d.background_color2,
                         d.text_color,
                         d.text_color2,
-                        d.id
+                        d.id,
+                        messageId
                     ]
                 );
             } else {
