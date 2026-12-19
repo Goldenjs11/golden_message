@@ -1,4 +1,11 @@
-# pnpm 10 no ejecuta scripts de instalación de dependencias salvo que se permitan aquí.
-# canvas descarga sus binarios precompilados en postinstall.
-onlyBuiltDependencies:
-  - canvas
+# pnpm no ejecuta scripts de instalación de dependencias salvo que se permitan aquí.
+# canvas descarga sus binarios precompilados en su script de instalación.
+allowBuilds:
+  canvas: true
+
+# Rechaza instalar como dependencia directa del proyecto un engine distinto al declarado.
+engineStrict: true
+
+# nodemon 3.1.14 aún pide minimatch ^10, que tiene avisos de seguridad (ReDoS).
+overrides:
+  nodemon>minimatch: ^11.0.8

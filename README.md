@@ -2,7 +2,7 @@
 
 Golden Message es una aplicación web para crear **mensajes animados que se comparten con un enlace o un código QR**. Quien crea el mensaje decide cuántas veces se puede ver, cuándo empieza a estar disponible, cuándo caduca y si se puede seguir viendo con contraseña una vez agotado. Quien lo recibe lo abre sin registrarse y puede dejar una reacción y un comentario.
 
-- **Backend:** Node.js 22 + Express 5 (ES Modules)
+- **Backend:** Node.js 26 + Express 5 (ES Modules)
 - **Base de datos:** PostgreSQL (esquema `goldenmessages`)
 - **Frontend:** HTML, CSS y JavaScript sin framework, servido por el propio Express
 - **Correo:** [Resend](https://resend.com) (verificación de cuenta y avisos de visualización)
@@ -21,8 +21,8 @@ Golden Message es una aplicación web para crear **mensajes animados que se comp
 
 ## Requisitos
 
-- Node.js 22 o superior (`engine-strict` está activado)
-- [pnpm](https://pnpm.io) 10 (`corepack enable` instala la versión fijada en `packageManager`)
+- Node.js 26 o superior (`engineStrict` está activado)
+- [pnpm](https://pnpm.io) 12 (`npm install -g pnpm@12.30.1`; Node 26 ya no trae corepack)
 - PostgreSQL 14 o superior. Por defecto la conexión usa TLS (`DB_SSL=no-verify`); con un Postgres local sin SSL pon `DB_SSL=disable`
 - Una API key de Resend si quieres que funcione el registro (sin ella el registro devuelve error al enviar el correo)
 - Dependencias de sistema de [`canvas`](https://github.com/Automattic/node-canvas) si tu plataforma no tiene binarios precompilados (Cairo, Pango, libjpeg, giflib, librsvg)
@@ -31,7 +31,7 @@ Golden Message es una aplicación web para crear **mensajes animados que se comp
 
 ```bash
 # 1. Dependencias
-corepack enable
+npm install -g pnpm@12.30.1
 pnpm install
 
 # 2. Variables de entorno
