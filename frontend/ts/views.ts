@@ -1,10 +1,9 @@
 // ts/views.ts (se sirve como /js/views.js): vista pública de un mensaje (enlace o QR).
 /* exported cerrarMensaje */ // se llama desde onclick en el HTML generado
 
-/** Contenido de un mensaje disponible (GET/POST /api/message/:hash). */
+/** Portada de un mensaje disponible (GET/POST /api/message/:hash). Las partes llegan al abrirlo. */
 interface ContenidoMensaje {
     message: Mensaje;
-    messagedetails: DetalleMensaje[];
     banerUser?: BannerUsuario;
     reactions?: Partial<ResumenReacciones>;
 }
@@ -13,11 +12,21 @@ interface ContenidoMensaje {
 interface RespuestaMensaje {
     success: boolean;
     content?: ContenidoMensaje;
-    vistasRestantes?: number;
+    /** null: el mensaje no tiene límite de vistas. */
+    vistasRestantes?: number | null;
     error?: string;
     requierePassword?: boolean;
     disponible?: boolean;
     disponible_en?: string;
+}
+
+/** Respuesta de POST /api/message/:hash/abrir: cuenta la vista y trae las partes. */
+interface RespuestaAbrirMensaje {
+    success: boolean;
+    messagedetails?: DetalleMensaje[];
+    vistasRestantes?: number | null;
+    error?: string;
+    requierePassword?: boolean;
 }
 
 /** Respuesta de /api/message/:hash/reactions. */
@@ -39,6 +48,10 @@ let datosBanerUsuario: BannerUsuario | undefined;
 let messageLinkSong: string | null = null;
 let currentMessageHash: string | null = null;
 let currentReactions: ResumenReacciones | null = null;
+// Contraseña con la que se desbloqueó el mensaje (expirado o sin vistas); se
+// vuelve a enviar al abrirlo. Las partes se piden una sola vez por visita.
+let passwordMensaje: string | null = null;
+let detallesCargados = false;
 
 
 const DEFAULT_BANNER_BG1 = "#9c7a3c";
@@ -72,16 +85,56 @@ function configurarBotonDetalles(estaListo = false): void {
     boton.disabled = !estaListo;
     boton.textContent = estaListo ? "Abrir mensaje" : "Cargando mensaje…";
     boton.onclick = estaListo
-        ? () => {
+        ? async () => {
             // La música se arranca aquí, dentro del mismo toque del usuario:
             // iPhone/iPad solo permiten sonido si play() ocurre durante un gesto.
             iniciarMusica();
+            if (!detallesCargados && !(await abrirDetalles(boton))) return;
             currentGroupIndex = 0;
             mostrarGrupo(currentGroupIndex);
         }
         : null;
 
     if (estaListo) prepararReproductor();
+}
+
+// Abrir los detalles es lo que cuenta como vista: el servidor la suma y devuelve
+// las partes. Abrir la página solo muestra la portada.
+async function abrirDetalles(boton: HTMLButtonElement): Promise<boolean> {
+    boton.disabled = true;
+    try {
+        const response = await fetch(`/api/message/${encodeURIComponent(currentMessageHash ?? '')}/abrir`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(passwordMensaje ? { password: passwordMensaje } : {})
+        });
+        const data = await response.json() as RespuestaAbrirMensaje;
+        if (data.requierePassword && currentMessageHash) {
+            // Se agotó entre que se cargó la página y se abrió: pedir la contraseña.
+            mostrarModalPassword(currentMessageHash);
+            return false;
+        }
+        if (!response.ok || !data.success) {
+            mensajeNoDisponible(data.error || "El mensaje no está disponible en este momento.");
+            return false;
+        }
+        messageDetails = data.messagedetails ?? [];
+        groupedMessages = agruparPorPosition(messageDetails);
+        detallesCargados = true;
+        mostrarVistasRestantes(data.vistasRestantes ?? null);
+        return true;
+    } catch (err) {
+        console.error(err);
+        mensajeNoDisponible("Error al abrir el mensaje");
+        return false;
+    } finally {
+        boton.disabled = false;
+    }
+}
+
+function mostrarVistasRestantes(vistasRestantes: number | null): void {
+    porId('vistasRestantes').textContent = vistasRestantes === null ? "Sin límite" : String(vistasRestantes);
+    porId('alertVistas').classList.toggle("d-none", vistasRestantes === null || vistasRestantes > 2);
 }
 
 function cargarMensaje(): void {
@@ -129,37 +182,9 @@ function cargarMensaje(): void {
             // Si el mensaje está disponible, ocultamos contador
             porId('contadorDisponibilidad').classList.add('d-none');
 
-            const { message, messagedetails, banerUser, reactions } = data.content!;
-            aplicarTemaMensaje(message.theme);
-            messageLinkSong = message.link_song;
-            datosBanerUsuario = banerUser;
+            const { message, banerUser, reactions } = data.content!;
             currentReactions = normalizarReacciones(reactions);
-            const vistasRestantes = data.vistasRestantes ?? 0;
-
-            messageDetails = messagedetails;
-            groupedMessages = agruparPorPosition(messageDetails);
-
-
-            porId('messageTitle').textContent = message.title;
-            porId('vistasRestantes').textContent = String(vistasRestantes);
-            porId('messageStatus').textContent = message.estado ? "Activo" : "Inactivo";
-
-            poblaBaner(banerUser);
-
-            if (message.qr_code) {
-                porId('qrContainer').style.display = 'block';
-                porId<HTMLImageElement>('qrImage').src = message.qr_code;
-            }
-
-            porId('messageLink').textContent = "Abrir enlace del mensaje";
-            porId<HTMLAnchorElement>('messageLink').href = message.link ?? '';
-
-            const alertVistas = porId('alertVistas');
-            if (vistasRestantes <= 2) {
-                alertVistas.classList.remove("d-none");
-            }
-
-            configurarBotonDetalles(true);
+            actualizarVistaConMensaje(message, banerUser, data.vistasRestantes ?? null);
         })
         .catch(err => {
             console.error(err);
@@ -525,10 +550,9 @@ function mostrarModalPassword(messageId: string): void {
                 if (result.success && result.content) {
                     modal.hide();
                     currentMessageHash = messageId;
+                    passwordMensaje = password;
                     currentReactions = normalizarReacciones(result.content.reactions);
-                    datosBanerUsuario = result.content.banerUser;
-                    messageLinkSong = result.content.message.link_song;
-                    actualizarVistaConMensaje(result.content.message, result.content.messagedetails, result.content.banerUser, result.vistasRestantes ?? 0);
+                    actualizarVistaConMensaje(result.content.message, result.content.banerUser, result.vistasRestantes ?? null);
                 } else {
                     porId('errorPassword').textContent = result.error || "Contraseña incorrecta";
                     porId('errorPassword').classList.remove("d-none");
@@ -542,35 +566,24 @@ function mostrarModalPassword(messageId: string): void {
     };
 }
 
-// 🔹 Nueva función para actualizar la vista con los datos del mensaje desbloqueado
-function actualizarVistaConMensaje(message: Mensaje, messagedetails: DetalleMensaje[], banerUser: BannerUsuario | undefined, vistasRestantes: number): void {
+// 🔹 Pinta la portada del mensaje (al cargar o tras desbloquearlo con contraseña)
+function actualizarVistaConMensaje(message: Mensaje, banerUser: BannerUsuario | undefined, vistasRestantes: number | null): void {
     aplicarTemaMensaje(message.theme);
-    messageDetails = messagedetails;
-    groupedMessages = agruparPorPosition(messageDetails);
+    messageLinkSong = message.link_song;
     datosBanerUsuario = banerUser;
 
     porId('messageTitle').textContent = message.title;
-    porId('vistasRestantes').textContent = String(vistasRestantes);
     porId('messageStatus').textContent = message.estado ? "Activo" : "Inactivo";
+    mostrarVistasRestantes(vistasRestantes);
     poblaBaner(banerUser);
 
-    // Actualizar QR si existe
     if (message.qr_code) {
         porId('qrContainer').style.display = 'block';
         porId<HTMLImageElement>('qrImage').src = message.qr_code;
     }
 
-    // Actualizar link
     porId('messageLink').textContent = "Abrir enlace del mensaje";
     porId<HTMLAnchorElement>('messageLink').href = message.link ?? '';
-
-    // Alertar si quedan pocas vistas
-    const alertVistas = porId('alertVistas');
-    if (vistasRestantes <= 2) {
-        alertVistas.classList.remove("d-none");
-    } else {
-        alertVistas.classList.add("d-none");
-    }
 
     configurarBotonDetalles(true);
 }

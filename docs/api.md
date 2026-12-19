@@ -18,7 +18,7 @@ Todas las rutas JSON cuelgan de `/api`. El cuerpo de las peticiones es JSON (`Co
 | --- | --- |
 | `POST /api/login` | 10 cada 15 minutos |
 | `POST /api/register` | 5 por hora |
-| `POST /api/message/:id` (contraseña) | 20 cada 15 minutos |
+| `POST /api/message/:id` (contraseña) y `POST /api/message/:id/abrir` | 20 cada 15 minutos (compartido) |
 | `POST` y `DELETE /api/message/:id/reactions` | 30 por minuto |
 
 Los límites se guardan en memoria por instancia.
@@ -80,7 +80,7 @@ Crea un mensaje y genera su enlace público y su QR.
 | --- | --- | --- |
 | `user_id` | number | Obligatorio; tiene que ser el usuario logueado |
 | `title` | string | Obligatorio, mínimo 2 caracteres |
-| `viewsLimit` | number | Máximo de vistas (`max_views`) |
+| `viewsLimit` | number | Opcional. Máximo de vistas (`max_views`), entero mayor que 0. Vacío o sin valor: sin límite (`NULL`), se puede ver las veces que se quiera. Otro valor da `400` |
 | `expiresAt` | fecha | Opcional. Caducidad |
 | `startDate` | fecha | Opcional. A partir de cuándo se puede ver (hora de Bogotá) |
 | `status` | boolean | Activo o no |
@@ -110,7 +110,7 @@ Devuelve el mensaje por su id numérico.
 
 ### `PUT /api/messagesupdate/:id` · Dueño del mensaje
 
-Body: `title`, `viewsLimit`, `expiresAt`, `status` (obligatorios) y `password`, `link_song`, `startDate`, `compartido`, `theme`. Si `password` llega vacío se mantiene la contraseña actual, y si `theme` no llega se mantiene el tema actual.
+Body: `title`, `expiresAt`, `status` (obligatorios) y `viewsLimit` (vacío = sin límite), `password`, `link_song`, `startDate`, `compartido`, `theme`. Si `password` llega vacío se mantiene la contraseña actual, y si `theme` no llega se mantiene el tema actual.
 
 `200` con el mensaje actualizado · `400` faltan campos o `theme` no es válido · `404` no existe.
 
@@ -157,15 +157,22 @@ Body `{ details: [...] }` con la lista completa: los elementos con `id` se actua
 
 ### `GET /api/message/:id` · Pública
 
-Abre el mensaje y **suma una vista**.
+Lo pide la página al cargarse. Comprueba si el mensaje se puede ver y devuelve su portada **sin sumar vista** y sin las partes.
 
-- `200` `{ success: true, content: { message, messagedetails, banerUser, reactions }, vistasRestantes, redirect }`. `banerUser` solo viene si el creador activó `username_public_share`.
+- `200` `{ success: true, content: { message, banerUser, reactions }, vistasRestantes, redirect }`. `vistasRestantes` es `null` si el mensaje no tiene límite. `banerUser` solo viene si el creador activó `username_public_share`.
 - `403` desactivado (`disponible: false`), todavía no disponible (`disponible_en`, `disponible_en_local`), caducado o sin vistas.
 - `404` no existe.
 
 ### `POST /api/message/:id` · Pública
 
-Igual que el `GET` pero **no suma vista**. Se usa para enviar `{ "password": "..." }` cuando el mensaje caducó o agotó sus vistas y tiene contraseña.
+Igual que el `GET`. Se usa para enviar `{ "password": "..." }` cuando el mensaje caducó o agotó sus vistas y tiene contraseña.
+
+### `POST /api/message/:id/abrir` · Pública
+
+Lo llama el botón «Abrir mensaje». Vuelve a comprobar el acceso, **suma una vista** (salvo si se entra con contraseña) y devuelve las partes. Body `{ "password": "..." }` solo si el mensaje caducó o agotó sus vistas.
+
+- `200` `{ success: true, messagedetails, vistasRestantes }` (`vistasRestantes` `null` si no tiene límite).
+- `403` / `401` / `404` con las mismas reglas que el `GET`; `requierePassword: true` si se agotó y hace falta la contraseña.
 
 ## Reacciones · Públicas
 

@@ -111,7 +111,7 @@ async function verificarEditarMenssage(): Promise<void> {
 
 function cargarDatosEditarMenssage(message: Partial<Mensaje>): void {
     campoEntrada('title').value = message.title || '';
-    campoEntrada('viewsLimit').value = String(message.max_views || '');
+    campoEntrada('viewsLimit').value = String(message.max_views ?? ''); // vacío = sin límite
     campoEntrada('startDate').value = message.start_date ? new Date(message.start_date).toISOString().slice(0, 16) : '';
     campoEntrada('expiresAt').value = message.expires_at ? new Date(message.expires_at).toISOString().slice(0, 16) : '';
     campoEntrada('status').value = String(message.estado);
@@ -165,7 +165,7 @@ async function actualizarMensaje(e: Event): Promise<void> {
     const password = valor('password');
     const youtubeLink = obtenerYoutubeEmbed();
 
-    if (!title || !viewsLimit || !expiresAt || !startDate) {
+    if (!title || !expiresAt || !startDate) {
         alert("Por favor completa todos los campos obligatorios.");
         return;
     }

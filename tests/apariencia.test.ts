@@ -191,14 +191,16 @@ test('el tema y las animaciones se guardan, se validan y llegan a la vista públ
       .send({ details: [{ ...detalle, id: guardados[0].id, animation: 'bounce' }, { ...detalle, id: guardados[1].id, position: 2, animation: 'words' }] })
       .expect(200);
 
-    // La vista pública recibe el tema del mensaje y la animación de cada detalle.
+    // La vista pública recibe el tema del mensaje y, al abrirlo, la animación de cada detalle.
     const { rows: [{ hash_link_id }] } = await client.query<{ hash_link_id: string }>(
       'SELECT hash_link_id FROM goldenmessages.messages WHERE id = $1', [messageId]
     );
     const { body: publico } = await request(app).get(`/api/message/${encodeURIComponent(hash_link_id)}`).expect(200);
     assert.equal(publico.success, true);
     assert.equal(publico.content.message.theme, 'neon');
-    const animaciones = publico.content.messagedetails
+    // Las partes llegan al abrir el mensaje.
+    const { body: abierto } = await request(app).post(`/api/message/${encodeURIComponent(hash_link_id)}/abrir`).send({}).expect(200);
+    const animaciones = abierto.messagedetails
       .sort((a: { position: string }, b: { position: string }) => Number(a.position) - Number(b.position))
       .map((d: { animation: string }) => d.animation);
     assert.deepEqual(animaciones, ['bounce', 'words']);

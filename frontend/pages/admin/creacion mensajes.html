@@ -104,7 +104,8 @@
                                 </div>
                                 <div class="col-md-6">
                                     <label for="viewsLimit" class="form-label">Límite de visualizaciones</label>
-                                    <input type="number" class="form-control" id="viewsLimit" min="1" value="1" required>
+                                    <input type="number" class="form-control" id="viewsLimit" min="1" step="1" value="1" placeholder="Sin límite" aria-describedby="viewsLimitAyuda">
+                                    <div id="viewsLimitAyuda" class="form-text">Déjalo vacío para que se pueda ver las veces que se quiera.</div>
                                 </div>
                             </div>
                         </section>

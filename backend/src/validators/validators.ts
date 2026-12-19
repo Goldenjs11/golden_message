@@ -101,6 +101,20 @@ export function validateMessagePayload(payload: MessagePayload | null | undefine
   return errors.length > 0 ? { ok: false, errors } : { ok: true, errors: [] };
 }
 
+export const VIEWS_LIMIT_ERROR = 'viewsLimit debe ser un número entero mayor que 0, o vacío para no tener límite';
+
+/**
+ * Límite de vistas de un mensaje: vacío (o null) significa sin límite y se guarda
+ * como NULL; si no, un entero mayor que 0. Devuelve undefined si el valor no es válido.
+ */
+export function parseViewsLimit(value: unknown): number | null | undefined {
+  if (value === undefined || value === null || (typeof value === 'string' && value.trim() === '')) {
+    return null;
+  }
+  const numero = typeof value === 'string' ? Number(value.trim()) : value;
+  return typeof numero === 'number' && Number.isInteger(numero) && numero > 0 ? numero : undefined;
+}
+
 export function validateReactionPayload(payload: ReactionPayload | null | undefined): ValidationResult {
   const errors: string[] = [];
 

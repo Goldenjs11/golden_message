@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import type { Request } from 'express';
-import { createMessage, getMessage , getAllMessages, saveMessageDetails, getMessageById, getMessageDetailsById, updateDetails , updateMessage, getMessageReactions, saveMessageReaction, deleteMessageReaction} from '../controllers/message.controller.ts';
+import { createMessage, getMessage, openMessage, getAllMessages, saveMessageDetails, getMessageById, getMessageDetailsById, updateDetails , updateMessage, getMessageReactions, saveMessageReaction, deleteMessageReaction} from '../controllers/message.controller.ts';
 import {register, login, logout} from '../controllers/authentication.controller.ts';
 import { methods as authorization, obtenerPermisos, requireAuth, verificarPropietario, verificarPropietarioMensaje } from '../middlewares/authorization.ts';
 import { getUserById, updateUserById } from '../controllers/users.controller.ts';
@@ -58,6 +58,8 @@ router.delete('/message/:id/reactions', limiteReacciones, deleteMessageReaction)
 // Ver/validar mensaje público vía enlace compartido
 router.get('/message/:id', getMessage);
 router.post('/message/:id', limitePasswordMensaje, getMessage);
+// Abrir los detalles: cuenta la vista y devuelve las partes del mensaje
+router.post('/message/:id/abrir', limitePasswordMensaje, openMessage);
 
 /* Contenedores: un enlace/QR que agrupa varios mensajes */
 // Gestión: el dueño se toma de la sesión; editar/eliminar comprueba la propiedad en el servicio.

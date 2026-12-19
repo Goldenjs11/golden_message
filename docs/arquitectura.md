@@ -53,14 +53,14 @@ Páginas HTML estáticas en `frontend/pages`, con sus scripts en TypeScript en `
 1. **Creación** (`POST /api/message`). Se guarda la fila en `messages`. Si trae contraseña se guarda su hash bcrypt; si no, `NULL`.
 2. **Enlace y QR.** Se calcula `hash_link_id = bcrypt(id)`, se construye `APP_URL/views_message?id_messagge=<hash>` y se genera el QR en base64. Las tres cosas se guardan en la misma fila. El id numérico nunca se expone en el enlace público.
 3. **Contenido** (`POST /api/details`). El mensaje se compone de «detalles»: bloques de texto con orden (`priority`), duración (`display_time`), tipografía, colores y animación de entrada (`animation`). El mensaje tiene además un tema visual (`theme`) que cambia los colores de la página pública y añade partículas de ambiente. El catálogo de animaciones y temas está en `frontend/ts/core/apariencia.ts` (con sus estilos en `frontend/styles/core/apariencia.css`) y los valores que acepta el backend en `backend/src/types/db.ts`; `tests/apariencia.test.ts` comprueba que coinciden.
-4. **Visualización** (`GET /api/message/:hash`). El servidor comprueba, en este orden:
+4. **Visualización** (`GET /api/message/:hash` al abrir la página y `POST /api/message/:hash/abrir` al abrir el mensaje). El servidor comprueba, en este orden:
    - que el mensaje exista (404),
    - que esté activo (`estado`),
    - que ya haya llegado `start_date` (hora de `America/Bogota`),
    - que no haya caducado (`expires_at`),
-   - que no se haya superado `max_views`.
+   - que no se haya superado `max_views` (`NULL` = sin límite: nunca se agota).
 
-   Si caducó o se agotaron las vistas pero tiene contraseña, se puede seguir viendo con `POST /api/message/:hash` enviando `password`. Un `GET` válido suma una vista (`views_count`) y registra la visita en `message_views`; un `POST` registra la visita sin sumar. En casi todos los casos se envía un correo al creador avisando de la visualización.
+   Si caducó o se agotaron las vistas pero tiene contraseña, se puede seguir viendo con `POST /api/message/:hash` enviando `password`. Abrir la página no cuenta como vista: solo devuelve la portada. La vista se cuenta al pulsar «Abrir mensaje» (`/abrir`), que suma `views_count` (sin pasarse del máximo), registra la visita en `message_views`, avisa al creador por correo y entrega las partes. Si se entra con contraseña se registra la visita sin sumar.
 5. **Reacciones.** Cualquiera con el enlace puede dejar una reacción (`like`, `love`, `smile`, `clap`, `star`) con nombre y comentario opcionales. Se identifica al visitante con `sha256(ip|user-agent)`, así que cada visitante tiene una sola reacción por mensaje y la puede cambiar o borrar.
 
 ## Autenticación y permisos
