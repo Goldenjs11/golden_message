@@ -112,7 +112,7 @@ export function parseViewsLimit(value: unknown): number | null | undefined {
     return null;
   }
   const numero = typeof value === 'string' ? Number(value.trim()) : value;
-  return typeof numero === 'number' && Number.isInteger(numero) && numero > 0 ? numero : undefined;
+  return typeof numero === 'number' && Number.isInteger(numero) && numero > 0 && numero <= 2147483647 ? numero : undefined;
 }
 
 export function validateReactionPayload(payload: ReactionPayload | null | undefined): ValidationResult {

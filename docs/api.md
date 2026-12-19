@@ -110,7 +110,7 @@ Devuelve el mensaje por su id numérico.
 
 ### `PUT /api/messagesupdate/:id` · Dueño del mensaje
 
-Body: `title`, `expiresAt`, `status` (obligatorios) y `viewsLimit` (vacío = sin límite), `password`, `link_song`, `startDate`, `compartido`, `theme`. Si `password` llega vacío se mantiene la contraseña actual, y si `theme` no llega se mantiene el tema actual.
+Body: `title`, `expiresAt`, `status` (obligatorios) y `viewsLimit` (omitido conserva el límite actual, vacío o `null` lo elimina), `password`, `link_song`, `startDate`, `compartido`, `theme`. Si `password` llega vacío se mantiene la contraseña actual, y si `theme` no llega se mantiene el tema actual.
 
 `200` con el mensaje actualizado · `400` faltan campos o `theme` no es válido · `404` no existe.
 

@@ -138,15 +138,13 @@ test('isValidTheme e isValidAnimation aceptan el catálogo y "sin elegir", y rec
   assert.equal(animationOrNull('fade'), 'fade');
 });
 
-test('el tema y las animaciones se guardan, se validan y llegan a la vista pública', async (t) => {
+test('el tema y las animaciones se guardan, se validan y llegan a la vista pública', async () => {
   const client = await pool.connect();
+  const username = randomUUID();
   const appUrlAnterior = process.env.APP_URL;
   try {
-    await client.query('BEGIN');
-    t.mock.method(pool, 'query', client.query.bind(client));
     process.env.APP_URL = 'https://mensajes.example';
 
-    const username = randomUUID();
     const { rows: [usuario] } = await client.query<{ id: number }>(
       `INSERT INTO goldenmessages.users (username, email, password_hash, verificado)
        VALUES ($1, $2, 'test', true) RETURNING id`, [username, `${username}@example.com`]
@@ -207,9 +205,8 @@ test('el tema y las animaciones se guardan, se validan y llegan a la vista públ
   } finally {
     if (appUrlAnterior === undefined) delete process.env.APP_URL;
     else process.env.APP_URL = appUrlAnterior;
-    t.mock.restoreAll();
     try {
-      await client.query('ROLLBACK');
+      await client.query('DELETE FROM goldenmessages.users WHERE username = $1', [username]);
     } finally {
       client.release();
     }

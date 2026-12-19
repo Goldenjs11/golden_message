@@ -5,7 +5,7 @@ import crypto from 'crypto';
 import { enviarMailNotificacionVisualizacionSimple } from '../utils/mail.service.ts';
 import path from "path";
 import  { fileURLToPath } from "url";
-import { validateMessagePayload, validateReactionPayload, validateMessageFilters, isSafeSongLink, isValidTheme, isValidAnimation, parseViewsLimit, VIEWS_LIMIT_ERROR, themeOrNull, animationOrNull, THEME_ERROR, ANIMATION_ERROR } from '../validators/validators.ts';
+import { validateMessagePayload, validateReactionPayload, validateMessageFilters, isSafeSongLink, isValidTheme, isValidAnimation, themeOrNull, animationOrNull, THEME_ERROR, ANIMATION_ERROR } from '../validators/validators.ts';
 import { createMessageService } from '../services/messageService.ts';
 import { isMessageExpired, vistasAgotadas, vistasRestantes } from '../utils/messageAccess.ts';
 import { serializeMessage } from '../utils/serializeMessage.ts';
@@ -19,6 +19,10 @@ import type {
     PublicBanner,
     ReactionType
 } from '../types/db.ts';
+
+import type { PoolClient } from 'pg';
+import { enTransaccion } from '../config/transaction.ts';
+import { parseViewsLimit, VIEWS_LIMIT_ERROR } from '../validators/validators.ts';
 
 type IdParams = { id: string };
 
@@ -67,17 +71,6 @@ const fontPath = path.join(__dirname, "../fonts/Story_Script/StoryScript-Regular
 // deja que cualquiera falsee su IP (y con ella el hash de visitante).
 const getClientIp = (req: Request): string | null => req.ip || req.socket?.remoteAddress || null;
 
-const registerMessageView = async (messageId: number, req: Request): Promise<void> => {
-    const ipAddress = getClientIp(req);
-    const userAgent = req.get("user-agent") || null;
-
-    await pool.query(
-        `INSERT INTO goldenmessages.message_views (message_id, ip_address, user_agent, viewed_at)
-         VALUES ($1, $2, $3, NOW())`,
-        [messageId, ipAddress, userAgent]
-    );
-};
-
 const REACTION_TYPES: Record<ReactionType, string> = {
     like: "Me gusta",
     love: "Me encanta",
@@ -96,9 +89,9 @@ const getViewerHash = (req: Request): string => {
         .digest("hex");
 };
 
-const getMessageByHash = async (hashLinkId: string): Promise<MessageRow | undefined> => {
-    const { rows } = await pool.query<MessageRow>(
-        "SELECT * FROM goldenmessages.messages WHERE hash_link_id = $1",
+const getMessageByHash = async (hashLinkId: string, client?: PoolClient): Promise<MessageRow | undefined> => {
+    const { rows } = await (client ?? pool).query<MessageRow>(
+        `SELECT * FROM goldenmessages.messages WHERE hash_link_id = $1${client ? ' FOR UPDATE' : ''}`,
         [hashLinkId]
     );
 
@@ -259,8 +252,8 @@ export const updateMessage = async (req: Request<IdParams, unknown, UpdateMessag
 
     try {
         // Validar campos obligatorios (password es opcional y el límite de vistas vacío = sin límite)
-        if (!title || !expiresAt || !status) {
-            return res.status(400).json({ error: "Todos los campos son obligatorios (menos password)" });
+        if (!title || !expiresAt || status === undefined || status === null || status === '') {
+            return res.status(400).json({ error: "title, expiresAt y status son obligatorios" });
         }
 
         const viewsLimit = parseViewsLimit(req.body.viewsLimit);
@@ -288,7 +281,7 @@ export const updateMessage = async (req: Request<IdParams, unknown, UpdateMessag
             query = `
                 UPDATE goldenmessages.messages 
                 SET title = $1, 
-                    max_views = $2, 
+                    max_views = CASE WHEN $11::boolean THEN $2::int ELSE max_views END,
                     expires_at = $3, 
                     estado = $4,
                     password = $5,
@@ -300,13 +293,13 @@ export const updateMessage = async (req: Request<IdParams, unknown, UpdateMessag
                 WHERE id = $9
                 RETURNING *;
             `;
-            values = [title, viewsLimit, expiresAt, status, hashedPassword, link_song, startDate, compartido, id, nuevoTema];
+            values = [title, viewsLimit, expiresAt, status, hashedPassword, link_song, startDate, compartido, id, nuevoTema, req.body.viewsLimit !== undefined];
         } else {
             // 👉 Si no viene password, no lo actualizamos
             query = `
                 UPDATE goldenmessages.messages 
                 SET title = $1, 
-                    max_views = $2, 
+                    max_views = CASE WHEN $10::boolean THEN $2::int ELSE max_views END,
                     expires_at = $3, 
                     estado = $4,
                     link_song = $5,
@@ -317,7 +310,7 @@ export const updateMessage = async (req: Request<IdParams, unknown, UpdateMessag
                 WHERE id = $8
                 RETURNING *;
             `;
-            values = [title, viewsLimit, expiresAt, status, link_song, startDate, compartido, id, nuevoTema];
+            values = [title, viewsLimit, expiresAt, status, link_song, startDate, compartido, id, nuevoTema, req.body.viewsLimit !== undefined];
         }
 
         const result = await pool.query<MessageRow>(query, values);
@@ -453,16 +446,17 @@ type AccesoMensaje =
 const evaluarAccesoMensaje = async (
     hash: string,
     password: string | null | undefined,
-    notificarBloqueo: boolean
+    notificarBloqueo: boolean,
+    client?: PoolClient
 ): Promise<AccesoMensaje> => {
-    const message = await getMessageByHash(hash);
+    const message = await getMessageByHash(hash, client);
 
     // Si no existe el mensaje, no tenemos email → no notificamos
     if (!message) {
         return { ok: false, status: 404, body: { success: false, error: "Mensaje no encontrado" } };
     }
 
-    const { rows: datesUsers } = await pool.query<MessageOwnerContact>(
+    const { rows: datesUsers } = await (client ?? pool).query<MessageOwnerContact>(
         "SELECT name, last_name, email FROM goldenmessages.users WHERE id = $1",
         [message.user_id]
     );
@@ -579,41 +573,36 @@ export const openMessage = async (req: Request<IdParams, unknown, { password?: s
             return res.status(400).json({ success: false, error: "ID de mensaje no proporcionado" });
         }
 
-        const acceso = await evaluarAccesoMensaje(id, req.body?.password, false);
-        if (!acceso.ok) {
-            return res.status(acceso.status).json(acceso.body);
-        }
-        const { message, user, accesoConPassword } = acceso;
-        let mensajeActual = message;
+        const resultado = await enTransaccion(async (client) => {
+            const acceso = await evaluarAccesoMensaje(id, req.body?.password, false, client);
+            if (!acceso.ok) return acceso;
 
-        if (!accesoConPassword) {
-            // Suma la vista solo si aún queda alguna (o no hay límite): dos visitantes
-            // a la vez no pueden pasarse del máximo.
-            const { rows } = await pool.query<MessageRow>(
-                `UPDATE goldenmessages.messages SET views_count = views_count + 1
-                 WHERE id = $1 AND (max_views IS NULL OR views_count < max_views)
-                 RETURNING *`,
+            const { message, user, accesoConPassword } = acceso;
+            if (!accesoConPassword) {
+                await client.query(
+                    'UPDATE goldenmessages.messages SET views_count = views_count + 1 WHERE id = $1',
+                    [message.id]
+                );
+                message.views_count++;
+            }
+            await client.query(
+                `INSERT INTO goldenmessages.message_views (message_id, ip_address, user_agent, viewed_at)
+                 VALUES ($1, $2, $3, NOW())`,
+                [message.id, getClientIp(req), req.get('user-agent') || null]
+            );
+            const { rows: messagedetails } = await client.query<MessageDetailRow>(
+                'SELECT * FROM goldenmessages.message_details WHERE message_id = $1',
                 [message.id]
             );
-            if (!rows[0]) {
-                return res.status(403).json(message.password
-                    ? { success: false, requierePassword: true, error: "Este mensaje alcanzó el máximo de vistas, ingresa la contraseña para verlo" }
-                    : { success: false, error: "Este mensaje ya no está disponible" });
-            }
-            mensajeActual = rows[0];
-        }
-        await registerMessageView(message.id, req);
-        notifyMessageView(user, message);
+            return { ok: true as const, message, user, messagedetails };
+        });
+        if (!resultado.ok) return res.status(resultado.status).json(resultado.body);
 
-        const { rows: messagedetails } = await pool.query<MessageDetailRow>(
-            "SELECT * FROM goldenmessages.message_details WHERE message_id = $1",
-            [message.id]
-        );
-
+        notifyMessageView(resultado.user, resultado.message);
         return res.json({
             success: true,
-            messagedetails,
-            vistasRestantes: vistasRestantes(mensajeActual)
+            messagedetails: resultado.messagedetails,
+            vistasRestantes: vistasRestantes(resultado.message)
         });
     } catch (error) {
         console.error("💥 [ERROR] Ocurrió un error en openMessage():", error);

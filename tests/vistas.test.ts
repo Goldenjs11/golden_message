@@ -5,7 +5,6 @@ import bcryptjs from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import request from 'supertest';
 import type { PoolClient } from 'pg';
-import type { TestContext } from 'node:test';
 import { app } from '../backend/src/server.ts';
 import pool from '../backend/src/config/db.ts';
 import { getJwtSecret } from '../backend/src/config/jwt.ts';
@@ -29,26 +28,23 @@ test('parseViewsLimit trata el valor vacío como sin límite y exige enteros pos
   assert.equal(parseViewsLimit('  '), null);
   assert.equal(parseViewsLimit(5), 5);
   assert.equal(parseViewsLimit('5'), 5);
-  for (const invalido of [0, -1, 1.5, '0', 'abc', '2x', true]) {
+  for (const invalido of [0, -1, 1.5, '0', 'abc', '2x', 2147483648, true]) {
     assert.equal(parseViewsLimit(invalido), undefined, String(invalido));
   }
 });
 
-// Las peticiones HTTP usan la misma transacción que los datos de prueba, que se
-// deshace al terminar.
-async function conTransaccion(t: TestContext, fn: (client: PoolClient) => Promise<void>): Promise<void> {
+// Las aperturas concurrentes usan conexiones independientes y necesitan datos confirmados.
+async function conUsuario(fn: (client: PoolClient, userId: number) => Promise<void>): Promise<void> {
   const client = await pool.connect();
   try {
-    await client.query('BEGIN');
-    t.mock.method(pool, 'query', client.query.bind(client));
-    await fn(client);
-  } finally {
-    t.mock.restoreAll();
+    const userId = await crearUsuario(client);
     try {
-      await client.query('ROLLBACK');
+      await fn(client, userId);
     } finally {
-      client.release();
+      await client.query('DELETE FROM goldenmessages.users WHERE id = $1', [userId]);
     }
+  } finally {
+    client.release();
   }
 }
 
@@ -63,9 +59,9 @@ async function crearUsuario(client: PoolClient): Promise<number> {
 
 async function crearMensaje(
   client: PoolClient,
+  userId: number,
   { maxViews, viewsCount = 0, password = null }: { maxViews: number | null; viewsCount?: number; password?: string | null }
 ): Promise<{ id: number; hash: string }> {
-  const userId = await crearUsuario(client);
   const hash = randomUUID();
   const passwordHash = password ? await bcryptjs.hash(password, 4) : null;
   const { rows: [mensaje] } = await client.query<{ id: number }>(
@@ -89,9 +85,9 @@ async function vistasDe(client: PoolClient, id: number): Promise<{ views_count: 
   return fila;
 }
 
-test('abrir la página no cuenta como vista ni entrega las partes', async (t) => {
-  await conTransaccion(t, async (client) => {
-    const { id, hash } = await crearMensaje(client, { maxViews: 2 });
+test('abrir la página no cuenta como vista ni entrega las partes', async () => {
+  await conUsuario(async (client, userId) => {
+    const { id, hash } = await crearMensaje(client, userId, { maxViews: 2 });
 
     for (let i = 0; i < 3; i++) {
       const { body } = await request(app).get(`/api/message/${hash}`).expect(200);
@@ -104,9 +100,9 @@ test('abrir la página no cuenta como vista ni entrega las partes', async (t) =>
   });
 });
 
-test('abrir los detalles cuenta la vista y respeta el límite', async (t) => {
-  await conTransaccion(t, async (client) => {
-    const { id, hash } = await crearMensaje(client, { maxViews: 1 });
+test('abrir los detalles cuenta la vista y respeta el límite', async () => {
+  await conUsuario(async (client, userId) => {
+    const { id, hash } = await crearMensaje(client, userId, { maxViews: 1 });
 
     const { body } = await request(app).post(`/api/message/${hash}/abrir`).send({}).expect(200);
     assert.equal(body.vistasRestantes, 0);
@@ -122,9 +118,9 @@ test('abrir los detalles cuenta la vista y respeta el límite', async (t) => {
   });
 });
 
-test('un mensaje sin límite de vistas se puede abrir las veces que se quiera', async (t) => {
-  await conTransaccion(t, async (client) => {
-    const { id, hash } = await crearMensaje(client, { maxViews: null });
+test('un mensaje sin límite de vistas se puede abrir las veces que se quiera', async () => {
+  await conUsuario(async (client, userId) => {
+    const { id, hash } = await crearMensaje(client, userId, { maxViews: null });
 
     const pagina = await request(app).get(`/api/message/${hash}`).expect(200);
     assert.equal(pagina.body.vistasRestantes, null);
@@ -139,9 +135,9 @@ test('un mensaje sin límite de vistas se puede abrir las veces que se quiera', 
   });
 });
 
-test('un mensaje sin vistas con contraseña se abre con ella sin consumir vistas', async (t) => {
-  await conTransaccion(t, async (client) => {
-    const { id, hash } = await crearMensaje(client, { maxViews: 1, viewsCount: 1, password: 'secreta' });
+test('un mensaje sin vistas con contraseña se abre con ella sin consumir vistas', async () => {
+  await conUsuario(async (client, userId) => {
+    const { id, hash } = await crearMensaje(client, userId, { maxViews: 1, viewsCount: 1, password: 'secreta' });
 
     const sinPassword = await request(app).get(`/api/message/${hash}`).expect(403);
     assert.equal(sinPassword.body.requierePassword, true);
@@ -163,8 +159,7 @@ test('crear y editar un mensaje con el límite vacío lo deja sin límite', asyn
     if (appUrlAnterior === undefined) delete process.env.APP_URL;
     else process.env.APP_URL = appUrlAnterior;
   });
-  await conTransaccion(t, async (client) => {
-    const userId = await crearUsuario(client);
+  await conUsuario(async (client, userId) => {
     const cookie = `jwt=${jwt.sign({ id: userId }, getJwtSecret())}`;
 
     await request(app).post('/api/message').set('Cookie', cookie)
@@ -177,10 +172,24 @@ test('crear y editar un mensaje con el límite vacío lo deja sin límite', asyn
     const conLimite = await request(app).put(`/api/messagesupdate/${body.message.id}`).set('Cookie', cookie)
       .send({ ...cambios, viewsLimit: '3' }).expect(200);
     assert.equal(conLimite.body.data.max_views, 3);
+    const omitido = await request(app).put(`/api/messagesupdate/${body.message.id}`).set('Cookie', cookie)
+      .send({ ...cambios, status: false }).expect(200);
+    assert.equal(omitido.body.data.max_views, 3);
+    assert.equal(omitido.body.data.estado, false);
     const sinLimite = await request(app).put(`/api/messagesupdate/${body.message.id}`).set('Cookie', cookie)
       .send({ ...cambios, viewsLimit: '' }).expect(200);
     assert.equal(sinLimite.body.data.max_views, null);
     await request(app).put(`/api/messagesupdate/${body.message.id}`).set('Cookie', cookie)
       .send({ ...cambios, viewsLimit: 'muchas' }).expect(400);
+  });
+});
+
+test('dos aperturas concurrentes solo consumen una última vista', async () => {
+  await conUsuario(async (client, userId) => {
+    const { id, hash } = await crearMensaje(client, userId, { maxViews: 1 });
+    const abrir = () => request(app).post(`/api/message/${hash}/abrir`).send({});
+    const respuestas = await Promise.all([abrir(), abrir()]);
+    assert.deepEqual(respuestas.map(r => r.status).sort(), [200, 403]);
+    assert.deepEqual(await vistasDe(client, id), { views_count: 1, registradas: 1 });
   });
 });

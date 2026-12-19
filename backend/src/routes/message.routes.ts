@@ -1,11 +1,12 @@
 import { Router } from 'express';
 import type { Request } from 'express';
-import { createMessage, getMessage, openMessage, getAllMessages, saveMessageDetails, getMessageById, getMessageDetailsById, updateDetails , updateMessage, getMessageReactions, saveMessageReaction, deleteMessageReaction} from '../controllers/message.controller.ts';
+import { createMessage, getMessage , getAllMessages, saveMessageDetails, getMessageById, getMessageDetailsById, updateDetails , updateMessage, getMessageReactions, saveMessageReaction, deleteMessageReaction} from '../controllers/message.controller.ts';
 import {register, login, logout} from '../controllers/authentication.controller.ts';
 import { methods as authorization, obtenerPermisos, requireAuth, verificarPropietario, verificarPropietarioMensaje } from '../middlewares/authorization.ts';
 import { getUserById, updateUserById } from '../controllers/users.controller.ts';
 import { rateLimit } from '../middlewares/security.ts';
 import { getContainers, postContainer, putContainer, removeContainer, getContainerPublic } from '../controllers/container.controller.ts';
+import { openMessage } from '../controllers/message.controller.ts';
 
 const router = Router();
 
