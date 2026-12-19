@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import type { Request } from 'express';
-import { createMessage, getMessage , getAllMessages, saveMessageDetails, getMessageById, getMessageDetailsById, updateDetails , updateMessage, getMessageReactions, saveMessageReaction, deleteMessageReaction} from '../controllers/message.controller.ts';
+import { createMessage, getMessage , getAllMessages, saveMessageDetails, getMessageById, getMessageDetailsById, updateDetails , updateMessage, getMessageReactions, saveMessageReaction, deleteMessageReaction, getOwnerMessageReactions} from '../controllers/message.controller.ts';
 import {register, login, logout} from '../controllers/authentication.controller.ts';
 import { methods as authorization, obtenerPermisos, requireAuth, verificarPropietario, verificarPropietarioMensaje } from '../middlewares/authorization.ts';
 import { getUserById, updateUserById } from '../controllers/users.controller.ts';
@@ -47,6 +47,9 @@ router.post('/messagesone/:id', requireAuth, verificarPropietarioMensaje(message
 router.post("/details", requireAuth, verificarPropietarioMensaje(messageIdDelBody), saveMessageDetails);
 // Obtener detalles (gestión): solo dueño
 router.post('/detailsone/:id', requireAuth, verificarPropietarioMensaje(messageIdDeParam), getMessageDetailsById);
+
+// Reacciones y comentarios recibidos (gestión): solo dueño
+router.get('/messagesone/:id/reactions', requireAuth, verificarPropietarioMensaje(messageIdDeParam), getOwnerMessageReactions);
 
 //Actualizar detalles (solo dueño del mensaje)
 router.put("/updatedetails/:messageId", requireAuth, verificarPropietarioMensaje(messageIdDeParam), updateDetails);
