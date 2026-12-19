@@ -1,14 +1,12 @@
 import pool from '../config/db.ts';
-import QRCode from 'qrcode';
 import bcryptjs from 'bcryptjs';
 import crypto from 'crypto';
 import { enviarMailNotificacionVisualizacionSimple } from '../utils/mail.service.ts';
-import path from "path";
-import  { fileURLToPath } from "url";
 import { validateMessagePayload, validateReactionPayload, validateMessageFilters, isSafeSongLink, isValidTheme, isValidAnimation, themeOrNull, animationOrNull, THEME_ERROR, ANIMATION_ERROR } from '../validators/validators.ts';
 import { createMessageService } from '../services/messageService.ts';
 import { isMessageExpired } from '../utils/messageAccess.ts';
 import { serializeMessage } from '../utils/serializeMessage.ts';
+import { isValidQrText, QR_TEXT_ERROR } from '../utils/qr.ts';
 import type { Request, Response } from 'express';
 import type { Pool } from 'pg';
 import type { CreateMessageInput } from '../services/messageService.ts';
@@ -58,12 +56,6 @@ export interface ReactionSummary {
 type PasswordAccessResult =
     | { success: true; user: MessageOwnerContact | undefined }
     | { success: false; status: number; error: string; requierePassword?: boolean };
-// ⚡ Asegúrate de tener una fuente instalada o en ./fonts
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-
-const fontPath = path.join(__dirname, "../fonts/Story_Script/StoryScript-Regular.ttf");
-
 // req.ip ya resuelve X-Forwarded-For según "trust proxy"; leer la cabecera a mano
 // deja que cualquiera falsee su IP (y con ella el hash de visitante).
 const getClientIp = (req: Request): string | null => req.ip || req.socket?.remoteAddress || null;
@@ -173,6 +165,10 @@ export const createMessage = async (req: Request<object, unknown, CreateMessageI
             return res.status(400).json({ status: "Error", message: THEME_ERROR });
         }
 
+        if (!isValidQrText(body.nameQr)) {
+            return res.status(400).json({ status: "Error", message: QR_TEXT_ERROR });
+        }
+
         const result = await createMessageService(body);
 
         return res.json({ message: serializeMessage(result.message), messages: "Mensaje creado correctamente", link: result.link, qrUrl: result.qrUrl });
@@ -181,72 +177,6 @@ export const createMessage = async (req: Request<object, unknown, CreateMessageI
         return res.status(500).json({ error: "Error interno del servidor" });
     }
 };
-
-export async function generarQRConTexto(link: string, texto?: string | null): Promise<string> {
-  try {
-  const { createCanvas, registerFont } = await import("canvas");
-  registerFont(fontPath, { family: "StoryScript" });
-  const canvasSize = 300;
-  const canvas = createCanvas(canvasSize, canvasSize);
-  const ctx = canvas.getContext("2d");
-
-  // Fondo blanco
-  ctx.fillStyle = "#ffffff";
-  ctx.fillRect(0, 0, canvasSize, canvasSize);
-
-  // Dibujar texto detrás del QR
-  if (texto && texto.trim().length > 0) {
-    const padding = 5;
-
-    // Fuente más gruesa
-    ctx.font = "bold 36px StoryScript";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-
-    const textMetrics = ctx.measureText(texto.trim());
-    const textWidth = textMetrics.width;
-    const textHeight = 36; // aproximado
-
-    // Rectángulo blanco con padding detrás del texto
-    ctx.fillStyle = "#ffffff";
-    ctx.fillRect(
-      canvasSize / 2 - textWidth / 2 - padding,
-      canvasSize / 2 - textHeight / 2 - padding,
-      textWidth + padding * 2,
-      textHeight + padding * 2
-    );
-
-    // Degradado dorado para el texto
-    const gradient = ctx.createLinearGradient(0, 0, canvasSize, 0);
-    gradient.addColorStop(0, "#FFD700");
-    gradient.addColorStop(0.5, "#FFA500");
-    gradient.addColorStop(1, "#FFD700");
-
-    ctx.fillStyle = gradient;
-    ctx.fillText(texto.trim(), canvasSize / 2, canvasSize / 2);
-
-    // Contorno opcional
-    ctx.lineWidth = 2;
-    ctx.strokeStyle = "#000000";
-    ctx.strokeText(texto.trim(), canvasSize / 2, canvasSize / 2);
-  }
-
-  // Generar QR y dibujarlo encima del texto
-  await QRCode.toCanvas(canvas, link, {
-    margin: 1,
-    color: { dark: "#000000", light: "#ffffff" } // el light sigue siendo blanco
-  });
-
-  return canvas.toDataURL();
-  } catch (error) {
-    console.warn("No se pudo cargar canvas. Generando QR basico:", (error as Error).message);
-    return QRCode.toDataURL(link, {
-      margin: 1,
-      color: { dark: "#000000", light: "#ffffff" }
-    });
-  }
-}
-
 
 // Controlador para actualizar mensaje
 export const updateMessage = async (req: Request<IdParams, unknown, UpdateMessageBody>, res: Response) => {

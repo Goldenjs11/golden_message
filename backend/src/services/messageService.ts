@@ -1,8 +1,8 @@
 import pool from '../config/db.ts';
 import bcryptjs from 'bcryptjs';
-import QRCode from 'qrcode';
 import type { MessageRow } from '../types/db.ts';
 import { themeOrNull } from '../validators/validators.ts';
+import { generarQr } from '../utils/qr.ts';
 
 /** Datos del formulario de creación (req.body). */
 export interface CreateMessageInput {
@@ -16,6 +16,8 @@ export interface CreateMessageInput {
   compartido?: boolean | string | null;
   startDate?: string | null;
   theme?: string | null;
+  /** Texto opcional que se dibuja en el centro del QR. */
+  nameQr?: string | null;
 }
 
 export interface CreateMessageResult {
@@ -24,7 +26,7 @@ export interface CreateMessageResult {
   qrUrl: string;
 }
 
-export async function createMessageService({ title, viewsLimit, expiresAt, status, user_id, password, link_song, compartido, startDate, theme }: CreateMessageInput): Promise<CreateMessageResult> {
+export async function createMessageService({ title, viewsLimit, expiresAt, status, user_id, password, link_song, compartido, startDate, theme, nameQr }: CreateMessageInput): Promise<CreateMessageResult> {
   const urlMensaje = new URL('views_message', process.env.APP_URL);
   if (!['https:', 'http:'].includes(urlMensaje.protocol)) {
     throw new Error('APP_URL debe usar HTTP o HTTPS');
@@ -44,10 +46,7 @@ export async function createMessageService({ title, viewsLimit, expiresAt, statu
   urlMensaje.searchParams.set('id_messagge', hashedLink);
   const link = urlMensaje.href;
 
-  const qrBase64 = await QRCode.toDataURL(link, {
-    margin: 1,
-    color: { dark: '#000000', light: '#ffffff' }
-  });
+  const qrBase64 = await generarQr(link, nameQr);
 
   await pool.query(
     `UPDATE goldenmessages.messages SET link = $1, qr_code = $2, hash_link_id = $3 WHERE id = $4`,
