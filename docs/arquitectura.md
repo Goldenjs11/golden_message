@@ -88,5 +88,7 @@ Middlewares disponibles:
 
 - `friends.routes.js` y las funciones `shareMessageWithFriends` y `getMessagesSharedWithMe` existen pero no están expuestas en ninguna ruta.
 - La conexión a PostgreSQL desactiva la verificación del certificado TLS (`rejectUnauthorized: false`). Es cómodo con proveedores gestionados, pero en producción conviene configurar el certificado de la CA.
+- `PUT /api/user/:id` responde con la fila completa del usuario (`RETURNING *`), incluidos `password_hash` y `token_verificacion`; debería pasar por `serializeUserPublic`.
+- `PUT /api/updatedetails/:messageId` comprueba que el mensaje sea del usuario, pero actualiza cada detalle solo por su `id`, sin filtrar por `message_id`.
 - Las fechas de disponibilidad se evalúan en la zona horaria `America/Bogota`, fija en el código.
 - Los QR de ejemplo en `backend/uploads/qr/` están versionados; los QR actuales se guardan en base64 en la base de datos.
