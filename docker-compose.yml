@@ -1,0 +1,62 @@
+# Entorno local: app + PostgreSQL.
+#   cp .env.docker.example .env   # y rellena los valores
+#   docker compose up --build
+name: golden-message
+
+services:
+  db:
+    image: postgres:17-bookworm
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-golden}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Define POSTGRES_PASSWORD en .env}
+      POSTGRES_DB: ${POSTGRES_DB:-golden}
+    # La app se conecta siempre con SSL (backend/src/config/db.js), así que
+    # Postgres arranca con ssl=on usando el certificado autofirmado de Debian.
+    command:
+      - postgres
+      - -c
+      - ssl=on
+      - -c
+      - ssl_cert_file=/etc/ssl/certs/ssl-cert-snakeoil.pem
+      - -c
+      - ssl_key_file=/etc/ssl/private/ssl-cert-snakeoil.key
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      # Los scripts se aplican en orden solo la primera vez (volumen vacío).
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./database/message_reactions.sql:/docker-entrypoint-initdb.d/02-message_reactions.sql:ro
+      - ./database/message_reactions_add_comment_fields.sql:/docker-entrypoint-initdb.d/03-message_reactions_add_comment_fields.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    # Solo expuesto en el localhost del host, para herramientas como psql.
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+
+  app:
+    build: .
+    image: golden-message:local
+    init: true
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-golden}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-golden}
+      PORT: 4000
+      APP_URL: ${APP_URL:-http://localhost:4000}
+      UPLOAD_ROOT: /app/uploads
+    ports:
+      - "${APP_PORT:-4000}:4000"
+    volumes:
+      - uploads:/app/uploads
+
+volumes:
+  pgdata:
+  uploads:
