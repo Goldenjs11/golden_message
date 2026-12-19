@@ -1,0 +1,23 @@
+# Nunca meter secretos ni dependencias locales en la imagen
+**/.env
+**/.env.*
+!**/.env.example
+node_modules
+**/node_modules
+
+# Control de versiones y herramientas
+.git
+.github
+.claude
+graphify-out
+
+# No necesarios en producción
+tests
+docs
+database
+backend/uploads
+uploads
+*.md
+Dockerfile
+docker-compose*.yml
+.dockerignore

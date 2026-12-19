@@ -3,7 +3,7 @@
   "configurations": [
     {
       "name": "golden-message",
-      "runtimeExecutable": "npm",
+      "runtimeExecutable": "pnpm",
       "runtimeArgs": ["start"],
       "port": 4000
     }

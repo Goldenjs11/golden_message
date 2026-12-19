@@ -1,0 +1,122 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: 22
+
+jobs:
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6 # versión tomada de "packageManager" en package.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+
+  test:
+    name: Tests (PostgreSQL)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DATABASE_URL: postgres://golden:golden@127.0.0.1:5432/golden
+      JWT_SECRET: ci-only-secret-at-least-32-characters-long
+      NODE_ENV: test
+    steps:
+      - uses: actions/checkout@v7
+
+      # La app exige SSL hacia Postgres, y los "services" de Actions no permiten
+      # pasar argumentos al contenedor, así que se arranca a mano con ssl=on.
+      - name: Arrancar PostgreSQL con SSL y cargar el esquema
+        run: |
+          docker run -d --name pg -p 5432:5432 \
+            -e POSTGRES_USER=golden -e POSTGRES_PASSWORD=golden -e POSTGRES_DB=golden \
+            -v "$PWD/database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro" \
+            -v "$PWD/database/message_reactions.sql:/docker-entrypoint-initdb.d/02-message_reactions.sql:ro" \
+            -v "$PWD/database/message_reactions_add_comment_fields.sql:/docker-entrypoint-initdb.d/03-message_reactions_add_comment_fields.sql:ro" \
+            postgres:17-bookworm \
+            -c ssl=on \
+            -c ssl_cert_file=/etc/ssl/certs/ssl-cert-snakeoil.pem \
+            -c ssl_key_file=/etc/ssl/private/ssl-cert-snakeoil.key
+          for i in $(seq 1 30); do
+            if docker exec pg pg_isready -U golden -d golden -h 127.0.0.1 >/dev/null 2>&1; then
+              echo "Postgres listo"; exit 0
+            fi
+            sleep 2
+          done
+          docker logs pg; exit 1
+
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm test
+
+  docker:
+    name: Docker build + smoke test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
+      - name: Construir imagen
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          load: true
+          push: false
+          tags: golden-message:local
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Levantar docker compose
+        run: |
+          cp .env.docker.example .env
+          sed -i "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=ci-$(openssl rand -hex 8)/" .env
+          sed -i "s/^JWT_SECRET=.*/JWT_SECRET=$(openssl rand -hex 32)/" .env
+          docker compose up -d --no-build --wait --wait-timeout 120
+
+      - name: Comprobar /health
+        run: |
+          curl --fail --silent --show-error --retry 10 --retry-delay 3 --retry-all-errors \
+            http://localhost:4000/health
+          curl --fail --silent --output /dev/null http://localhost:4000/login
+
+      - name: Logs si falla
+        if: failure()
+        run: docker compose logs
+
+      - name: Parar
+        if: always()
+        run: docker compose down -v
+
+  audit:
+    name: Auditoría de dependencias
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - run: pnpm audit --audit-level=high

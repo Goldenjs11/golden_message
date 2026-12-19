@@ -2,3 +2,5 @@
 node_modules/
 # Variables de entorno
 .env
+# Archivos subidos en local
+/uploads/
