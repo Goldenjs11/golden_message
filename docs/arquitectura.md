@@ -18,13 +18,14 @@ Golden Message es un monolito Node.js: un único proceso Express sirve la API JS
 | Carpeta | Responsabilidad |
 | --- | --- |
 | `server.js` | Crea la app (`export const app`), registra CORS, estáticos, `/health`, `/api`, las rutas de páginas y los manejadores de error. Solo llama a `listen` si se ejecuta como módulo principal, para que los tests puedan importar `app`. |
-| `config/db.js` | Carga `backend/.env` con dotenv, valida `DATABASE_URL` y crea el `Pool` de `pg`. Hace una conexión de prueba al arrancar y termina el proceso si falla. |
+| `config/db.js` | Carga `backend/.env` con dotenv, valida `DATABASE_URL` y crea el `Pool` de `pg` con el modo TLS de `DB_SSL`. Hace una conexión de prueba al arrancar y termina el proceso si falla. |
 | `config/cors.js` | Calcula los orígenes permitidos a partir de `CORS_ORIGIN`, `RENDER_EXTERNAL_URL`, `APP_URL` y, fuera de producción, `http://localhost:PORT`. Un origen desconocido no lanza error: simplemente no recibe cabeceras CORS. |
 | `config/uploads.js` | Carpeta física (`UPLOAD_ROOT`) y ruta pública (`PUBLIC_UPLOAD_BASE`) de los archivos subidos. |
 | `routes/` | `message.routes.js` contiene todas las rutas `/api`. `friends.routes.js` existe pero **no está montado** en `server.js`. |
 | `controllers/` | Lógica de cada endpoint: autenticación, mensajes y reacciones, usuarios, amigos. |
 | `middlewares/authorization.js` | Lectura de la cookie JWT y control de acceso (ver más abajo). |
-| `middlewares/errorHandler.js` | 404 y errores no controlados en JSON `{ status: "Error", message }`. |
+| `middlewares/errorHandler.js` | 404 y errores no controlados en JSON `{ status: "Error", message }`. En los `5xx` el mensaje es genérico. |
+| `middlewares/security.js` | Cabeceras de seguridad (`nosniff`, `X-Frame-Options`, `Referrer-Policy`, HSTS en producción…) y un limitador de peticiones en memoria por IP para login, registro, contraseña de mensajes y reacciones. |
 | `services/messageService.js` | Crea un mensaje, genera su enlace público y su QR. |
 | `validators/validators.js` | Validación de payloads (registro, login, mensaje, reacción, perfil, filtros). |
 | `utils/` | Logger `pino`, envío de correos con plantillas HTML, serializadores que quitan campos sensibles (`password`, `password_hash`, tokens) antes de responder. |
@@ -86,9 +87,8 @@ Middlewares disponibles:
 
 ## Notas y deuda técnica conocida
 
+El estado de seguridad (hallazgos corregidos y pendientes) está en [seguridad.md](seguridad.md).
+
 - `friends.routes.js` y las funciones `shareMessageWithFriends` y `getMessagesSharedWithMe` existen pero no están expuestas en ninguna ruta.
-- La conexión a PostgreSQL desactiva la verificación del certificado TLS (`rejectUnauthorized: false`). Es cómodo con proveedores gestionados, pero en producción conviene configurar el certificado de la CA.
-- `PUT /api/user/:id` responde con la fila completa del usuario (`RETURNING *`), incluidos `password_hash` y `token_verificacion`; debería pasar por `serializeUserPublic`.
-- `PUT /api/updatedetails/:messageId` comprueba que el mensaje sea del usuario, pero actualiza cada detalle solo por su `id`, sin filtrar por `message_id`.
 - Las fechas de disponibilidad se evalúan en la zona horaria `America/Bogota`, fija en el código.
 - Los QR de ejemplo en `backend/uploads/qr/` están versionados; los QR actuales se guardan en base64 en la base de datos.

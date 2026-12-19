@@ -1,6 +1,6 @@
 # Base de datos
 
-PostgreSQL, con todas las tablas dentro del esquema **`goldenmessages`**. El backend se conecta con `DATABASE_URL` y **siempre usa SSL**, así que el servidor tiene que tener `ssl = on` (en local también).
+PostgreSQL, con todas las tablas dentro del esquema **`goldenmessages`**. El backend se conecta con `DATABASE_URL`. Por defecto usa TLS sin validar el certificado (`DB_SSL=no-verify`); con un servidor sin SSL usa `DB_SSL=disable` y en producción `DB_SSL=verify`.
 
 > `database/schema.sql` se reconstruyó a partir de las consultas del backend. Si la base de producción tiene columnas o restricciones adicionales, actualiza el script para que refleje la realidad.
 
@@ -94,7 +94,7 @@ Amistades (`pending` / `accepted`) y destinatarios de mensajes compartidos. Las 
 
 ## Base de datos local rápida
 
-Con Docker, un PostgreSQL con SSL autofirmado para desarrollo:
+Lo más sencillo es `docker compose up`, que crea la base y aplica los scripts solo (ver [despliegue.md](despliegue.md#docker)). Si solo quieres el PostgreSQL, con SSL autofirmado:
 
 ```bash
 docker run -d --name golden-db -p 5432:5432 \

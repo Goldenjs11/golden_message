@@ -16,13 +16,14 @@ Golden Message es una aplicación web para crear **mensajes animados que se comp
 | [docs/variables-de-entorno.md](docs/variables-de-entorno.md) | Todas las variables de entorno, con valores por defecto |
 | [docs/base-de-datos.md](docs/base-de-datos.md) | Tablas, relaciones, scripts SQL y cómo crear una base local |
 | [docs/despliegue.md](docs/despliegue.md) | Docker, CI con GitHub Actions y despliegue |
+| [docs/seguridad.md](docs/seguridad.md) | Informe de la auditoría de seguridad y medidas aplicadas |
 | [docs/plan-mejora-30-dias.md](docs/plan-mejora-30-dias.md) | Plan de mejora por días (histórico) |
 
 ## Requisitos
 
-- Node.js 22 o superior
-- [pnpm](https://pnpm.io) (recomendado vía `corepack enable`)
-- PostgreSQL 14 o superior **con SSL activado** (la conexión usa `ssl: { rejectUnauthorized: false }`)
+- Node.js 22 o superior (`engine-strict` está activado)
+- [pnpm](https://pnpm.io) 10 (`corepack enable` instala la versión fijada en `packageManager`)
+- PostgreSQL 14 o superior. Por defecto la conexión usa TLS (`DB_SSL=no-verify`); con un Postgres local sin SSL pon `DB_SSL=disable`
 - Una API key de Resend si quieres que funcione el registro (sin ella el registro devuelve error al enviar el correo)
 - Dependencias de sistema de [`canvas`](https://github.com/Automattic/node-canvas) si tu plataforma no tiene binarios precompilados (Cairo, Pango, libjpeg, giflib, librsvg)
 
@@ -60,6 +61,8 @@ Más detalle sobre la base de datos en [docs/base-de-datos.md](docs/base-de-dato
 | `pnpm dev` | Arranca con `nodemon` y recarga al guardar |
 | `pnpm test` | Ejecuta los tests con el runner nativo de Node (`node --test`) |
 | `pnpm lint` | Pasa ESLint sobre `backend/src` y `tests` |
+| `pnpm docker:up` | `docker compose up --build -d` |
+| `pnpm docker:down` | `docker compose down` |
 
 ## Tests
 
@@ -96,7 +99,16 @@ La explicación completa está en [docs/arquitectura.md](docs/arquitectura.md).
 
 ## Docker y CI
 
-> Sección pendiente de completar cuando se fusione el PR que añade el `Dockerfile`, `docker-compose` y los workflows de GitHub Actions. Ver [docs/despliegue.md](docs/despliegue.md).
+Para levantar la app y PostgreSQL sin instalar nada más que Docker:
+
+```bash
+cp .env.docker.example .env   # rellena POSTGRES_PASSWORD, JWT_SECRET y RESEND_API_KEY
+pnpm docker:up                # o: docker compose up --build -d
+```
+
+Cada push a `main` y cada PR pasan por GitHub Actions: lint, tests contra PostgreSQL, build de la imagen con prueba de humo y auditoría de dependencias. Dependabot propone actualizaciones semanales.
+
+Detalles en [docs/despliegue.md](docs/despliegue.md).
 
 ## Licencia
 

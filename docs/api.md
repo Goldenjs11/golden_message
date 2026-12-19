@@ -10,7 +10,20 @@ Todas las rutas JSON cuelgan de `/api`. El cuerpo de las peticiones es JSON (`Co
 - **Sesión**: `requireAuth`, responde `401` sin cookie válida.
 - **Dueño**: además de sesión, el recurso tiene que ser del usuario (`403` si no). Los administradores pasan siempre.
 
-**Errores.** Los formatos varían según el controlador: `{ status: "Error", message }`, `{ success: false, error }` o `{ error }`. Las rutas que no existen devuelven `404` con `{ status: "Error", message: "Ruta no encontrada: …" }`.
+**Errores.** Los formatos varían según el controlador: `{ status: "Error", message }`, `{ success: false, error }` o `{ error }`. Las rutas que no existen devuelven `404` con `{ status: "Error", message: "Ruta no encontrada: …" }`. Los errores `5xx` no controlados responden siempre `Error interno del servidor`, sin detalles internos.
+
+**Límites de peticiones.** Algunas rutas públicas limitan las peticiones por IP y responden `429` con cabecera `Retry-After` al superarlo. Todas las respuestas llevan `RateLimit-Limit` y `RateLimit-Remaining`.
+
+| Ruta | Límite |
+| --- | --- |
+| `POST /api/login` | 10 cada 15 minutos |
+| `POST /api/register` | 5 por hora |
+| `POST /api/message/:id` (contraseña) | 20 cada 15 minutos |
+| `POST` y `DELETE /api/message/:id/reactions` | 30 por minuto |
+
+Los límites se guardan en memoria por instancia.
+
+**Tamaño del cuerpo.** Máximo 100 KB por petición.
 
 ## Salud
 
@@ -20,7 +33,7 @@ Todas las rutas JSON cuelgan de `/api`. El cuerpo de las peticiones es JSON (`Co
 { "status": "ok", "service": "golden-message", "database": "ok", "uptime": 12.3, "timestamp": "2026-12-19T03:00:00.000Z" }
 ```
 
-Devuelve `503` con `status: "degraded"` y `database: "down"` si PostgreSQL no responde. Útil como healthcheck de Docker o del balanceador.
+Devuelve `503` con `status: "degraded"` y `database: "down"` si PostgreSQL no responde (el motivo va al log, no a la respuesta). Útil como healthcheck de Docker o del balanceador.
 
 ## Autenticación
 
@@ -186,7 +199,7 @@ Envía solo los campos que cambian. Campos editables: `username_public` (obligat
 
 ## Archivos
 
-### `GET /uploads/*` (y `/api/uploads/*`)
+### `GET /uploads/*`
 
 Sirve los archivos guardados en `UPLOAD_ROOT`.
 

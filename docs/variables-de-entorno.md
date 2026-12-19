@@ -26,13 +26,14 @@ Siempre se permiten también el origen de `APP_URL` y, si `NODE_ENV` no es `prod
 
 | Variable | Obligatoria | Por defecto | Descripción |
 | --- | --- | --- | --- |
-| `DATABASE_URL` | **Sí** | — | Cadena de conexión de PostgreSQL, p. ej. `postgres://usuario:clave@host:5432/golden`. Sin ella el proceso termina al arrancar. La conexión siempre usa SSL. |
+| `DATABASE_URL` | **Sí** | — | Cadena de conexión de PostgreSQL, p. ej. `postgres://usuario:clave@host:5432/golden`. Sin ella el proceso termina al arrancar. |
+| `DB_SSL` | No | `no-verify` | TLS hacia PostgreSQL: `verify` (TLS validando el certificado, recomendado en producción), `no-verify` (TLS sin validar el certificado) o `disable` (sin TLS, solo en redes privadas). |
 
 ## Autenticación
 
 | Variable | Obligatoria | Por defecto | Descripción |
 | --- | --- | --- | --- |
-| `JWT_SECRET` | **Sí** | — | Secreto para firmar el JWT de sesión y el token de verificación de correo. Usa un valor largo y aleatorio. |
+| `JWT_SECRET` | **Sí** | — | Secreto para firmar el JWT de sesión y el token de verificación de correo. Con `NODE_ENV=production` el servidor no arranca si tiene menos de 32 caracteres. Genera uno con `openssl rand -base64 48`. |
 | `JWT_EXPIRATION` | **Sí** | — | Caducidad del JWT en formato de `jsonwebtoken` (`1d`, `12h`…). |
 | `JWT_COOKIE_EXPIRES` | No | `60` | Minutos de vida de la cookie `jwt`. |
 | `ADMIN_ROLE_ID` | No | `1` | `id_role` del administrador. Los tests esperan que no esté definida. |
@@ -50,6 +51,10 @@ Siempre se permiten también el origen de `APP_URL` y, si `NODE_ENV` no es `prod
 | --- | --- | --- | --- |
 | `UPLOAD_ROOT` | No | `<raíz del repo>/uploads` | Carpeta física donde se guardan los archivos. En contenedores conviene montarla como volumen. |
 | `PUBLIC_UPLOAD_BASE` | No | `/uploads` | Ruta pública desde la que se sirven. |
+
+## Docker
+
+`docker compose` usa un `.env` en la **raíz** (plantilla `.env.docker.example`) con las variables de arriba más `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`, `POSTGRES_PORT` y `APP_PORT`. `DATABASE_URL` y `UPLOAD_ROOT` las fija el propio compose. Ver [despliegue.md](despliegue.md#docker).
 
 ## Ejemplo mínimo
 
