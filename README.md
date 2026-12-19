@@ -1,6 +1,6 @@
 # Golden Message
 
-Golden Message es una aplicación web para crear **mensajes animados que se comparten con un enlace o un código QR**. Quien crea el mensaje decide cuántas veces se puede ver, cuándo empieza a estar disponible, cuándo caduca y si se puede seguir viendo con contraseña una vez agotado. Quien lo recibe lo abre sin registrarse y puede dejar una reacción y un comentario.
+Golden Message es una aplicación web para crear **mensajes animados que se comparten con un enlace o un código QR**. Quien crea el mensaje decide cuántas veces se puede ver, cuándo empieza a estar disponible, cuándo caduca y si se puede seguir viendo con contraseña una vez agotado. Quien lo recibe lo abre sin registrarse y puede dejar una reacción y un comentario. También se pueden agrupar varios mensajes en un **contenedor**, que tiene su propio enlace y QR.
 
 - **Backend:** TypeScript sobre Node.js 26 + Express 5 (ES Modules). Node ejecuta los `.ts` directamente, sin paso de compilación
 - **Base de datos:** PostgreSQL (esquema `goldenmessages`)
@@ -43,6 +43,8 @@ psql "$DATABASE_URL" -f database/schema.sql
 psql "$DATABASE_URL" -f database/message_reactions.sql
 psql "$DATABASE_URL" -f database/message_reactions_add_comment_fields.sql
 psql "$DATABASE_URL" -f database/message_appearance.sql
+psql "$DATABASE_URL" -f database/message_containers.sql
+psql "$DATABASE_URL" -f database/panel_icons.sql
 
 # 4. Arrancar
 pnpm start        # o `pnpm dev` para recargar con nodemon

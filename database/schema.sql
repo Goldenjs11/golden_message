@@ -9,6 +9,8 @@
 --   2. database/message_reactions.sql
 --   3. database/message_reactions_add_comment_fields.sql
 --   4. database/message_appearance.sql
+--   5. database/message_containers.sql
+--   6. database/panel_icons.sql
 
 CREATE SCHEMA IF NOT EXISTS goldenmessages;
 
@@ -127,10 +129,10 @@ CREATE TABLE IF NOT EXISTS goldenmessages.permisos_asignados (
 );
 
 -- Módulos del panel y permisos por defecto para administradores (1) y usuarios (2).
-INSERT INTO goldenmessages.permisos_modulos (nombre, ruta, boton) VALUES
-    ('Gestión de Mensajes', '/admin/gestionmensajes', 'Gestión de Mensajes'),
-    ('Crear Mensaje',       '/admin/creacionmensajes', 'Crear Mensaje'),
-    ('Gestión de Perfil',   '/admin/perfil',           'Gestión de Perfil')
+INSERT INTO goldenmessages.permisos_modulos (nombre, icono, ruta, boton) VALUES
+    ('Gestión de Mensajes', 'fa-envelope-open-text', '/admin/gestionmensajes', 'Gestión de Mensajes'),
+    ('Crear Mensaje',       'fa-pen-to-square',      '/admin/creacionmensajes', 'Crear Mensaje'),
+    ('Gestión de Perfil',   'fa-user',               '/admin/perfil',           'Gestión de Perfil')
 ON CONFLICT (nombre) DO NOTHING;
 
 INSERT INTO goldenmessages.permisos_asignados (id_permiso_modulo, id_role, estado)

@@ -224,3 +224,79 @@ export function animationOrNull(value: unknown): MessageAnimation | null {
 
 export const THEME_ERROR = `theme debe ser uno de ${MESSAGE_THEMES.join(', ')}`;
 export const ANIMATION_ERROR = `animation debe ser uno de ${MESSAGE_ANIMATIONS.join(', ')}`;
+
+export const CONTAINER_TITLE_MAX = 150;
+export const CONTAINER_DESCRIPTION_MAX = 500;
+export const CONTAINER_MAX_MESSAGES = 50;
+
+export interface ContainerPayload {
+  title?: unknown;
+  description?: unknown;
+  estado?: unknown;
+  message_ids?: unknown;
+}
+
+/** Datos de un contenedor ya validados y limpios. */
+export interface CleanContainer {
+  title: string;
+  description: string | null;
+  estado: boolean;
+  messageIds: number[];
+}
+
+/**
+ * Valida el cuerpo de crear/editar contenedor. message_ids es la lista ordenada
+ * de mensajes (sin repetidos, al menos uno). estado ausente = activo.
+ */
+export function validateContainerPayload(payload: ContainerPayload | null | undefined): ValidationResult & { value?: CleanContainer } {
+  if (!payload || typeof payload !== 'object') {
+    return { ok: false, errors: ['Payload inválido'] };
+  }
+
+  const errors: string[] = [];
+  const title = typeof payload.title === 'string' ? payload.title.trim() : '';
+  if (title.length < 2) {
+    errors.push('title es obligatorio');
+  } else if (title.length > CONTAINER_TITLE_MAX) {
+    errors.push(`title admite como máximo ${CONTAINER_TITLE_MAX} caracteres`);
+  }
+
+  let description: string | null = null;
+  if (payload.description !== undefined && payload.description !== null) {
+    if (typeof payload.description !== 'string') {
+      errors.push('description debe ser texto');
+    } else if (payload.description.trim().length > CONTAINER_DESCRIPTION_MAX) {
+      errors.push(`description admite como máximo ${CONTAINER_DESCRIPTION_MAX} caracteres`);
+    } else {
+      description = payload.description.trim() || null;
+    }
+  }
+
+  let estado = true;
+  if (payload.estado !== undefined) {
+    if (typeof payload.estado !== 'boolean') {
+      errors.push('estado debe ser true o false');
+    } else {
+      estado = payload.estado;
+    }
+  }
+
+  const ids = payload.message_ids;
+  const messageIds: number[] = [];
+  if (!Array.isArray(ids) || ids.length === 0) {
+    errors.push('message_ids debe ser una lista con al menos un mensaje');
+  } else if (ids.length > CONTAINER_MAX_MESSAGES) {
+    errors.push(`Un contenedor admite como máximo ${CONTAINER_MAX_MESSAGES} mensajes`);
+  } else if (!ids.every((id) => Number.isSafeInteger(id) && (id as number) > 0)) {
+    errors.push('message_ids solo admite ids de mensaje');
+  } else if (new Set(ids).size !== ids.length) {
+    errors.push('message_ids no puede repetir mensajes');
+  } else {
+    messageIds.push(...(ids as number[]));
+  }
+
+  if (errors.length > 0) {
+    return { ok: false, errors };
+  }
+  return { ok: true, errors: [], value: { title, description, estado, messageIds } };
+}

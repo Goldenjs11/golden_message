@@ -5,6 +5,7 @@ import {register, login, logout} from '../controllers/authentication.controller.
 import { methods as authorization, obtenerPermisos, requireAuth, verificarPropietario, verificarPropietarioMensaje } from '../middlewares/authorization.ts';
 import { getUserById, updateUserById } from '../controllers/users.controller.ts';
 import { rateLimit } from '../middlewares/security.ts';
+import { getContainers, postContainer, putContainer, removeContainer, getContainerPublic } from '../controllers/container.controller.ts';
 
 const router = Router();
 
@@ -19,6 +20,7 @@ const limiteLogin = rateLimit({ windowMs: 15 * 60 * 1000, max: 10, message: 'Dem
 const limiteRegistro = rateLimit({ windowMs: 60 * 60 * 1000, max: 5, message: 'Demasiados registros desde esta conexión. Inténtalo más tarde.' });
 const limitePasswordMensaje = rateLimit({ windowMs: 15 * 60 * 1000, max: 20, message: 'Demasiados intentos. Espera unos minutos.' });
 const limiteReacciones = rateLimit({ windowMs: 60 * 1000, max: 30 });
+const limiteContenedorPublico = rateLimit({ windowMs: 60 * 1000, max: 60 });
 
 router.post('/register', limiteRegistro, register);
 router.post('/login', limiteLogin, login);
@@ -56,6 +58,15 @@ router.delete('/message/:id/reactions', limiteReacciones, deleteMessageReaction)
 // Ver/validar mensaje público vía enlace compartido
 router.get('/message/:id', getMessage);
 router.post('/message/:id', limitePasswordMensaje, getMessage);
+
+/* Contenedores: un enlace/QR que agrupa varios mensajes */
+// Gestión: el dueño se toma de la sesión; editar/eliminar comprueba la propiedad en el servicio.
+router.get('/containers', requireAuth, getContainers);
+router.post('/containers', requireAuth, postContainer);
+router.put('/containers/:id', requireAuth, putContainer);
+router.delete('/containers/:id', requireAuth, removeContainer);
+// Vista pública vía enlace/QR del contenedor
+router.get('/container/:id', limiteContenedorPublico, getContainerPublic);
 
 /* Perfil Usuario */
 // Ver perfil propio (o admin)
