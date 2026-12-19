@@ -31,6 +31,9 @@ test('el creador ve las reacciones y comentarios de su mensaje; nadie más puede
   try {
     const ana = await crearUsuario();
     const otro = await crearUsuario();
+    for (const id of ['abc', '0', '1.5', '2147483648']) {
+      await request(app).get(`/api/messagesone/${id}/reactions`).set('Cookie', ana.cookie).expect(400);
+    }
 
     const { body: creado } = await request(app).post('/api/message').set('Cookie', ana.cookie)
       .send({ title: 'Para ti', user_id: ana.id, status: true, compartido: false, viewsLimit: 3 }).expect(200);

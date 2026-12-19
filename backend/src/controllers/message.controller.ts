@@ -628,10 +628,6 @@ export interface OwnerReaction {
 export const getOwnerMessageReactions = async (req: Request<IdParams>, res: Response) => {
     try {
         const messageId = Number(req.params.id);
-        if (!Number.isInteger(messageId) || messageId <= 0) {
-            return res.status(400).json({ success: false, error: "ID de mensaje no válido" });
-        }
-
         const { rows } = await pool.query<OwnerReaction>(
             `SELECT id,
                     reaction_type AS "reactionType",

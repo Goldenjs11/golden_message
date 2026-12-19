@@ -153,12 +153,15 @@ export function verificarPropietarioMensaje(obtenerMessageId: (req: Request) => 
         if (!usuario) {
             return res.status(401).json({ status: "Error", message: "No autorizado." });
         }
+        const messageId = obtenerMessageId(req);
+        if (!Number.isInteger(messageId) || messageId <= 0 || messageId > 2147483647) {
+            return res.status(400).json({ success: false, error: "ID de mensaje no válido" });
+        }
         if (esAdmin(usuario)) {
             return next();
         }
 
         try {
-            const messageId = obtenerMessageId(req);
             const { rows } = await pool.query<{ user_id: number }>(
                 "SELECT user_id FROM goldenmessages.messages WHERE id = $1",
                 [messageId]

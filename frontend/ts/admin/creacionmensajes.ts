@@ -179,10 +179,11 @@ async function cargarReaccionesRecibidas(id: string): Promise<void> {
         if (!response.ok) throw new Error(`Error HTTP: ${response.status}`);
         const data: RespuestaReaccionesRecibidas = await response.json();
         pintarReaccionesRecibidas(data);
-        card.classList.remove('d-none');
     } catch (error) {
         console.error('Error al cargar las reacciones del mensaje:', error);
+        document.getElementById('reactionsSummary')!.textContent = 'No se pudieron cargar las reacciones. Vuelve a cargar la página para intentarlo de nuevo.';
     }
+    card.classList.remove('d-none');
 }
 
 function pintarReaccionesRecibidas(data: RespuestaReaccionesRecibidas): void {
