@@ -2,7 +2,7 @@
 
 ## Requisitos de cualquier despliegue
 
-- Node.js 26 (LTS; `.node-version` lo fija) y pnpm 12 (`packageManager: pnpm@12.30.1`; con `corepack enable` se instala esa versión en local), o la imagen Docker del proyecto.
+- Node.js 26 (LTS; `.node-version` lo fija) y pnpm 12 (`packageManager: pnpm@12.30.1`; Node 26 ya no trae corepack: instálalo con `npm install -g pnpm@12.30.1`), o la imagen Docker del proyecto.
 - PostgreSQL con los scripts de [base-de-datos.md](base-de-datos.md) aplicados.
 - Las variables de [variables-de-entorno.md](variables-de-entorno.md). Como mínimo: `DATABASE_URL`, `JWT_SECRET` (32 caracteres o más en producción), `JWT_EXPIRATION`, `APP_URL`, `RESEND_API_KEY` y `NODE_ENV=production`. En producción conviene `DB_SSL=verify`.
 - Persistir `UPLOAD_ROOT` si se suben archivos.

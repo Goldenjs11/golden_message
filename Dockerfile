@@ -2,12 +2,16 @@
 
 ARG NODE_VERSION=26
 
-# ---------- Base: Node + pnpm (vía corepack) ----------
+# Debe coincidir con "packageManager" en package.json.
+ARG PNPM_VERSION=12.30.1
+
+# ---------- Base: Node + pnpm ----------
+# Node 25+ ya no incluye corepack, así que pnpm se instala con npm.
 FROM node:${NODE_VERSION}-bookworm-slim AS base
+ARG PNPM_VERSION
 ENV PNPM_HOME=/pnpm \
-    PATH=/pnpm:$PATH \
-    COREPACK_ENABLE_DOWNLOAD_PROMPT=0
-RUN corepack enable
+    PATH=/pnpm:$PATH
+RUN npm install -g pnpm@${PNPM_VERSION} && npm cache clean --force
 WORKDIR /app
 
 # ---------- Dependencias de producción ----------
