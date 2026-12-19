@@ -40,10 +40,15 @@ function configurarBotonDetalles(estaListo = false) {
     boton.textContent = estaListo ? "Abrir mensaje" : "Cargando mensaje…";
     boton.onclick = estaListo
         ? () => {
+            // La música se arranca aquí, dentro del mismo toque del usuario:
+            // iPhone/iPad solo permiten sonido si play() ocurre durante un gesto.
+            iniciarMusica();
             currentGroupIndex = 0;
             mostrarGrupo(currentGroupIndex);
         }
         : null;
+
+    if (estaListo) prepararReproductor();
 }
 
 function cargarMensaje() {
@@ -346,18 +351,6 @@ if (!document.getElementById("contenedorMensajes")) {
             </button>
         </div>
 
-        <!-- Reproductor de YouTube -->
-        <div id="reproductorYoutubeContainer" class="vw-player">
-            <iframe id="youtubePlayer"
-                width="100%" height="64"
-                src="${escapeHtml(safeYoutubeEmbed(messageLinkSong, DEFAULT_EMBED_SONG))}"
-                title="Reproductor YouTube"
-                frameborder="0"
-                allow="autoplay; encrypted-media; picture-in-picture"
-                allowfullscreen>
-            </iframe>
-        </div>
-
         <small class="vw-progress" id="contadorGrupos"></small>
     `;
 }
@@ -547,21 +540,155 @@ function actualizarVistaConMensaje(message, messagedetails, banerUser, vistasRes
 
     configurarBotonDetalles(true);
 }
-function habilitarAudioEnIOS() {
-    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
-    if (!isIOS) return;
+// ─── Música de fondo ────────────────────────────────────────────────────────
+// Se usa la API de iframes de YouTube en lugar de un <iframe autoplay=1>:
+// en iPhone/iPad Safari no deja sonar un vídeo con audio salvo que play() se
+// llame durante un toque del usuario. Por eso el reproductor se crea en cuanto
+// el mensaje está listo y se pone en marcha en el clic de "Abrir mensaje".
+// Si aun así el navegador lo bloquea, se muestra un botón para activarla.
 
-    // Mostrar botón de play solo en iPhone/iPad
-    const btnPlay = document.createElement("button");
-    btnPlay.innerHTML = '<i class="fa-solid fa-play"></i> Reproducir música';
-    btnPlay.className = "btn btn-outline-primary mt-3";
-    btnPlay.onclick = () => {
-        const player = document.getElementById("youtubePlayer");
-        player.src += "&autoplay=1"; // Forzar autoplay después del toque
-        btnPlay.remove(); // ocultar botón
-    };
+let ytPlayer = null;
+let ytPlayerListo = false;
+let ytApiPromesa = null;
+let musicaSolicitada = false;
+let musicaVigilancia = null;
 
-    document.querySelector("#reproductorYoutubeContainer")?.appendChild(btnPlay);
+function idVideoYoutube(embedUrl) {
+    const coincidencia = /\/embed\/([\w-]{6,20})/.exec(embedUrl);
+    return coincidencia ? coincidencia[1] : null;
+}
+
+function cargarApiYoutube() {
+    if (window.YT && window.YT.Player) return Promise.resolve(window.YT);
+    if (ytApiPromesa) return ytApiPromesa;
+
+    ytApiPromesa = new Promise((resolve, reject) => {
+        const anterior = window.onYouTubeIframeAPIReady;
+        window.onYouTubeIframeAPIReady = () => {
+            if (typeof anterior === "function") anterior();
+            resolve(window.YT);
+        };
+
+        const script = document.createElement("script");
+        script.src = "https://www.youtube.com/iframe_api";
+        script.async = true;
+        script.onerror = () => reject(new Error("No se pudo cargar la API de YouTube"));
+        document.head.appendChild(script);
+    });
+
+    return ytApiPromesa;
+}
+
+// El contenedor vive fuera de .card (que se reescribe con innerHTML en cada
+// grupo): mover o recrear un iframe lo recarga y cortaría la música.
+function contenedorReproductor() {
+    let contenedor = document.getElementById("reproductorYoutubeContainer");
+    if (contenedor) return contenedor;
+
+    contenedor = document.createElement("div");
+    contenedor.id = "reproductorYoutubeContainer";
+    contenedor.className = "vw-player vw-player-oculto";
+    contenedor.innerHTML = `
+        <div class="vw-player-frame"><div id="youtubePlayer"></div></div>
+        <button type="button" id="btnActivarMusica" class="btn btn-primary vw-player-unlock d-none">
+            <i class="fa-solid fa-volume-high"></i> Toca para activar la música
+        </button>
+    `;
+
+    const escenario = document.querySelector(".vw-stage") || document.body;
+    escenario.appendChild(contenedor);
+
+    contenedor.querySelector("#btnActivarMusica").addEventListener("click", () => {
+        reproducirMusica();
+    });
+
+    return contenedor;
+}
+
+function prepararReproductor() {
+    if (ytPlayer) return;
+
+    const embed = safeYoutubeEmbed(messageLinkSong, DEFAULT_EMBED_SONG);
+    const videoId = idVideoYoutube(embed) || idVideoYoutube(DEFAULT_EMBED_SONG);
+
+    contenedorReproductor();
+
+    cargarApiYoutube()
+        .then(YT => {
+            if (ytPlayer) return;
+            ytPlayer = new YT.Player("youtubePlayer", {
+                width: "100%",
+                height: "64",
+                videoId,
+                playerVars: {
+                    autoplay: 0,
+                    controls: 1,
+                    loop: 1,
+                    playlist: videoId, // necesario para que loop funcione con un solo vídeo
+                    playsinline: 1,    // en iPhone evita que se abra a pantalla completa
+                    modestbranding: 1,
+                    rel: 0
+                },
+                events: {
+                    onReady: () => {
+                        ytPlayerListo = true;
+                        // Si el usuario tocó "Abrir mensaje" antes de que el
+                        // reproductor estuviera listo, se intenta ahora.
+                        if (musicaSolicitada) reproducirMusica();
+                    },
+                    onStateChange: evento => {
+                        if (evento.data === YT.PlayerState.PLAYING) {
+                            ocultarBotonActivarMusica();
+                        }
+                    }
+                }
+            });
+        })
+        .catch(error => console.error(error));
+}
+
+function iniciarMusica() {
+    musicaSolicitada = true;
+    contenedorReproductor().classList.remove("vw-player-oculto");
+    reproducirMusica();
+}
+
+function reproducirMusica() {
+    if (!ytPlayer || !ytPlayerListo) {
+        // Aún cargando: onReady lo intentará y la vigilancia ofrecerá el botón.
+        vigilarMusica();
+        return;
+    }
+
+    try {
+        ytPlayer.unMute();
+        ytPlayer.setVolume(100);
+        ytPlayer.playVideo();
+    } catch (error) {
+        console.error(error);
+    }
+
+    vigilarMusica();
+}
+
+// Si a los pocos segundos no suena (bloqueo de autoplay), se pide un toque.
+function vigilarMusica() {
+    clearTimeout(musicaVigilancia);
+    musicaVigilancia = setTimeout(() => {
+        const sonando = ytPlayer && ytPlayerListo
+            && typeof ytPlayer.getPlayerState === "function"
+            && ytPlayer.getPlayerState() === window.YT.PlayerState.PLAYING
+            && !ytPlayer.isMuted();
+
+        if (!sonando) {
+            document.getElementById("btnActivarMusica")?.classList.remove("d-none");
+        }
+    }, 2500);
+}
+
+function ocultarBotonActivarMusica() {
+    clearTimeout(musicaVigilancia);
+    document.getElementById("btnActivarMusica")?.classList.add("d-none");
 }
 
 
@@ -716,4 +843,3 @@ function agregarReacciones(container) {
 
 // Ejecutar al cargar la página
 cargarMensaje();
-habilitarAudioEnIOS();
