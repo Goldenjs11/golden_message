@@ -86,7 +86,15 @@ export type MessageDetailInput = Partial<Omit<MessageDetailRow, 'id' | 'message_
 export const MESSAGE_ANIMATIONS = ['typewriter', 'fade', 'slide', 'words', 'bounce', 'glow'] as const;
 export type MessageAnimation = (typeof MESSAGE_ANIMATIONS)[number];
 
-export const MESSAGE_THEMES = ['classic', 'romantic', 'birthday', 'elegant', 'neon', 'nature'] as const;
+export const MESSAGE_THEMES = [
+  'classic', 'romantic', 'birthday', 'elegant', 'neon', 'nature',
+  'christmas', 'winter', 'ocean', 'sunset', 'aurora', 'galaxy',
+  'vaporwave', 'terminal', 'glass', 'brutalist', 'minimal', 'vintage',
+  'autumn', 'sakura', 'tropical', 'halloween', 'disco', 'graduation',
+  'wedding', 'baby', 'friendship', 'music', 'passion', 'coffee',
+  'gratitude', 'mystic', 'candy', 'rainy', 'comic', 'luxury',
+  'pride', 'mint', 'lavender'
+] as const;
 export type MessageTheme = (typeof MESSAGE_THEMES)[number];
 
 export const REACTION_TYPES = ['like', 'love', 'smile', 'clap', 'star'] as const;

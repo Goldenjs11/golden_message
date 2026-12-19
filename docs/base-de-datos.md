@@ -65,7 +65,7 @@ Un mensaje compartible.
 | `link_song` | Enlace de música |
 | `compartido` | Visible en los listados de otros usuarios |
 | `link`, `qr_code`, `hash_link_id` | Enlace público, QR en base64 y el hash que identifica el mensaje en la URL pública (indexado) |
-| `theme` | Tema visual: `classic`, `romantic`, `birthday`, `elegant`, `neon` o `nature`. `NULL` se muestra como `classic` |
+| `theme` | Tema visual: uno de `MESSAGE_THEMES` en `backend/src/types/db.ts` (39 temas: `classic`, `romantic`, `birthday`, `christmas`, `galaxy`, `brutalist`...). `NULL` se muestra como `classic` |
 
 ### `message_details`
 

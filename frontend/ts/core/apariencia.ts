@@ -47,6 +47,171 @@
             id: "nature", nombre: "Naturaleza", descripcion: "Verdes suaves con pétalos que caen.",
             ambiente: "petals",
             colores: { fondo1: "#eef6e8", fondo2: "#d5ead0", texto1: "#24502f", texto2: "#4f8a3c", fuente: "Georgia" }
+        },
+        {
+            id: "christmas", nombre: "Navidad", descripcion: "Verde pino, rojo y nieve cayendo.",
+            ambiente: "snow",
+            colores: { fondo1: "#0f3b2a", fondo2: "#1d5c3f", texto1: "#fff6e6", texto2: "#ffd36b", fuente: "Georgia" }
+        },
+        {
+            id: "winter", nombre: "Invierno", descripcion: "Azules helados y copos de nieve.",
+            ambiente: "snow",
+            colores: { fondo1: "#eaf4fb", fondo2: "#cfe5f5", texto1: "#123a5a", texto2: "#3b7fb0", fuente: "Trebuchet MS" }
+        },
+        {
+            id: "ocean", nombre: "Océano", descripcion: "Profundidad turquesa con burbujas que suben.",
+            ambiente: "bubbles",
+            colores: { fondo1: "#03445e", fondo2: "#05668d", texto1: "#e0fbfc", texto2: "#7de2d1", fuente: "Verdana" }
+        },
+        {
+            id: "sunset", nombre: "Atardecer", descripcion: "Naranjas, rosas y violeta del cielo al caer el sol.",
+            ambiente: "bokeh",
+            colores: { fondo1: "#ff7e5f", fondo2: "#feb47b", texto1: "#3d0c3a", texto2: "#6b1d5c", fuente: "Georgia" }
+        },
+        {
+            id: "aurora", nombre: "Aurora boreal", descripcion: "Cielo ártico con cortinas de luz verde y violeta.",
+            ambiente: "stars",
+            colores: { fondo1: "#0b1d2e", fondo2: "#132f45", texto1: "#b8ffde", texto2: "#c7a6ff", fuente: "Tahoma" }
+        },
+        {
+            id: "galaxy", nombre: "Galaxia", descripcion: "Nebulosas moradas en el espacio profundo.",
+            ambiente: "stars",
+            colores: { fondo1: "#1a0b3b", fondo2: "#2e1065", texto1: "#f5e9ff", texto2: "#ff9de2", fuente: "Verdana" }
+        },
+        {
+            id: "vaporwave", nombre: "Vaporwave", descripcion: "Rejilla retro de los 80 en rosa y cian.",
+            ambiente: "none",
+            colores: { fondo1: "#2b0a3d", fondo2: "#3e0f5c", texto1: "#ff71ce", texto2: "#01cdfe", fuente: "Arial" }
+        },
+        {
+            id: "terminal", nombre: "Terminal", descripcion: "Pantalla de código verde con lluvia digital.",
+            ambiente: "rain",
+            colores: { fondo1: "#020a02", fondo2: "#041204", texto1: "#39ff14", texto2: "#a6ff8f", fuente: "Courier New" }
+        },
+        {
+            id: "glass", nombre: "Cristal", descripcion: "Vidrio esmerilado sobre manchas de color.",
+            ambiente: "bokeh",
+            colores: { fondo1: "#f4f1ff", fondo2: "#e3f2ff", texto1: "#2d2a5a", texto2: "#6c4ab6", fuente: "Trebuchet MS" }
+        },
+        {
+            id: "brutalist", nombre: "Brutalista", descripcion: "Amarillo intenso, bordes gruesos y sombra dura.",
+            ambiente: "none",
+            colores: { fondo1: "#ffffff", fondo2: "#ffffff", texto1: "#000000", texto2: "#000000", fuente: "Arial" }
+        },
+        {
+            id: "minimal", nombre: "Minimalista", descripcion: "Blanco puro, mucho aire y una línea fina.",
+            ambiente: "none",
+            colores: { fondo1: "#ffffff", fondo2: "#fafafa", texto1: "#111111", texto2: "#555555", fuente: "Arial" }
+        },
+        {
+            id: "vintage", nombre: "Vintage", descripcion: "Papel sepia y marco de postal antigua.",
+            ambiente: "none",
+            colores: { fondo1: "#f3e7c9", fondo2: "#e8d5a8", texto1: "#4a3520", texto2: "#8b5a2b", fuente: "Times New Roman" }
+        },
+        {
+            id: "autumn", nombre: "Otoño", descripcion: "Ocres y cobres con hojas que caen.",
+            ambiente: "leaves",
+            colores: { fondo1: "#fff1e0", fondo2: "#ffd9b0", texto1: "#5a2a0c", texto2: "#b5541b", fuente: "Georgia" }
+        },
+        {
+            id: "sakura", nombre: "Sakura", descripcion: "Rosa pastel japonés con flores de cerezo.",
+            ambiente: "petals",
+            colores: { fondo1: "#fff0f5", fondo2: "#ffd6e5", texto1: "#7a2048", texto2: "#c2477a", fuente: "Palatino Linotype" }
+        },
+        {
+            id: "tropical", nombre: "Tropical", descripcion: "Turquesa, lima y coral de playa caribeña.",
+            ambiente: "bokeh",
+            colores: { fondo1: "#00b4a6", fondo2: "#26d0a8", texto1: "#ffffff", texto2: "#fff5a5", fuente: "Verdana" }
+        },
+        {
+            id: "halloween", nombre: "Halloween", descripcion: "Noche negra, naranja calabaza y chispas.",
+            ambiente: "embers",
+            colores: { fondo1: "#1a0f1f", fondo2: "#2d1436", texto1: "#ff8c1a", texto2: "#ffd166", fuente: "Impact" }
+        },
+        {
+            id: "disco", nombre: "Disco", descripcion: "Púrpura y oro con luces de bola de espejos.",
+            ambiente: "bokeh",
+            colores: { fondo1: "#2a0845", fondo2: "#6441a5", texto1: "#ffe57f", texto2: "#ffffff", fuente: "Trebuchet MS" }
+        },
+        {
+            id: "graduation", nombre: "Graduación", descripcion: "Azul marino y dorado para celebrar logros.",
+            ambiente: "confetti",
+            colores: { fondo1: "#0b1f4b", fondo2: "#16337a", texto1: "#ffd56b", texto2: "#fff3cc", fuente: "Times New Roman" }
+        },
+        {
+            id: "wedding", nombre: "Boda", descripcion: "Blanco champán, perlas y pétalos blancos.",
+            ambiente: "petals",
+            colores: { fondo1: "#fffdf8", fondo2: "#f6efe3", texto1: "#5b4a3a", texto2: "#b08d57", fuente: "Palatino Linotype" }
+        },
+        {
+            id: "baby", nombre: "Bebé", descripcion: "Celeste y rosa pastel con burbujas suaves.",
+            ambiente: "bubbles",
+            colores: { fondo1: "#e3f2ff", fondo2: "#ffe4f0", texto1: "#3d5a80", texto2: "#d1679b", fuente: "Comic Sans MS" }
+        },
+        {
+            id: "friendship", nombre: "Amistad", descripcion: "Amarillo sol y globos de colores.",
+            ambiente: "balloons",
+            colores: { fondo1: "#fff8d6", fondo2: "#ffe9a8", texto1: "#5a3e00", texto2: "#e07a00", fuente: "Verdana" }
+        },
+        {
+            id: "music", nombre: "Musical", descripcion: "Escenario oscuro con notas que flotan.",
+            ambiente: "notes",
+            colores: { fondo1: "#16112b", fondo2: "#2a1f52", texto1: "#f0e6ff", texto2: "#7cf2ff", fuente: "Tahoma" }
+        },
+        {
+            id: "passion", nombre: "Pasión", descripcion: "Rojo fuego con brasas que suben.",
+            ambiente: "embers",
+            colores: { fondo1: "#3b0000", fondo2: "#7a0a0a", texto1: "#ffe1c4", texto2: "#ffb347", fuente: "Georgia" }
+        },
+        {
+            id: "coffee", nombre: "Café", descripcion: "Tonos latte y chocolate, cálido y acogedor.",
+            ambiente: "none",
+            colores: { fondo1: "#f5e6d3", fondo2: "#e6cfb3", texto1: "#3e2723", texto2: "#795548", fuente: "Georgia" }
+        },
+        {
+            id: "gratitude", nombre: "Gratitud", descripcion: "Dorado tierra con luciérnagas que brillan.",
+            ambiente: "fireflies",
+            colores: { fondo1: "#2d2a12", fondo2: "#4a4419", texto1: "#fff4c2", texto2: "#ffd95a", fuente: "Palatino Linotype" }
+        },
+        {
+            id: "mystic", nombre: "Místico", descripcion: "Índigo profundo, magia y luces flotantes.",
+            ambiente: "fireflies",
+            colores: { fondo1: "#1b1446", fondo2: "#2e1f6b", texto1: "#e8ddff", texto2: "#9ee7ff", fuente: "Palatino Linotype" }
+        },
+        {
+            id: "candy", nombre: "Dulce", descripcion: "Rayas de caramelo y globos pastel.",
+            ambiente: "balloons",
+            colores: { fondo1: "#fff0fa", fondo2: "#e9f7ff", texto1: "#b5179e", texto2: "#4361ee", fuente: "Comic Sans MS" }
+        },
+        {
+            id: "rainy", nombre: "Lluvia", descripcion: "Gris azulado y gotas, ideal para extrañar.",
+            ambiente: "rain",
+            colores: { fondo1: "#dfe6ee", fondo2: "#c3cfdc", texto1: "#22313f", texto2: "#4f6d8a", fuente: "Trebuchet MS" }
+        },
+        {
+            id: "comic", nombre: "Cómic", descripcion: "Viñeta de cómic con puntos y contorno negro.",
+            ambiente: "none",
+            colores: { fondo1: "#ffffff", fondo2: "#fff9c4", texto1: "#d50000", texto2: "#1a237e", fuente: "Impact" }
+        },
+        {
+            id: "luxury", nombre: "Lujo", descripcion: "Negro mate y oro con destellos.",
+            ambiente: "sparkles",
+            colores: { fondo1: "#0d0d0d", fondo2: "#1f1a12", texto1: "#f5d98b", texto2: "#b8860b", fuente: "Times New Roman" }
+        },
+        {
+            id: "pride", nombre: "Arcoíris", descripcion: "Todos los colores del arcoíris con confeti.",
+            ambiente: "confetti",
+            colores: { fondo1: "#ffffff", fondo2: "#f4f0ff", texto1: "#e40303", texto2: "#004dff", fuente: "Arial" }
+        },
+        {
+            id: "mint", nombre: "Menta fresca", descripcion: "Verde menta y aqua, limpio y ligero.",
+            ambiente: "bubbles",
+            colores: { fondo1: "#e8fff6", fondo2: "#c9f5e4", texto1: "#0b4f3c", texto2: "#13a37a", fuente: "Tahoma" }
+        },
+        {
+            id: "lavender", nombre: "Lavanda", descripcion: "Campos de lavanda, lila suave y relajante.",
+            ambiente: "petals",
+            colores: { fondo1: "#f3ecff", fondo2: "#e2d4fb", texto1: "#3f2a6b", texto2: "#7c5cbf", fuente: "Georgia" }
         }
     ];
 
@@ -156,10 +321,23 @@
         confetti: { cantidad: 36, simbolos: [""] },
         sparkles: { cantidad: 18, simbolos: ["✦", "✧", "·"] },
         stars: { cantidad: 28, simbolos: ["✦", "·", "⋆"] },
-        petals: { cantidad: 16, simbolos: [""] }
+        petals: { cantidad: 16, simbolos: [""] },
+        snow: { cantidad: 34, simbolos: ["❄", "❅", "•", "❆"] },
+        bubbles: { cantidad: 18, simbolos: [""] },
+        bokeh: { cantidad: 12, simbolos: [""] },
+        rain: { cantidad: 60, simbolos: [""] },
+        embers: { cantidad: 26, simbolos: [""] },
+        leaves: { cantidad: 18, simbolos: [""] },
+        notes: { cantidad: 16, simbolos: ["♪", "♫", "♬", "♩"] },
+        balloons: { cantidad: 12, simbolos: [""] },
+        fireflies: { cantidad: 24, simbolos: [""] }
     };
 
     const COLORES_CONFETI = ["#ff6b6b", "#ffd93d", "#6bcb77", "#4d96ff", "#c77dff", "#ff9f1c"];
+    const COLORES_HOJAS = ["#c4621f", "#e9a23b", "#a63d12", "#d98b2b", "#8c5a1c"];
+    const COLORES_GLOBOS = ["#ff5d8f", "#ffd23f", "#3bceac", "#5e60ce", "#ff9f1c", "#4cc9f0"];
+    // Ambientes cuyas partículas se reparten por toda la altura en lugar de caer o subir.
+    const AMBIENTES_FIJOS: AmbienteTema[] = ["sparkles", "stars", "bokeh", "fireflies"];
 
     const azar = (min: number, max: number) => min + Math.random() * (max - min);
 
@@ -191,7 +369,19 @@
             if (ambiente === "confetti") {
                 particula.style.background = COLORES_CONFETI[i % COLORES_CONFETI.length];
             }
-            if (ambiente === "sparkles" || ambiente === "stars") {
+            if (ambiente === "leaves") {
+                particula.style.background = COLORES_HOJAS[i % COLORES_HOJAS.length];
+            }
+            if (ambiente === "balloons") {
+                particula.style.background = COLORES_GLOBOS[i % COLORES_GLOBOS.length];
+            }
+            if (ambiente === "rain") {
+                // La lluvia cae mucho más rápido que el resto de partículas.
+                particula.style.animationDelay = `${azar(-2, 0)}s`;
+                particula.style.animationDuration = `${azar(0.9, 1.6)}s`;
+                particula.style.setProperty("--gm-p-drift", "-12px");
+            }
+            if (AMBIENTES_FIJOS.includes(ambiente)) {
                 particula.style.top = `${azar(0, 100)}%`;
             }
             capa.appendChild(particula);
