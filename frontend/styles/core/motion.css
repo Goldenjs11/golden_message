@@ -11,17 +11,25 @@
 }
 
 /* ---------- Fondo: halos dorados y estrellas ---------- */
+/* z-index -1: queda sobre el fondo de la página y bajo todo el contenido */
 .gm-ambient {
   position: fixed;
   inset: 0;
-  z-index: 0;
+  z-index: -1;
   overflow: hidden;
   pointer-events: none;
 }
 
-.gm-motion .gm-main {
-  position: relative;
-  z-index: 1;
+.gm-ambient--front {
+  z-index: 900; /* bajo la barra de navegación fija */
+}
+
+.gm-ambient--front .gm-glyph {
+  --gm-glyph-alpha: 0.22;
+}
+
+.gm-ambient--front .gm-ambient-orb {
+  display: none;
 }
 
 .gm-ambient-orb {
@@ -73,6 +81,77 @@
   0%, 100% { opacity: 0; transform: scale(calc(var(--s, 1) * 0.4)) rotate(0deg); }
   45% { opacity: 0.55; transform: scale(var(--s, 1)) rotate(45deg); }
   60% { opacity: 0.2; }
+}
+
+/* ---------- Motivos de envío que suben despacio ---------- */
+.gm-glyph {
+  position: absolute;
+  left: var(--x);
+  top: 100%;
+  width: var(--size, 24px);
+  height: var(--size, 24px);
+  background: linear-gradient(135deg, #e8d3a2, var(--gm-gold) 60%, #9c7a3c);
+  -webkit-mask: var(--gm-glyph) center / contain no-repeat;
+  mask: var(--gm-glyph) center / contain no-repeat;
+  opacity: 0;
+  animation: gm-glyph-rise var(--dur, 44s) linear var(--delay, 0s) infinite;
+  will-change: transform;
+}
+
+.gm-glyph--sobre { --gm-glyph: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'><rect x='3' y='5.5' width='18' height='13' rx='2'/><path d='M3.6 7.2 12 13.4l8.4-6.2'/></svg>"); }
+.gm-glyph--avion { --gm-glyph: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'><path d='M21.5 2.5 2.5 10l7 2.8L21.5 2.5z'/><path d='M9.5 12.8 11 20.5l3.2-4.6'/><path d='M21.5 2.5 16.8 19l-7.3-6.2'/></svg>"); }
+.gm-glyph--regalo { --gm-glyph: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'><rect x='3.8' y='10' width='16.4' height='10.5' rx='1.5'/><path d='M2.8 7h18.4v3H2.8zM12 7v13.5'/><path d='M12 7C10.4 3.6 6.8 3.4 7.2 5.5 7.6 7.3 12 7 12 7s4.4.3 4.8-1.5C17.2 3.4 13.6 3.6 12 7z'/></svg>"); }
+.gm-glyph--sello { --gm-glyph: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'><path d='M12 3.5c2 0 2.6 1.4 4.3 1.9 1.6.6 3 .2 3.5 2.2.4 1.7-.6 2.7-.6 4.4s1 2.7.6 4.4c-.5 2-1.9 1.6-3.5 2.2-1.7.5-2.3 1.9-4.3 1.9s-2.6-1.4-4.3-1.9c-1.6-.6-3-.2-3.5-2.2-.4-1.7.6-2.7.6-4.4s-1-2.7-.6-4.4c.5-2 1.9-1.6 3.5-2.2C9.4 4.9 10 3.5 12 3.5z'/><path d='M12 8.2l1.2 2.5 2.7.3-2 1.8.6 2.7-2.5-1.4-2.5 1.4.6-2.7-2-1.8 2.7-.3z'/></svg>"); }
+.gm-glyph--pluma { --gm-glyph: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'><path d='M20.5 3.5C13 3.8 8 9 7 16.5'/><path d='M20.5 3.5c-.3 7-4.6 11.6-11.5 13'/><path d='M7 16.5 4 21'/><path d='M10.5 12.5h4'/></svg>"); }
+.gm-glyph--carta { --gm-glyph: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'><rect x='4.5' y='3' width='15' height='18' rx='2'/><path d='M12 16s-3.6-2.2-3.6-4.6a1.8 1.8 0 0 1 3.6-.5 1.8 1.8 0 0 1 3.6.5C15.6 13.8 12 16 12 16z'/><path d='M8 6.5h8'/></svg>"); }
+
+@keyframes gm-glyph-rise {
+  0% { opacity: 0; transform: translate3d(0, 0, 0) rotate(var(--tilt, 0deg)); }
+  8% { opacity: var(--gm-glyph-alpha, 0.3); }
+  50% { transform: translate3d(var(--sway, 20px), -60vh, 0) rotate(calc(var(--tilt, 0deg) * -1)); }
+  92% { opacity: var(--gm-glyph-alpha, 0.3); }
+  100% { opacity: 0; transform: translate3d(0, calc(-100vh - 80px), 0) rotate(var(--tilt, 0deg)); }
+}
+
+[data-theme="light"] .gm-ambient--front .gm-glyph {
+  --gm-glyph-alpha: 0.26;
+}
+
+[data-theme="light"] .gm-glyph {
+  --gm-glyph-alpha: 0.34;
+  background: linear-gradient(135deg, #c9a45c, #a8843a 60%, #7a5d24);
+}
+
+/* ---------- Avión de papel que cruza con estela ---------- */
+.gm-flight {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.gm-flight-trail {
+  fill: none;
+  stroke: var(--gm-gold);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+  opacity: 0.5;
+}
+
+.gm-flight-plane {
+  position: absolute;
+  left: -17px;
+  top: -17px;
+  width: 34px;
+  height: 34px;
+  background: linear-gradient(135deg, #f4e6c4, var(--gm-gold));
+  -webkit-mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' ><path d='M2 4 22 12 7 12z' fill='white'/><path d='M2 20 22 12 7 12z' fill='white' fill-opacity='.55'/></svg>") center / contain no-repeat;
+  mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' ><path d='M2 4 22 12 7 12z' fill='white'/><path d='M2 20 22 12 7 12z' fill='white' fill-opacity='.55'/></svg>") center / contain no-repeat;
+  filter: drop-shadow(0 0 6px rgba(232, 211, 162, 0.6));
+  opacity: 0.85;
+  will-change: transform;
 }
 
 /* ---------- Emblema animado del encabezado ---------- */
@@ -689,7 +768,8 @@
     display: none;
   }
 
-  .gm-ambient-star:nth-child(n + 9) {
+  .gm-ambient-star:nth-child(n + 9),
+  .gm-glyph--extra {
     display: none;
   }
 }
@@ -698,5 +778,9 @@
   .gm-ambient-star,
   .gm-emblem-spark {
     opacity: 0.35;
+  }
+
+  .gm-glyph {
+    display: none;
   }
 }

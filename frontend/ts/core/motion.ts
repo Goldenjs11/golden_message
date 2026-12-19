@@ -13,11 +13,17 @@
         iniciarPasos();
     });
 
-    /** Capa fija detrás del contenido: dos halos dorados que flotan y estrellas que titilan. */
+    /**
+     * Capa fija detrás del contenido con la idea de "enviar un mensaje": halos dorados,
+     * estrellas que titilan, sobres, aviones de papel, regalos, sellos de lacre y plumas
+     * que suben despacio, y de vez en cuando un avión de papel que cruza dejando estela.
+     */
     function crearAmbiente(): void {
         if (document.querySelector('.gm-ambient')) return;
         const capa = document.createElement('div');
-        capa.className = 'gm-ambient';
+        // En la portada las secciones tienen fondo propio: allí la capa va por delante
+        // del contenido (sin recibir clics) para que los motivos se vean.
+        capa.className = document.body.dataset.ambient === 'front' ? 'gm-ambient gm-ambient--front' : 'gm-ambient';
         capa.setAttribute('aria-hidden', 'true');
         capa.append(crear('span', 'gm-ambient-orb gm-ambient-orb--a'), crear('span', 'gm-ambient-orb gm-ambient-orb--b'));
         for (let i = 0; i < 14; i++) {
@@ -28,7 +34,95 @@
             estrella.style.setProperty('--s', `${0.6 + (i % 4) * 0.25}`);
             capa.appendChild(estrella);
         }
+
+        // Motivos de envío y entrega que flotan hacia arriba, repartidos a lo ancho.
+        const motivos = ['sobre', 'avion', 'regalo', 'sello', 'pluma', 'carta', 'sobre', 'avion', 'regalo', 'sello', 'carta', 'pluma'];
+        motivos.forEach((motivo, i) => {
+            const glifo = crear('span', `gm-glyph gm-glyph--${motivo}${i >= 7 ? ' gm-glyph--extra' : ''}`); // los extra se ocultan en el móvil
+            const duracion = 38 + (i * 7) % 22;
+            glifo.style.setProperty('--x', `${4 + ((i * 41) % 92)}%`);
+            glifo.style.setProperty('--size', `${22 + ((i * 7) % 20)}px`);
+            glifo.style.setProperty('--dur', `${duracion}s`);
+            // Retraso negativo: al cargar ya hay motivos repartidos por toda la altura.
+            glifo.style.setProperty('--delay', `${-((i * duracion) / motivos.length) * 1.7}s`);
+            glifo.style.setProperty('--sway', `${(i % 2 ? 1 : -1) * (14 + (i % 4) * 8)}px`);
+            glifo.style.setProperty('--tilt', `${(i % 3 - 1) * 18}deg`);
+            capa.appendChild(glifo);
+        });
+
         document.body.prepend(capa);
+        programarVuelo(capa);
+    }
+
+    /** Un avión de papel cruza la pantalla por una curva y deja una estela punteada. */
+    function programarVuelo(capa: HTMLElement): void {
+        const NS = 'http://www.w3.org/2000/svg';
+        let siguiente: ReturnType<typeof setTimeout> | undefined;
+
+        const volar = (): void => {
+            if (sinMovimiento() || document.hidden) {
+                siguiente = setTimeout(volar, 8000);
+                return;
+            }
+            const ancho = window.innerWidth;
+            const alto = window.innerHeight;
+            const deIzquierda = Math.random() > 0.4;
+            const y0 = alto * (0.55 + Math.random() * 0.3);
+            const y1 = alto * (0.12 + Math.random() * 0.25);
+            const x0 = deIzquierda ? -60 : ancho + 60;
+            const x1 = deIzquierda ? ancho + 60 : -60;
+            const cx1 = ancho * (deIzquierda ? 0.3 : 0.7);
+            const cx2 = ancho * (deIzquierda ? 0.65 : 0.35);
+            const cy1 = y0 - alto * (0.35 + Math.random() * 0.2);
+            const cy2 = y1 + alto * (0.25 + Math.random() * 0.2);
+
+            const svg = document.createElementNS(NS, 'svg');
+            svg.setAttribute('class', 'gm-flight');
+            svg.setAttribute('viewBox', `0 0 ${ancho} ${alto}`);
+            svg.setAttribute('preserveAspectRatio', 'none');
+            const trazo = document.createElementNS(NS, 'path');
+            trazo.setAttribute('d', `M ${x0} ${y0} C ${cx1} ${cy1}, ${cx2} ${cy2}, ${x1} ${y1}`);
+            trazo.setAttribute('class', 'gm-flight-trail');
+            svg.appendChild(trazo);
+            const avion = crear('span', 'gm-flight-plane');
+            capa.append(svg, avion);
+
+            const largo = trazo.getTotalLength();
+            const duracion = Math.max(5200, ancho * 6.5);
+            const inicio = performance.now();
+            const paso = (ahora: number): void => {
+                const t = Math.min((ahora - inicio) / duracion, 1);
+                const avance = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; // suave al salir y al llegar
+                const punto = trazo.getPointAtLength(avance * largo);
+                const delante = trazo.getPointAtLength(Math.min(avance * largo + 2, largo));
+                const angulo = Math.atan2(delante.y - punto.y, delante.x - punto.x) * 180 / Math.PI;
+                avion.style.transform = `translate(${punto.x}px, ${punto.y}px) rotate(${angulo}deg)`;
+                // La estela se dibuja detrás del avión y se va borrando por la cola.
+                mascaraEstela(trazo, largo, avance);
+                trazo.style.opacity = String(t > 0.8 ? (1 - t) * 5 : 1);
+                if (t < 1) requestAnimationFrame(paso);
+                else {
+                    svg.remove();
+                    avion.remove();
+                }
+            };
+            requestAnimationFrame(paso);
+            siguiente = setTimeout(volar, duracion + 9000 + Math.random() * 9000);
+        };
+
+        siguiente = setTimeout(volar, 2200);
+        window.addEventListener('pagehide', () => clearTimeout(siguiente));
+    }
+
+    /** Muestra solo el tramo de estela ya recorrido, con la cola desvaneciéndose. */
+    function mascaraEstela(trazo: SVGPathElement, largo: number, avance: number): void {
+        const recorrido = avance * largo;
+        const cola = Math.max(0, recorrido - largo * 0.45);
+        // Patrón: hueco hasta la cola, punteado hasta el avión, hueco hasta el final.
+        const puntos: number[] = [0, cola];
+        for (let d = cola; d < recorrido; d += 11) puntos.push(2, 9);
+        puntos.push(0, largo);
+        trazo.style.strokeDasharray = puntos.join(' ');
     }
 
     /** Cada ventana entra con un pequeño retraso respecto a la anterior. */
