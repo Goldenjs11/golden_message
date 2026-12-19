@@ -633,6 +633,54 @@ export const getMessageReactions = async (req: Request<IdParams>, res: Response)
     }
 };
 
+/** Una reacción tal como la ve el creador del mensaje (sin IP, navegador ni hash). */
+export interface OwnerReaction {
+    id: number;
+    reactionType: ReactionType;
+    viewerName: string | null;
+    comment: string | null;
+    createdAt: Date;
+    updatedAt: Date;
+}
+
+// 🔹 Reacciones y comentarios recibidos, para el panel del creador del mensaje.
+// La ruta ya comprueba que quien pide es el dueño (o admin); aquí el id es el numérico del mensaje.
+export const getOwnerMessageReactions = async (req: Request<IdParams>, res: Response) => {
+    try {
+        const messageId = Number(req.params.id);
+        const { rows } = await pool.query<OwnerReaction>(
+            `SELECT id,
+                    reaction_type AS "reactionType",
+                    viewer_name AS "viewerName",
+                    comment,
+                    created_at AS "createdAt",
+                    updated_at AS "updatedAt"
+             FROM goldenmessages.message_reactions
+             WHERE message_id = $1
+             ORDER BY updated_at DESC, id DESC`,
+            [messageId]
+        );
+
+        const counts: Record<ReactionType, number> = { like: 0, love: 0, smile: 0, clap: 0, star: 0 };
+        for (const row of rows) {
+            if (isReactionType(row.reactionType)) {
+                counts[row.reactionType] += 1;
+            }
+        }
+
+        return res.json({
+            success: true,
+            total: rows.length,
+            totalComments: rows.filter((row) => row.comment).length,
+            counts,
+            reactions: rows
+        });
+    } catch (error) {
+        console.error("Error al obtener las reacciones del mensaje:", error);
+        return res.status(500).json({ success: false, error: "Error interno del servidor" });
+    }
+};
+
 export const saveMessageReaction = async (req: Request<IdParams, unknown, ReactionBody>, res: Response) => {
     try {
         const id = decodeURIComponent(req.params.id);

@@ -242,6 +242,20 @@
                         </div>
                     </aside>
                 </div>
+
+                <!-- Solo al editar: lo que han dejado quienes abrieron el mensaje -->
+                <section class="gm-card gm-reactions-card d-none" id="reactionsCard" aria-labelledby="reactionsTitle">
+                    <div class="gm-card-head">
+                        <span class="gm-icon-tile"><i class="fa-regular fa-comments"></i></span>
+                        <div>
+                            <h2 id="reactionsTitle">Reacciones y comentarios</h2>
+                            <p id="reactionsSummary">Lo que han dejado quienes abrieron tu mensaje.</p>
+                        </div>
+                    </div>
+                    <div class="gm-reaction-counts" id="reactionCounts"></div>
+                    <ul class="gm-comment-list" id="commentList"></ul>
+                    <p class="gm-reactions-empty d-none" id="reactionsEmpty">Todavía nadie ha reaccionado a este mensaje.</p>
+                </section>
             </div>
         </main>
     </div>

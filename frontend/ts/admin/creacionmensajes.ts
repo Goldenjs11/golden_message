@@ -20,6 +20,32 @@ interface RespuestaActualizarMensaje {
 
 type TipoAviso = 'success' | 'error' | 'info' | 'warning';
 
+/** Respuesta de GET /api/messagesone/:id/reactions (solo el creador del mensaje). */
+interface RespuestaReaccionesRecibidas {
+    success?: boolean;
+    total?: number;
+    totalComments?: number;
+    counts?: Record<TipoReaccion, number>;
+    reactions?: {
+        id: number;
+        reactionType: TipoReaccion;
+        viewerName: string | null;
+        comment: string | null;
+        createdAt: string;
+        updatedAt: string;
+    }[];
+    error?: string;
+}
+
+// Mismos iconos y etiquetas que la pantalla final de la vista pública (views.ts).
+const TIPOS_REACCION: { type: TipoReaccion; icon: string; label: string }[] = [
+    { type: 'like', icon: 'fa-thumbs-up', label: 'Me gusta' },
+    { type: 'love', icon: 'fa-heart', label: 'Me encanta' },
+    { type: 'smile', icon: 'fa-face-smile', label: 'Sonrisa' },
+    { type: 'clap', icon: 'fa-hands-clapping', label: 'Aplausos' },
+    { type: 'star', icon: 'fa-star', label: 'Especial' }
+];
+
 const valor = (id: string): string => (document.getElementById(id) as HTMLInputElement | HTMLSelectElement).value;
 const campoEntrada = (id: string) => document.getElementById(id) as HTMLInputElement | HTMLSelectElement;
 
@@ -99,6 +125,7 @@ async function verificarEditarMenssage(): Promise<void> {
             const message: Partial<Mensaje> = data.message || {};
 
             cargarDatosEditarMenssage(message);
+            cargarReaccionesRecibidas(idMensaje);
 
             genQrBtn.classList.add("d-none");
             contActualizar.classList.remove("d-none");
@@ -140,6 +167,87 @@ function cargarDatosEditarMenssage(message: Partial<Mensaje>): void {
         mostrarReproductorYoutubeInicial(message.link_song);
     }
 
+}
+
+// 📌 Reacciones y comentarios que ha recibido el mensaje (solo visible al editar)
+async function cargarReaccionesRecibidas(id: string): Promise<void> {
+    const card = document.getElementById('reactionsCard');
+    if (!card) return;
+
+    try {
+        const response = await fetch(`/api/messagesone/${encodeURIComponent(id)}/reactions`);
+        if (!response.ok) throw new Error(`Error HTTP: ${response.status}`);
+        const data: RespuestaReaccionesRecibidas = await response.json();
+        pintarReaccionesRecibidas(data);
+    } catch (error) {
+        console.error('Error al cargar las reacciones del mensaje:', error);
+        document.getElementById('reactionsSummary')!.textContent = 'No se pudieron cargar las reacciones. Vuelve a cargar la página para intentarlo de nuevo.';
+    }
+    card.classList.remove('d-none');
+}
+
+function pintarReaccionesRecibidas(data: RespuestaReaccionesRecibidas): void {
+    const contadores = document.getElementById('reactionCounts')!;
+    const lista = document.getElementById('commentList')!;
+    const vacio = document.getElementById('reactionsEmpty')!;
+    const resumen = document.getElementById('reactionsSummary')!;
+    const reacciones = data.reactions || [];
+    const total = data.total ?? reacciones.length;
+    const totalComentarios = data.totalComments ?? reacciones.filter(r => r.comment).length;
+
+    contadores.replaceChildren();
+    lista.replaceChildren();
+    vacio.classList.toggle('d-none', total > 0);
+    resumen.textContent = total > 0
+        ? `${total} ${total === 1 ? 'reacción' : 'reacciones'} · ${totalComentarios} ${totalComentarios === 1 ? 'comentario' : 'comentarios'}`
+        : 'Lo que han dejado quienes abrieron tu mensaje.';
+
+    if (total === 0) return;
+
+    for (const tipo of TIPOS_REACCION) {
+        const chip = document.createElement('span');
+        chip.className = 'gm-reaction-count';
+        chip.title = tipo.label;
+        const icono = document.createElement('i');
+        icono.className = `fa-solid ${tipo.icon}`;
+        icono.setAttribute('aria-hidden', 'true');
+        const cantidad = document.createElement('strong');
+        cantidad.textContent = String(data.counts?.[tipo.type] ?? 0);
+        chip.append(icono, cantidad, document.createTextNode(tipo.label));
+        contadores.appendChild(chip);
+    }
+
+    // Lista de quienes dejaron nombre o comentario; las reacciones anónimas sin texto solo suman en los contadores.
+    for (const reaccion of reacciones) {
+        if (!reaccion.comment && !reaccion.viewerName) continue;
+        const tipo = TIPOS_REACCION.find(t => t.type === reaccion.reactionType);
+
+        const item = document.createElement('li');
+        item.className = 'gm-comment';
+
+        const cabecera = document.createElement('div');
+        cabecera.className = 'gm-comment-head';
+        const icono = document.createElement('i');
+        icono.className = `fa-solid ${tipo?.icon ?? 'fa-heart'}`;
+        icono.title = tipo?.label ?? '';
+        const nombre = document.createElement('strong');
+        nombre.textContent = reaccion.viewerName || 'Anónimo';
+        const fecha = document.createElement('time');
+        fecha.className = 'gm-comment-date';
+        fecha.dateTime = reaccion.updatedAt;
+        fecha.textContent = new Date(reaccion.updatedAt).toLocaleString('es', { dateStyle: 'medium', timeStyle: 'short' });
+        cabecera.append(icono, nombre, fecha);
+        item.appendChild(cabecera);
+
+        if (reaccion.comment) {
+            const texto = document.createElement('p');
+            texto.className = 'gm-comment-text';
+            texto.textContent = reaccion.comment;
+            item.appendChild(texto);
+        }
+
+        lista.appendChild(item);
+    }
 }
 
 // 🔹 Redirección para editar los detalles del mensaje

@@ -108,6 +108,12 @@ Lista los mensajes propios más los de otros usuarios marcados como `compartido`
 
 Devuelve el mensaje por su id numérico.
 
+### `GET /api/messagesone/:id/reactions` · Dueño del mensaje
+
+Reacciones y comentarios que ha recibido el mensaje `:id` (id numérico), para el panel del creador. Se muestran en la pantalla de edición del mensaje.
+
+`200` `{ success: true, total, totalComments, counts: { like, love, smile, clap, star }, reactions: [{ id, reactionType, viewerName, comment, createdAt, updatedAt }] }`, de la más reciente a la más antigua. Nunca incluye la IP, el navegador ni el hash del visitante. `401` sin sesión · `403` el mensaje es de otra persona.
+
 ### `PUT /api/messagesupdate/:id` · Dueño del mensaje
 
 Body: `title`, `expiresAt`, `status` (obligatorios) y `viewsLimit` (omitido conserva el límite actual, vacío o `null` lo elimina), `password`, `link_song`, `startDate`, `compartido`, `theme`. Si `password` llega vacío se mantiene la contraseña actual, y si `theme` no llega se mantiene el tema actual.
