@@ -157,16 +157,16 @@ export const createMessage = async (req: Request<object, unknown, CreateMessageI
             return res.status(400).json({ status: "Error", message: validation.errors.join('. ') });
         }
 
+        if (!isValidQrText(body.nameQr)) {
+            return res.status(400).json({ status: "Error", message: QR_TEXT_ERROR });
+        }
+
         if (!isSafeSongLink(body.link_song)) {
             return res.status(400).json({ status: "Error", message: "link_song debe ser un enlace embed de YouTube (https://www.youtube.com/embed/...)" });
         }
 
         if (!isValidTheme(body.theme)) {
             return res.status(400).json({ status: "Error", message: THEME_ERROR });
-        }
-
-        if (!isValidQrText(body.nameQr)) {
-            return res.status(400).json({ status: "Error", message: QR_TEXT_ERROR });
         }
 
         const result = await createMessageService(body);

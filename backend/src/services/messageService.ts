@@ -31,26 +31,24 @@ export async function createMessageService({ title, viewsLimit, expiresAt, statu
   if (!['https:', 'http:'].includes(urlMensaje.protocol)) {
     throw new Error('APP_URL debe usar HTTP o HTTPS');
   }
-  const query = `
-    INSERT INTO goldenmessages.messages (title, max_views, expires_at, user_id, estado, password, link_song, compartido, start_date, theme)
-    VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
-    RETURNING *;
-  `;
-
-  // Sin contraseña guardamos NULL: así un mensaje sin clave no pide contraseña al agotarse.
-  const hashedPassword = password ? await bcryptjs.hash(password, 10) : null;
-  const { rows } = await pool.query<MessageRow>(query, [title, viewsLimit, expiresAt || null, user_id, status, hashedPassword, link_song, compartido, startDate, themeOrNull(theme)]);
-  const message = rows[0];
-
-  const hashedLink = await bcryptjs.hash(message.id.toString(), 10);
+  // El enlace usa el ID. Reservarlo permite guardar el mensaje completo en un solo INSERT.
+  const { rows: [reserva] } = await pool.query<{ id: number }>(
+    "SELECT nextval(pg_get_serial_sequence('goldenmessages.messages', 'id'))::int AS id"
+  );
+  const hashedLink = await bcryptjs.hash(String(reserva.id), 10);
   urlMensaje.searchParams.set('id_messagge', hashedLink);
   const link = urlMensaje.href;
-
   const qrBase64 = await generarQr(link, nameQr);
+  const hashedPassword = password ? await bcryptjs.hash(password, 10) : null;
 
-  await pool.query(
-    `UPDATE goldenmessages.messages SET link = $1, qr_code = $2, hash_link_id = $3 WHERE id = $4`,
-    [link, qrBase64, hashedLink, message.id]
+  const { rows: [message] } = await pool.query<MessageRow>(
+    `INSERT INTO goldenmessages.messages
+       (id, title, max_views, expires_at, user_id, estado, password, link_song,
+        compartido, start_date, theme, link, qr_code, hash_link_id)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
+     RETURNING *`,
+    [reserva.id, title, viewsLimit, expiresAt || null, user_id, status, hashedPassword,
+      link_song, compartido, startDate, themeOrNull(theme), link, qrBase64, hashedLink]
   );
 
   return { message, link, qrUrl: qrBase64 };

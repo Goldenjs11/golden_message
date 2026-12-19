@@ -48,7 +48,7 @@ export function qrTextOrNull(value: unknown): string | null {
 export function isValidQrText(value: unknown): boolean {
   if (value === undefined || value === null) return true;
   if (typeof value !== 'string') return false;
-  return [...value.trim()].length <= QR_TEXT_MAX_LENGTH;
+  return value.trim().length <= QR_TEXT_MAX_LENGTH;
 }
 
 export const QR_TEXT_ERROR = `nameQr debe ser un texto de hasta ${QR_TEXT_MAX_LENGTH} caracteres`;

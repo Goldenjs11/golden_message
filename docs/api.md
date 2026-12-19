@@ -86,6 +86,7 @@ Crea un mensaje y genera su enlace público y su QR.
 | `status` | boolean | Activo o no |
 | `password` | string | Opcional. Permite verlo una vez caducado o agotado |
 | `link_song` | string | Opcional. Enlace de música |
+| `nameQr` | string | Opcional al crear. Texto del centro del QR, con el mismo máximo de 10 unidades UTF-16 que el formulario. |
 | `compartido` | boolean | Si es visible para otros usuarios en sus listados |
 | `theme` | string | Opcional. Tema visual: `classic`, `romantic`, `birthday`, `elegant`, `neon` o `nature`. Sin valor se muestra como `classic`; cualquier otro valor da `400` |
 

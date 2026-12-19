@@ -83,6 +83,7 @@ async function verificarEditarMenssage(): Promise<void> {
     idMensaje = urlParams.get('id');
 
     if (idMensaje) {
+        document.getElementById('qrTextGroup')!.hidden = true;
         document.getElementById('pageEyebrow')!.textContent = 'Edición';
         document.getElementById('pageTitle')!.textContent = 'Editar mensaje';
 

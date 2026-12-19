@@ -41,7 +41,7 @@ test('el texto del QR se valida y normaliza', () => {
   for (const valido of [undefined, null, '', '   ', 'Golden', ' Golden ', 'a'.repeat(QR_TEXT_MAX_LENGTH), 'Te amo ❤️'.slice(0, 8)]) {
     assert.equal(isValidQrText(valido), true, String(valido));
   }
-  for (const invalido of ['a'.repeat(QR_TEXT_MAX_LENGTH + 1), 3, ['Golden'], { texto: 'x' }]) {
+  for (const invalido of ['a'.repeat(QR_TEXT_MAX_LENGTH + 1), '💛'.repeat(6), 3, ['Golden'], { texto: 'x' }]) {
     assert.equal(isValidQrText(invalido), false, String(invalido));
   }
   assert.equal(qrTextOrNull('  Golden '), 'Golden');
@@ -93,6 +93,13 @@ test('POST /api/message guarda el QR con el texto pedido y rechaza textos invál
       .send({ ...base, nameQr: 'a'.repeat(QR_TEXT_MAX_LENGTH + 1) }).expect(400);
     await request(app).post('/api/message').set('Cookie', cookie)
       .send({ ...base, nameQr: 42 }).expect(400);
+
+    // Un enlace que excede la capacidad del QR no debe dejar un mensaje incompleto.
+    process.env.APP_URL = `https://mensajes.example/${'a'.repeat(4000)}/`;
+    await request(app).post('/api/message').set('Cookie', cookie).send({ ...base, nameQr: 'Golden' }).expect(500);
+    const { rowCount } = await client.query('SELECT id FROM goldenmessages.messages WHERE user_id = $1', [usuario.id]);
+    assert.equal(rowCount, 0);
+    process.env.APP_URL = 'https://mensajes.example';
 
     const { body: conTexto } = await request(app).post('/api/message').set('Cookie', cookie)
       .send({ ...base, nameQr: ' Golden ' }).expect(200);
