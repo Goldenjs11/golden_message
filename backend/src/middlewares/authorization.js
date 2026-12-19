@@ -10,9 +10,6 @@ const ADMIN_ROLE_ID = process.env.ADMIN_ROLE_ID
   ? Number(process.env.ADMIN_ROLE_ID)
   : 1;
 
-// El administrador de referencia es siempre el id_role indicado por el entorno.
-const ADMIN_ROLE = process.env.ADMIN_ROLE_ID ? Number(process.env.ADMIN_ROLE_ID) : 1;
-
 // Función para revisar la validez del token JWT y obtener información del usuario
 export async function revisarCookie(req) {
     try {
@@ -55,6 +52,20 @@ async function soloAdmin(req, res, next) {
     }
 
     if (!esAdmin(usuario)) {
+        return res.redirect("/");
+    }
+
+    req.usuario = usuario;
+    return next();
+}
+
+// Middleware para las páginas del panel (/admin/...): basta con una sesión válida
+// de una cuenta verificada. Cada módulo se controla después con verificarPermiso,
+// que lee los permisos por rol/usuario de la base de datos. Así los usuarios
+// normales (id_role 2) pueden usar su propio panel tras iniciar sesión.
+async function soloSesion(req, res, next) {
+    const usuario = await revisarCookie(req);
+    if (!usuario || !usuario.verificado) {
         return res.redirect("/");
     }
 
@@ -251,6 +262,7 @@ export async function obtenerPermisos(req, res) {
 
 export const methods = {
     soloAdmin,
+    soloSesion,
     soloPublico,
     requireAuth,
     verificarPermiso,

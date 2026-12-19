@@ -173,3 +173,25 @@ test('normalizarOrigen reduces any configured URL form to a comparable origin', 
   assert.equal(normalizarOrigen('   '), null);
   assert.equal(normalizarOrigen(undefined), null);
 });
+
+test('serializeMessage never exposes the message password hash and flags whether one exists', async () => {
+  const { serializeMessage } = await import('../backend/src/utils/serializeMessage.js');
+
+  const protegido = serializeMessage({ id: 1, title: 'Hola', password: '$2b$10$hash' });
+  assert.equal('password' in protegido, false);
+  assert.equal(protegido.has_password, true);
+  assert.equal(protegido.title, 'Hola');
+
+  const abierto = serializeMessage({ id: 2, title: 'Libre', password: null });
+  assert.equal('password' in abierto, false);
+  assert.equal(abierto.has_password, false);
+
+  assert.equal(serializeMessage(null), null);
+});
+
+test('GET /admin redirects visitors without a session back to the landing page', async () => {
+  const response = await request(app).get('/admin');
+
+  assert.equal(response.statusCode, 302);
+  assert.equal(response.headers.location, '/');
+});
