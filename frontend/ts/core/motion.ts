@@ -51,12 +51,39 @@
         });
 
         document.body.prepend(capa);
-        programarVuelo(capa);
+
+        // El avión vuela en su propia capa, por encima del contenido (sin recibir clics),
+        // para que su pancarta se lea aunque cruce tarjetas y formularios.
+        const cielo = crear('div', 'gm-flight-layer');
+        cielo.setAttribute('aria-hidden', 'true');
+        document.body.appendChild(cielo);
+        programarVuelo(cielo);
     }
 
-    /** Un avión de papel cruza la pantalla por una curva y deja una estela punteada. */
+    /** Frases que lleva el avión en su pancarta: cosas que la gente se envía. */
+    const FRASES_VUELO = [
+        'Feliz cumpleaños ✨',
+        'Te extraño',
+        'Gracias por todo',
+        'Eres especial',
+        'Para ti, con cariño',
+        'Te quiero',
+        'Lo lograste 🎉',
+        'Feliz aniversario',
+        'Pienso en ti',
+        'Abre cuando sonrías',
+        'Un secreto para ti',
+        '¡Sorpresa!',
+        'Siempre contigo',
+        'Mil gracias',
+        'Feliz Navidad 🎄',
+        'Nos vemos pronto'
+    ];
+
+    /** Un avión de papel cruza la pantalla por una curva, deja una estela punteada y arrastra una pancarta con una frase. */
     function programarVuelo(capa: HTMLElement): void {
         const NS = 'http://www.w3.org/2000/svg';
+        let indiceFrase = Math.floor(Math.random() * FRASES_VUELO.length);
         let siguiente: ReturnType<typeof setTimeout> | undefined;
 
         const volar = (): void => {
@@ -66,15 +93,18 @@
             }
             const ancho = window.innerWidth;
             const alto = window.innerHeight;
+            // Trayectoria casi horizontal con una ondulación suave: así la pancarta se lee bien.
             const deIzquierda = Math.random() > 0.4;
-            const y0 = alto * (0.55 + Math.random() * 0.3);
-            const y1 = alto * (0.12 + Math.random() * 0.25);
-            const x0 = deIzquierda ? -60 : ancho + 60;
-            const x1 = deIzquierda ? ancho + 60 : -60;
-            const cx1 = ancho * (deIzquierda ? 0.3 : 0.7);
-            const cx2 = ancho * (deIzquierda ? 0.65 : 0.35);
-            const cy1 = y0 - alto * (0.35 + Math.random() * 0.2);
-            const cy2 = y1 + alto * (0.25 + Math.random() * 0.2);
+            const y0 = alto * (0.18 + Math.random() * 0.62);
+            const y1 = Math.min(alto * 0.9, Math.max(alto * 0.1, y0 + (Math.random() - 0.5) * alto * 0.3));
+            const margen = 260; // entra y sale con la pancarta completa fuera de pantalla
+            const x0 = deIzquierda ? -margen : ancho + margen;
+            const x1 = deIzquierda ? ancho + margen : -margen;
+            const cx1 = ancho * (deIzquierda ? 0.33 : 0.67);
+            const cx2 = ancho * (deIzquierda ? 0.66 : 0.34);
+            const onda = alto * (0.06 + Math.random() * 0.08) * (Math.random() > 0.5 ? 1 : -1);
+            const cy1 = y0 - onda;
+            const cy2 = y1 + onda;
 
             const svg = document.createElementNS(NS, 'svg');
             svg.setAttribute('class', 'gm-flight');
@@ -85,32 +115,60 @@
             trazo.setAttribute('class', 'gm-flight-trail');
             svg.appendChild(trazo);
             const avion = crear('span', 'gm-flight-plane');
-            capa.append(svg, avion);
+            // Pancarta con una frase que el avión arrastra detrás, unida por una cuerda.
+            const cuerda = document.createElementNS(NS, 'line');
+            cuerda.setAttribute('class', 'gm-flight-rope');
+            svg.appendChild(cuerda);
+            const pancarta = crear('span', 'gm-flight-banner');
+            pancarta.textContent = FRASES_VUELO[indiceFrase++ % FRASES_VUELO.length];
+            capa.append(svg, pancarta, avion);
+            const anchoPancarta = pancarta.offsetWidth;
+            const separacion = 26; // distancia entre la cola del avión y la pancarta
 
             const largo = trazo.getTotalLength();
-            const duracion = Math.max(5200, ancho * 6.5);
+            const duracion = Math.max(6000, (ancho + margen * 2) * 6);
             const inicio = performance.now();
             const paso = (ahora: number): void => {
                 const t = Math.min((ahora - inicio) / duracion, 1);
-                const avance = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; // suave al salir y al llegar
+                const avance = t; // velocidad constante: entra y sale por fuera de la pantalla
                 const punto = trazo.getPointAtLength(avance * largo);
                 const delante = trazo.getPointAtLength(Math.min(avance * largo + 2, largo));
                 const angulo = Math.atan2(delante.y - punto.y, delante.x - punto.x) * 180 / Math.PI;
                 avion.style.transform = `translate(${punto.x}px, ${punto.y}px) rotate(${angulo}deg)`;
+
+                // La pancarta va sobre la estela, detrás del avión y orientada como ella;
+                // si el avión va hacia la izquierda se gira 180° para que el texto no quede del revés.
+                const recorrido = avance * largo;
+                const centro = trazo.getPointAtLength(Math.max(0, recorrido - separacion - anchoPancarta / 2));
+                const cola = trazo.getPointAtLength(Math.max(0, recorrido - 12));
+                const inicioPancarta = trazo.getPointAtLength(Math.max(0, recorrido - separacion));
+                const giro = Math.atan2(cola.y - centro.y, cola.x - centro.x) * 180 / Math.PI;
+                const volteada = giro > 90 || giro < -90;
+                const legible = volteada ? giro + 180 : giro;
+                // El extremo recto de la pancarta es siempre el que va atado al avión.
+                pancarta.classList.toggle('is-towed-right', !volteada);
+                pancarta.style.transform = `translate(${centro.x}px, ${centro.y}px) translate(-50%, -50%) rotate(${legible}deg)`;
+                cuerda.setAttribute('x1', String(cola.x));
+                cuerda.setAttribute('y1', String(cola.y));
+                cuerda.setAttribute('x2', String(inicioPancarta.x));
+                cuerda.setAttribute('y2', String(inicioPancarta.y));
+                pancarta.style.opacity = recorrido < separacion + anchoPancarta ? '0' : '1';
                 // La estela se dibuja detrás del avión y se va borrando por la cola.
                 mascaraEstela(trazo, largo, avance);
-                trazo.style.opacity = String(t > 0.8 ? (1 - t) * 5 : 1);
+                trazo.style.opacity = String(t > 0.85 ? (1 - t) / 0.15 : 1);
                 if (t < 1) requestAnimationFrame(paso);
                 else {
                     svg.remove();
                     avion.remove();
+                    pancarta.remove();
                 }
             };
             requestAnimationFrame(paso);
-            siguiente = setTimeout(volar, duracion + 9000 + Math.random() * 9000);
+            // Un vuelo cada pocos segundos: el siguiente sale entre 2,5 y 6 s después de que aterrice este.
+            siguiente = setTimeout(volar, duracion + 2500 + Math.random() * 3500);
         };
 
-        siguiente = setTimeout(volar, 2200);
+        siguiente = setTimeout(volar, 1200);
         window.addEventListener('pagehide', () => clearTimeout(siguiente));
     }
 
