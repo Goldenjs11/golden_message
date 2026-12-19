@@ -4,6 +4,7 @@
 import crypto from 'node:crypto';
 import QRCode from 'qrcode';
 import pool from '../config/db.ts';
+import { enTransaccion } from '../config/transaction.ts';
 import type { PoolClient } from 'pg';
 import type { ContainerRow, MessageRow, PublicBanner } from '../types/db.ts';
 import type { CleanContainer } from '../validators/validators.ts';
@@ -64,21 +65,6 @@ async function guardarItems(client: PoolClient, containerId: number, messageIds:
      FROM unnest($2::int[]) WITH ORDINALITY AS ids(message_id, position)`,
     [containerId, messageIds]
   );
-}
-
-async function enTransaccion<T>(fn: (client: PoolClient) => Promise<T>): Promise<T> {
-  const client = await pool.connect();
-  try {
-    await client.query('BEGIN');
-    const resultado = await fn(client);
-    await client.query('COMMIT');
-    return resultado;
-  } catch (error) {
-    await client.query('ROLLBACK');
-    throw error;
-  } finally {
-    client.release();
-  }
 }
 
 async function idsDeMensajes(containerIds: number[]): Promise<Map<number, number[]>> {

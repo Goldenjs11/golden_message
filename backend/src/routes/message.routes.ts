@@ -6,6 +6,7 @@ import { methods as authorization, obtenerPermisos, requireAuth, verificarPropie
 import { getUserById, updateUserById } from '../controllers/users.controller.ts';
 import { rateLimit } from '../middlewares/security.ts';
 import { getContainers, postContainer, putContainer, removeContainer, getContainerPublic } from '../controllers/container.controller.ts';
+import { openMessage } from '../controllers/message.controller.ts';
 
 const router = Router();
 
@@ -58,6 +59,8 @@ router.delete('/message/:id/reactions', limiteReacciones, deleteMessageReaction)
 // Ver/validar mensaje público vía enlace compartido
 router.get('/message/:id', getMessage);
 router.post('/message/:id', limitePasswordMensaje, getMessage);
+// Abrir los detalles: cuenta la vista y devuelve las partes del mensaje
+router.post('/message/:id/abrir', limitePasswordMensaje, openMessage);
 
 /* Contenedores: un enlace/QR que agrupa varios mensajes */
 // Gestión: el dueño se toma de la sesión; editar/eliminar comprueba la propiedad en el servicio.

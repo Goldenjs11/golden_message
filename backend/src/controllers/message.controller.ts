@@ -7,10 +7,9 @@ import path from "path";
 import  { fileURLToPath } from "url";
 import { validateMessagePayload, validateReactionPayload, validateMessageFilters, isSafeSongLink, isValidTheme, isValidAnimation, themeOrNull, animationOrNull, THEME_ERROR, ANIMATION_ERROR } from '../validators/validators.ts';
 import { createMessageService } from '../services/messageService.ts';
-import { isMessageExpired } from '../utils/messageAccess.ts';
+import { isMessageExpired, vistasAgotadas, vistasRestantes } from '../utils/messageAccess.ts';
 import { serializeMessage } from '../utils/serializeMessage.ts';
 import type { Request, Response } from 'express';
-import type { Pool } from 'pg';
 import type { CreateMessageInput } from '../services/messageService.ts';
 import type {
     MessageDetailInput,
@@ -21,11 +20,15 @@ import type {
     ReactionType
 } from '../types/db.ts';
 
+import type { PoolClient } from 'pg';
+import { enTransaccion } from '../config/transaction.ts';
+import { parseViewsLimit, VIEWS_LIMIT_ERROR } from '../validators/validators.ts';
+
 type IdParams = { id: string };
 
 export interface UpdateMessageBody {
     title?: string;
-    viewsLimit?: number | string;
+    viewsLimit?: number | string | null;
     expiresAt?: string;
     status?: boolean | string;
     password?: string;
@@ -56,7 +59,7 @@ export interface ReactionSummary {
 }
 
 type PasswordAccessResult =
-    | { success: true; user: MessageOwnerContact | undefined }
+    | { success: true }
     | { success: false; status: number; error: string; requierePassword?: boolean };
 // ⚡ Asegúrate de tener una fuente instalada o en ./fonts
 const __filename = fileURLToPath(import.meta.url);
@@ -67,17 +70,6 @@ const fontPath = path.join(__dirname, "../fonts/Story_Script/StoryScript-Regular
 // req.ip ya resuelve X-Forwarded-For según "trust proxy"; leer la cabecera a mano
 // deja que cualquiera falsee su IP (y con ella el hash de visitante).
 const getClientIp = (req: Request): string | null => req.ip || req.socket?.remoteAddress || null;
-
-const registerMessageView = async (messageId: number, req: Request): Promise<void> => {
-    const ipAddress = getClientIp(req);
-    const userAgent = req.get("user-agent") || null;
-
-    await pool.query(
-        `INSERT INTO goldenmessages.message_views (message_id, ip_address, user_agent, viewed_at)
-         VALUES ($1, $2, $3, NOW())`,
-        [messageId, ipAddress, userAgent]
-    );
-};
 
 const REACTION_TYPES: Record<ReactionType, string> = {
     like: "Me gusta",
@@ -97,9 +89,9 @@ const getViewerHash = (req: Request): string => {
         .digest("hex");
 };
 
-const getMessageByHash = async (hashLinkId: string): Promise<MessageRow | undefined> => {
-    const { rows } = await pool.query<MessageRow>(
-        "SELECT * FROM goldenmessages.messages WHERE hash_link_id = $1",
+const getMessageByHash = async (hashLinkId: string, client?: PoolClient): Promise<MessageRow | undefined> => {
+    const { rows } = await (client ?? pool).query<MessageRow>(
+        `SELECT * FROM goldenmessages.messages WHERE hash_link_id = $1${client ? ' FOR UPDATE' : ''}`,
         [hashLinkId]
     );
 
@@ -173,7 +165,12 @@ export const createMessage = async (req: Request<object, unknown, CreateMessageI
             return res.status(400).json({ status: "Error", message: THEME_ERROR });
         }
 
-        const result = await createMessageService(body);
+        const viewsLimit = parseViewsLimit(body.viewsLimit);
+        if (viewsLimit === undefined) {
+            return res.status(400).json({ status: "Error", message: VIEWS_LIMIT_ERROR });
+        }
+
+        const result = await createMessageService({ ...body, viewsLimit });
 
         return res.json({ message: serializeMessage(result.message), messages: "Mensaje creado correctamente", link: result.link, qrUrl: result.qrUrl });
     } catch (error) {
@@ -251,12 +248,17 @@ export async function generarQRConTexto(link: string, texto?: string | null): Pr
 // Controlador para actualizar mensaje
 export const updateMessage = async (req: Request<IdParams, unknown, UpdateMessageBody>, res: Response) => {
     const { id } = req.params;
-    const { title, viewsLimit, expiresAt, status, password, link_song, startDate, compartido, theme } = req.body;
+    const { title, expiresAt, status, password, link_song, startDate, compartido, theme } = req.body;
 
     try {
-        // Validar campos obligatorios (excepto password que es opcional en actualización)
-        if (!title || !viewsLimit || !expiresAt || !status) {
-            return res.status(400).json({ error: "Todos los campos son obligatorios (menos password)" });
+        // Validar campos obligatorios (password es opcional y el límite de vistas vacío = sin límite)
+        if (!title || !expiresAt || status === undefined || status === null || status === '') {
+            return res.status(400).json({ error: "title, expiresAt y status son obligatorios" });
+        }
+
+        const viewsLimit = parseViewsLimit(req.body.viewsLimit);
+        if (viewsLimit === undefined) {
+            return res.status(400).json({ error: VIEWS_LIMIT_ERROR });
         }
 
         if (!isSafeSongLink(link_song)) {
@@ -279,7 +281,7 @@ export const updateMessage = async (req: Request<IdParams, unknown, UpdateMessag
             query = `
                 UPDATE goldenmessages.messages 
                 SET title = $1, 
-                    max_views = $2, 
+                    max_views = CASE WHEN $11::boolean THEN $2::int ELSE max_views END,
                     expires_at = $3, 
                     estado = $4,
                     password = $5,
@@ -291,13 +293,13 @@ export const updateMessage = async (req: Request<IdParams, unknown, UpdateMessag
                 WHERE id = $9
                 RETURNING *;
             `;
-            values = [title, viewsLimit, expiresAt, status, hashedPassword, link_song, startDate, compartido, id, nuevoTema];
+            values = [title, viewsLimit, expiresAt, status, hashedPassword, link_song, startDate, compartido, id, nuevoTema, req.body.viewsLimit !== undefined];
         } else {
             // 👉 Si no viene password, no lo actualizamos
             query = `
                 UPDATE goldenmessages.messages 
                 SET title = $1, 
-                    max_views = $2, 
+                    max_views = CASE WHEN $10::boolean THEN $2::int ELSE max_views END,
                     expires_at = $3, 
                     estado = $4,
                     link_song = $5,
@@ -308,7 +310,7 @@ export const updateMessage = async (req: Request<IdParams, unknown, UpdateMessag
                 WHERE id = $8
                 RETURNING *;
             `;
-            values = [title, viewsLimit, expiresAt, status, link_song, startDate, compartido, id, nuevoTema];
+            values = [title, viewsLimit, expiresAt, status, link_song, startDate, compartido, id, nuevoTema, req.body.viewsLimit !== undefined];
         }
 
         const result = await pool.query<MessageRow>(query, values);
@@ -429,143 +431,116 @@ export const getMessageDetailsById = async (req: Request<IdParams>, res: Respons
 
 
 
-// 📌 Obtener mensaje y permitir acceso con contraseña si se agotaron las vistas
+// ─── Vista pública: acceso y conteo de vistas ──────────────────────────────
+// Abrir la página (GET/POST /message/:hash) solo comprueba si el mensaje se puede
+// ver y devuelve su portada (título, tema, banner, vistas restantes). La vista se
+// cuenta al abrir los detalles (POST /message/:hash/abrir), que es lo único que
+// devuelve las partes del mensaje.
+
+type AccesoMensaje =
+    | { ok: true; message: MessageRow; user: MessageOwnerContact | undefined; accesoConPassword: boolean }
+    | { ok: false; status: number; body: Record<string, unknown> };
+
+// Comprueba si el mensaje se puede ver. Cuando se bloquea el acceso se avisa al
+// creador si `notificarBloqueo` (al abrir la página), para no avisar dos veces.
+const evaluarAccesoMensaje = async (
+    hash: string,
+    password: string | null | undefined,
+    notificarBloqueo: boolean,
+    client?: PoolClient
+): Promise<AccesoMensaje> => {
+    const message = await getMessageByHash(hash, client);
+
+    // Si no existe el mensaje, no tenemos email → no notificamos
+    if (!message) {
+        return { ok: false, status: 404, body: { success: false, error: "Mensaje no encontrado" } };
+    }
+
+    const { rows: datesUsers } = await (client ?? pool).query<MessageOwnerContact>(
+        "SELECT name, last_name, email FROM goldenmessages.users WHERE id = $1",
+        [message.user_id]
+    );
+    const user = datesUsers[0];
+
+    const bloquear = (status: number, body: Record<string, unknown>): AccesoMensaje => {
+        if (notificarBloqueo) notifyMessageView(user, message);
+        return { ok: false, status, body };
+    };
+
+    // Mensaje desactivado por su creador
+    if (message.estado === false) {
+        return bloquear(403, {
+            success: false,
+            error: "Lamentablemente, el usuario ha desactivado este mensaje y no está disponible en este momento.",
+            disponible: false
+        });
+    }
+
+    // Disponibilidad futura (fecha de inicio en hora de Colombia)
+    if (message.start_date) {
+        const startDate = new Date(
+            new Date(
+                message.start_date instanceof Date
+                    ? message.start_date.toISOString()
+                    : message.start_date.replace(" ", "T") + "Z"
+            ).toLocaleString("en-US", { timeZone: "America/Bogota" })
+        );
+        const ahoraColombia = new Date(
+            new Date().toLocaleString("en-US", { timeZone: "America/Bogota" })
+        ).getTime();
+
+        if (ahoraColombia < startDate.getTime()) {
+            const options: Intl.DateTimeFormatOptions = {
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit',
+                timeZone: 'America/Bogota'
+            };
+            return bloquear(403, {
+                success: false,
+                error: "El mensaje aún no está disponible",
+                disponible_en: startDate.toISOString(),
+                disponible_en_local: startDate.toLocaleString('es-CO', options)
+            });
+        }
+    }
+
+    // Expirado o sin vistas: solo se puede ver con la contraseña del mensaje,
+    // y entonces no consume vistas.
+    if (isMessageExpired(message) || vistasAgotadas(message)) {
+        if (!message.password) {
+            return bloquear(403, { success: false, error: "Este mensaje ya no está disponible" });
+        }
+        const result = await handlePasswordAccess(password, message);
+        if (!result.success) {
+            const { status, ...body } = result;
+            return bloquear(status, body);
+        }
+        return { ok: true, message, user, accesoConPassword: true };
+    }
+
+    return { ok: true, message, user, accesoConPassword: false };
+};
+
+// 📌 Abrir la página del mensaje: comprueba el acceso sin contar la vista.
 export const getMessage = async (req: Request<IdParams, unknown, { password?: string } | undefined>, res: Response) => {
     try {
         const id = decodeURIComponent(req.params.id);
         const password = req.method === "POST" ? req.body?.password : null;
 
-        // 1. Validar ID
         if (!id) {
             return res.status(400).json({ success: false, error: "ID de mensaje no proporcionado" });
         }
 
-        // 2. Buscar mensaje en la base de datos
-        const { rows } = await pool.query<MessageRow>("SELECT * FROM goldenmessages.messages WHERE hash_link_id = $1", [id]);
-        const message = rows[0];
-
-        // 2.1. Si no existe el mensaje, no tenemos email → no notificamos
-        if (!message) {
-            return res.status(404).json({ success: false, error: "Mensaje no encontrado" });
+        const acceso = await evaluarAccesoMensaje(id, password, true);
+        if (!acceso.ok) {
+            return res.status(acceso.status).json(acceso.body);
         }
+        const { message } = acceso;
 
-        // 🔹 Obtenemos datos del usuario creador para notificar SIEMPRE
-        const { rows: datesUsers } = await pool.query<MessageOwnerContact>(
-            "SELECT name, last_name, email FROM goldenmessages.users WHERE id = $1",
-            [message.user_id]
-        );
-        const user = datesUsers[0];
-
-        // 3. Si el mensaje está desactivado
-        if (message.estado === false) {
-            notifyMessageView(user, message);
-            return res.status(403).json({
-                success: false,
-                error: "Lamentablemente, el usuario ha desactivado este mensaje y no está disponible en este momento.",
-                disponible: false
-            });
-        }
-        // 4. Verificar disponibilidad futura
-
-        if (message.start_date) {
-            // ✅ Convertir fecha de inicio a hora de Colombia
-            const startDate = new Date(
-                new Date(
-                    message.start_date instanceof Date
-                        ? message.start_date.toISOString()
-                        : message.start_date.replace(" ", "T") + "Z"
-                ).toLocaleString("en-US", { timeZone: "America/Bogota" })
-            );
-
-            // ✅ Fecha/hora actual de Colombia
-            const ahoraColombia = new Date(
-                new Date().toLocaleString("en-US", { timeZone: "America/Bogota" })
-            ).getTime();
-
-
-
-            if (ahoraColombia < startDate.getTime()) {
-                notifyMessageView(user, message);
-
-                const options: Intl.DateTimeFormatOptions = {
-                    year: 'numeric',
-                    month: 'long',
-                    day: 'numeric',
-                    hour: '2-digit',
-                    minute: '2-digit',
-                    second: '2-digit',
-                    timeZone: 'America/Bogota'
-                };
-
-                return res.status(403).json({
-                    success: false,
-                    error: "El mensaje aún no está disponible",
-                    disponible_en: startDate.toISOString(),
-                    disponible_en_local: startDate.toLocaleString('es-CO', options)
-                });
-            }
-        }
-
-
-        // Acceso concedido con la contraseña del mensaje (no consume vistas).
-        let accesoConPassword = false;
-
-        // 5. Verificar expiración de forma centralizada
-        if (isMessageExpired(message)) {
-            notifyMessageView(user, message);
-
-            if (message.password) {
-                const result = await handlePasswordAccess(password, message, pool);
-                if (!result.success) {
-                    return res.status(result.status).json(result);
-                }
-                accesoConPassword = true;
-            } else {
-                return res.status(403).json({
-                    success: false,
-                    error: "Este mensaje ya no está disponible"
-                });
-            }
-        }
-
-
-        // 6. Verificar límite de vistas
-        // max_views puede ser NULL en la BD; JavaScript lo trataba como 0 y se mantiene igual.
-        const maxViews = message.max_views ?? 0;
-        let vistasRestantes = Math.max(maxViews - message.views_count, 0);
-        if (!accesoConPassword && message.views_count >= maxViews) {
-            notifyMessageView(user, message);
-
-            if (message.password) {
-                const result = await handlePasswordAccess(password, message, pool);
-                if (!result.success) {
-                    return res.status(result.status).json(result);
-                }
-                accesoConPassword = true;
-            } else {
-                return res.status(403).json({ success: false, error: "Este mensaje ya no está disponible" });
-            }
-        }
-
-        // 7. Si aún no está agotado, procesamos vista. Un POST sin contraseña válida
-        // cuenta igual que un GET; antes permitía leer el mensaje sin gastar vistas.
-        if (!accesoConPassword) {
-            await pool.query("UPDATE goldenmessages.messages SET views_count = views_count + 1 WHERE id = $1", [message.id]);
-            await registerMessageView(message.id, req);
-            vistasRestantes--;
-
-            // 🔔 Enviar notificación al creador (también aquí)
-            notifyMessageView(user, message);
-        } else {
-            await registerMessageView(message.id, req);
-        }
-
-        // 8. Obtener detalles
-        const { rows: messagedetails } = await pool.query<MessageDetailRow>(
-            "SELECT * FROM goldenmessages.message_details WHERE message_id = $1",
-            [message.id]
-        );
-        
         const { rows: [banerUser] } = await pool.query<PublicBanner>(
         `SELECT username_public, instagram_link, facebook_link,
                 banner_bg1, banner_bg2, banner_text1, banner_text2
@@ -575,11 +550,11 @@ export const getMessage = async (req: Request<IdParams, unknown, { password?: st
         );
         const reactions = await getReactionSummary(message.id, getViewerHash(req));
 
-        // 9. Respuesta final
+        // Las partes (messagedetails) no se envían aquí: llegan al abrir el mensaje.
         return res.json({
             success: true,
-            content: { message: serializeMessage(message), messagedetails, banerUser, reactions },
-            vistasRestantes,
+            content: { message: serializeMessage(message), banerUser, reactions },
+            vistasRestantes: vistasRestantes(message),
             redirect: "/viewsmessage"
         });
 
@@ -589,8 +564,53 @@ export const getMessage = async (req: Request<IdParams, unknown, { password?: st
     }
 };
 
+// 📌 Abrir los detalles del mensaje: aquí se cuenta la vista y se entregan las partes.
+export const openMessage = async (req: Request<IdParams, unknown, { password?: string } | undefined>, res: Response) => {
+    try {
+        const id = decodeURIComponent(req.params.id);
 
-// 🔹 Función para validar contraseña y enviar notificación
+        if (!id) {
+            return res.status(400).json({ success: false, error: "ID de mensaje no proporcionado" });
+        }
+
+        const resultado = await enTransaccion(async (client) => {
+            const acceso = await evaluarAccesoMensaje(id, req.body?.password, false, client);
+            if (!acceso.ok) return acceso;
+
+            const { message, user, accesoConPassword } = acceso;
+            if (!accesoConPassword) {
+                await client.query(
+                    'UPDATE goldenmessages.messages SET views_count = views_count + 1 WHERE id = $1',
+                    [message.id]
+                );
+                message.views_count++;
+            }
+            await client.query(
+                `INSERT INTO goldenmessages.message_views (message_id, ip_address, user_agent, viewed_at)
+                 VALUES ($1, $2, $3, NOW())`,
+                [message.id, getClientIp(req), req.get('user-agent') || null]
+            );
+            const { rows: messagedetails } = await client.query<MessageDetailRow>(
+                'SELECT * FROM goldenmessages.message_details WHERE message_id = $1',
+                [message.id]
+            );
+            return { ok: true as const, message, user, messagedetails };
+        });
+        if (!resultado.ok) return res.status(resultado.status).json(resultado.body);
+
+        notifyMessageView(resultado.user, resultado.message);
+        return res.json({
+            success: true,
+            messagedetails: resultado.messagedetails,
+            vistasRestantes: vistasRestantes(resultado.message)
+        });
+    } catch (error) {
+        console.error("💥 [ERROR] Ocurrió un error en openMessage():", error);
+        return res.status(500).json({ success: false, error: "Error interno del servidor" });
+    }
+};
+
+// Reacciones públicas del mensaje
 export const getMessageReactions = async (req: Request<IdParams>, res: Response) => {
     try {
         const id = decodeURIComponent(req.params.id);
@@ -708,36 +728,22 @@ export const deleteMessageReaction = async (req: Request<IdParams>, res: Respons
     }
 };
 
+// Valida la contraseña de un mensaje expirado o sin vistas.
 const handlePasswordAccess = async (
     password: string | null | undefined,
-    message: MessageRow,
-    pool: Pool
+    message: MessageRow
 ): Promise<PasswordAccessResult> => {
-    // 1. Validar que la contraseña haya sido enviada
     if (!password) {
         return { success: false, status: 403, requierePassword: true, error: "Este mensaje alcanzó el máximo de vistas, ingresa la contraseña para verlo" };
     }
 
-    // 2. Verificar si la contraseña coincide
     const isMatch = await bcryptjs.compare(password, message.password ?? "");
     if (!isMatch) {
         return { success: false, status: 401, error: "Contraseña incorrecta" };
     }
 
-    // 3. Obtener datos del usuario creador
-    const { rows: datesUsers } = await pool.query<MessageOwnerContact>(
-        "SELECT name, last_name, email FROM goldenmessages.users WHERE id = $1",
-        [message.user_id]
-    );
-
-    notifyMessageView(datesUsers[0], message);
-
-    // 5. Retornar éxito
-    return { success: true, user: datesUsers[0] };
+    return { success: true };
 };
-
-
-
 export const saveMessageDetails = async (req: Request<object, unknown, { message_id?: number | string; details?: MessageDetailInput[] }>, res: Response) => {
     try {
         const { message_id, details } = req.body;

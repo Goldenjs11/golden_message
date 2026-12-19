@@ -138,15 +138,13 @@ test('isValidTheme e isValidAnimation aceptan el catálogo y "sin elegir", y rec
   assert.equal(animationOrNull('fade'), 'fade');
 });
 
-test('el tema y las animaciones se guardan, se validan y llegan a la vista pública', async (t) => {
+test('el tema y las animaciones se guardan, se validan y llegan a la vista pública', async () => {
   const client = await pool.connect();
+  const username = randomUUID();
   const appUrlAnterior = process.env.APP_URL;
   try {
-    await client.query('BEGIN');
-    t.mock.method(pool, 'query', client.query.bind(client));
     process.env.APP_URL = 'https://mensajes.example';
 
-    const username = randomUUID();
     const { rows: [usuario] } = await client.query<{ id: number }>(
       `INSERT INTO goldenmessages.users (username, email, password_hash, verificado)
        VALUES ($1, $2, 'test', true) RETURNING id`, [username, `${username}@example.com`]
@@ -191,23 +189,24 @@ test('el tema y las animaciones se guardan, se validan y llegan a la vista públ
       .send({ details: [{ ...detalle, id: guardados[0].id, animation: 'bounce' }, { ...detalle, id: guardados[1].id, position: 2, animation: 'words' }] })
       .expect(200);
 
-    // La vista pública recibe el tema del mensaje y la animación de cada detalle.
+    // La vista pública recibe el tema del mensaje y, al abrirlo, la animación de cada detalle.
     const { rows: [{ hash_link_id }] } = await client.query<{ hash_link_id: string }>(
       'SELECT hash_link_id FROM goldenmessages.messages WHERE id = $1', [messageId]
     );
     const { body: publico } = await request(app).get(`/api/message/${encodeURIComponent(hash_link_id)}`).expect(200);
     assert.equal(publico.success, true);
     assert.equal(publico.content.message.theme, 'neon');
-    const animaciones = publico.content.messagedetails
+    // Las partes llegan al abrir el mensaje.
+    const { body: abierto } = await request(app).post(`/api/message/${encodeURIComponent(hash_link_id)}/abrir`).send({}).expect(200);
+    const animaciones = abierto.messagedetails
       .sort((a: { position: string }, b: { position: string }) => Number(a.position) - Number(b.position))
       .map((d: { animation: string }) => d.animation);
     assert.deepEqual(animaciones, ['bounce', 'words']);
   } finally {
     if (appUrlAnterior === undefined) delete process.env.APP_URL;
     else process.env.APP_URL = appUrlAnterior;
-    t.mock.restoreAll();
     try {
-      await client.query('ROLLBACK');
+      await client.query('DELETE FROM goldenmessages.users WHERE username = $1', [username]);
     } finally {
       client.release();
     }
