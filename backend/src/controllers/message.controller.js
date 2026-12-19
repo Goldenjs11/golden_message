@@ -8,6 +8,7 @@ import  { fileURLToPath } from "url";
 import { validateMessagePayload, validateReactionPayload, validateMessageFilters } from '../validators/validators.js';
 import { createMessageService } from '../services/messageService.js';
 import { isMessageExpired } from '../utils/messageAccess.js';
+import { serializeMessage } from '../utils/serializeMessage.js';
 // ⚡ Asegúrate de tener una fuente instalada o en ./fonts
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -123,7 +124,7 @@ export const createMessage = async (req, res) => {
 
         const result = await createMessageService(body);
 
-        return res.json({ message: result.message, messages: "Mensaje creado correctamente", link: result.link, qrUrl: result.qrUrl });
+        return res.json({ message: serializeMessage(result.message), messages: "Mensaje creado correctamente", link: result.link, qrUrl: result.qrUrl });
     } catch (error) {
         console.error("Error al crear el mensaje:", error);
         return res.status(500).json({ error: "Error interno del servidor" });
@@ -256,7 +257,7 @@ export const updateMessage = async (req, res) => {
         return res.status(200).json({
             success: true,
             message: "Mensaje actualizado correctamente",
-            data: result.rows[0],
+            data: serializeMessage(result.rows[0]),
         });
     } catch (error) {
         console.error("Error al actualizar mensaje:", error);
@@ -332,7 +333,7 @@ export const getMessageById = async (req, res) => {
             return res.status(404).json({ error: 'Mensaje no encontrado' });
         }
 
-        res.json({ message: result.rows[0] });
+        res.json({ message: serializeMessage(result.rows[0]) });
     } catch (error) {
         console.error('Error al obtener el mensaje:', error);
         res.status(500).json({ error: 'Error interno del servidor' });
@@ -505,7 +506,7 @@ export const getMessage = async (req, res) => {
         // 9. Respuesta final
         return res.json({
             success: true,
-            content: { message, messagedetails, banerUser, reactions},
+            content: { message: serializeMessage(message), messagedetails, banerUser, reactions },
             vistasRestantes,
             redirect: "/viewsmessage"
         });

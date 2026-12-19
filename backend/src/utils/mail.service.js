@@ -10,7 +10,8 @@ dotenv.config({ path: path.join(__dirname, "../../.env") });
 
 let resendClient;
 
-const REMITENTE = process.env.RESEND_FROM || "GOLDEN <onboarding@resend.dev>";
+// Remitente por defecto: cuenta noreply del dominio goldenxfinance.com (debe estar verificado en Resend).
+const REMITENTE = process.env.RESEND_FROM || "Golden Message <noreply@goldenxfinance.com>";
 const APP_URL = (process.env.APP_URL || "https://golden-message.onrender.com").replace(/\/$/, "");
 
 function getResendClient() {

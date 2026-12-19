@@ -73,21 +73,21 @@ app.get("/verificar/:token", (req, res) => {
 });
 app.get("/logout", logout);
 
-app.get("/admin",authorization.soloAdmin, (req, res) => {    
+app.get("/admin",authorization.soloSesion, (req, res) => {    
   res.sendFile(path.join(__dirname, "../../frontend/pages/admin", "menu.html"));
 });
 
 
-app.get("/admin/gestionmensajes",authorization.soloAdmin, authorization.verificarPermiso("Gestión de Mensajes"), (req, res) => {    
+app.get("/admin/gestionmensajes",authorization.soloSesion, authorization.verificarPermiso("Gestión de Mensajes"), (req, res) => {    
   res.sendFile(path.join(__dirname, "../../frontend/pages/admin", "gestion mensajes.html"));
 });
-app.get("/admin/creacionmensajes",authorization.soloAdmin, authorization.verificarPermiso("Crear Mensaje"), (req, res) => {    
+app.get("/admin/creacionmensajes",authorization.soloSesion, authorization.verificarPermiso("Crear Mensaje"), (req, res) => {    
   res.sendFile(path.join(__dirname, "../../frontend/pages/admin", "creacion mensajes.html"));
 });
-app.get("/admin/perfil",authorization.soloAdmin, authorization.verificarPermiso("Gestión de Perfil"), (req, res) => {    
+app.get("/admin/perfil",authorization.soloSesion, authorization.verificarPermiso("Gestión de Perfil"), (req, res) => {    
   res.sendFile(path.join(__dirname, "../../frontend/pages/admin", "gestion de perfil.html"));
 });
-app.get("/admin/detallemensajes",authorization.soloAdmin, (req, res) => {    
+app.get("/admin/detallemensajes",authorization.soloSesion, (req, res) => {    
   res.sendFile(path.join(__dirname, "../../frontend/pages/admin", "detalle mensajes.html"));
 });
 app.get("/views_message", (req, res) => {    

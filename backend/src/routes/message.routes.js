@@ -25,7 +25,7 @@ const storage = multer.diskStorage({
     }
 });
 
-const img = multer({ storage });
+export const upload = multer({ storage });
 
 router.use(publicUploadBase, express.static(uploadRoot));
 
@@ -36,7 +36,7 @@ router.post('/login', login);
 router.post('/logout', logout);
 
 // ruta para obtener permisos del usuario
-router.get('/permisos', authorization.soloAdmin, obtenerPermisos);
+router.get('/permisos', authorization.soloSesion, obtenerPermisos);
 
 // 🛡️ Las rutas de gestión de mensajes/perfil exigen autenticación y propiedad del recurso.
 // El público solo accede a GET/POST /message/:id y a las reacciones (vía enlace QR).
