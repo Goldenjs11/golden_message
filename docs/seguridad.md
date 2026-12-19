@@ -10,7 +10,7 @@ Fecha: 19 de diciembre de 2026. Alcance: backend Express (`backend/src`), fronte
 | 2 | XSS almacenado vía `link_song` (iframe `src="javascript:..."`) en la vista pública y en el panel | Alta | Corregido |
 | 3 | XSS almacenado vía título de mensajes compartidos en el panel (`menu.js`) | Alta | Corregido |
 | 4 | Sin límite de intentos en login, registro y contraseña de mensaje (fuerza bruta) | Alta | Corregido |
-| 5 | 12 vulnerabilidades en dependencias (2 críticas, 7 altas) | Alta | Pendiente: se resuelve al regenerar el lockfile (ver abajo) |
+| 5 | 12 vulnerabilidades en dependencias (2 críticas, 7 altas) | Alta | Resuelto con la migración a pnpm (quedan 2 moderadas de desarrollo) |
 | 6 | `PUT /api/user/:id` devolvía `password_hash` y `token_verificacion` | Media | Corregido |
 | 7 | Un permiso denegado a un usuario concreto quedaba anulado por el permiso de su rol | Media | Corregido |
 | 8 | `POST /api/message/:id` sin contraseña mostraba el mensaje sin gastar vistas | Media | Corregido |
@@ -22,7 +22,7 @@ Fecha: 19 de diciembre de 2026. Alcance: backend Express (`backend/src`), fronte
 | 14 | IP del cliente leída de `X-Forwarded-For` a mano (falsificable) | Baja | Corregido |
 | 15 | JWT sin algoritmo fijado y sin comprobar el tipo de token | Baja | Corregido |
 | 16 | `JWT_SECRET` débil o ausente no se detectaba | Baja | Corregido (el servidor no arranca en producción) |
-| 17 | Configuración de Multer sin límites ni filtro de tipo (código muerto) | Baja | Eliminada |
+| 17 | Configuración de Multer sin límites ni filtro de tipo (código muerto) | Baja | Eliminada, junto con la dependencia |
 | 18 | Cambio de email del perfil sin reverificación | Baja | Pendiente |
 | 19 | Rutas de amigos sin autenticación (no montadas hoy) | Info | Pendiente |
 
@@ -44,7 +44,7 @@ Fecha: 19 de diciembre de 2026. Alcance: backend Express (`backend/src`), fronte
 
 ## Pendiente
 
-**5. Dependencias.** `npm audit` reporta: `proxy-addr` (crítica, falseo de IP), `cross-spawn` (crítica, solo Windows y dev), `jws` (alta, verificación HMAC, usada por `jsonwebtoken`), `body-parser` y `path-to-regexp` (altas, DoS en Express 5), `multer` (alta, DoS), `picomatch`, `brace-expansion`, `tar-fs` (altas, dev o build), y `qs`, `semver`, `moment` (moderadas). Todas tienen versión corregida dentro de los rangos actuales de `package.json`, así que se arreglan regenerando el lockfile. No se tocó aquí porque la migración a pnpm lo regenera; conviene ejecutar `pnpm audit` al terminarla. Además, `multer` ya no se usa y se puede quitar de `package.json`.
+**5. Dependencias.** `npm audit` reportaba 12 vulnerabilidades (`proxy-addr` y `cross-spawn` críticas; `jws`, `body-parser`, `path-to-regexp`, `multer`, `picomatch`, `brace-expansion` y `tar-fs` altas). La migración a pnpm resolvió las versiones corregidas y `pnpm audit --audit-level=high` sale limpio y es bloqueante en el CI. Quedan 2 moderadas en dependencias de desarrollo. `multer` se ha quitado de `package.json` porque ya no se usa.
 
 **9. Mensajes compartidos.** `POST /api/messages` devuelve los mensajes propios más todos los `compartido = true AND estado = true` de cualquier usuario, y con `messageCompleto` incluye sus detalles. Eso permite a cualquier cuenta leer un mensaje compartido aunque tenga contraseña o haya agotado sus vistas. Si "compartido" debe significar "visible en el feed", la recomendación es devolver solo título y autor, o excluir los mensajes con contraseña.
 
