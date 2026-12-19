@@ -37,7 +37,7 @@ jobs:
     timeout-minutes: 15
     env:
       DATABASE_URL: postgres://golden:golden@127.0.0.1:5432/golden
-      JWT_SECRET: ci-only-secret
+      JWT_SECRET: ci-only-secret-at-least-32-characters-long
       NODE_ENV: test
     steps:
       - uses: actions/checkout@v7
@@ -92,6 +92,7 @@ jobs:
         run: |
           cp .env.docker.example .env
           sed -i "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=ci-$(openssl rand -hex 8)/" .env
+          sed -i "s/^JWT_SECRET=.*/JWT_SECRET=$(openssl rand -hex 32)/" .env
           docker compose up -d --no-build --wait --wait-timeout 120
 
       - name: Comprobar /health
@@ -112,13 +113,10 @@ jobs:
     name: Auditoría de dependencias
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    # Informativo por ahora: hay vulnerabilidades conocidas que se corrigen
-    # aparte. Quita continue-on-error cuando la auditoría salga limpia.
-    continue-on-error: true
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
           node-version: ${{ env.NODE_VERSION }}
-      - run: pnpm audit --prod --audit-level=high
+      - run: pnpm audit --audit-level=high
