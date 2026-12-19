@@ -76,6 +76,7 @@ El backend y los tests están en TypeScript. Node 26 ejecuta los `.ts` quitando 
 - Los imports relativos llevan la extensión `.ts` (`import pool from '../config/db.ts'`) y los que solo traen tipos van con `import type`.
 - Los tipos de las tablas están en `backend/src/types/db.ts`; si cambias `database/schema.sql`, actualízalos. `backend/src/types/express.d.ts` añade `req.usuario`.
 - El CI ejecuta `pnpm typecheck` dentro del job *Lint*.
+- Hay dos TypeScript instalados. `typescript7` (alias de `typescript@7`) da el comando `tsc` que usa `pnpm typecheck`. El nombre `typescript` apunta a `@typescript/typescript6` porque `typescript-eslint` todavía no soporta TypeScript 7 y necesita la API de la 6. Cuando `typescript-eslint` soporte la 7, quita el alias y deja solo `typescript`.
 
 ### Frontend
 
