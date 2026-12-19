@@ -101,6 +101,9 @@
 }
 
 :root {
+  /* Marca (ver docs/identidad-de-marca.md) */
+  --gm-logo-mask: url("/assets/brand/logo-simbolo-mono.svg");
+
   /* Tipografía */
   --gm-font-display: "Cormorant Garamond", "Playfair Display", Georgia, "Times New Roman", serif;
   --gm-font-sans: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;

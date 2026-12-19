@@ -48,7 +48,9 @@
     function crearMarca(): HTMLAnchorElement {
         const marca = crearElemento("a", "gm-brand");
         marca.href = "/admin";
-        marca.append(crearElemento("span", "gm-monogram", "GM"));
+        const monograma = crearElemento("span", "gm-monogram");
+        monograma.setAttribute("aria-hidden", "true");
+        marca.append(monograma);
         const nombre = crearElemento("span", "gm-brand-name", "Golden Message");
         nombre.append(crearElemento("small", "", "Panel privado"));
         marca.append(nombre);

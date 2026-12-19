@@ -70,6 +70,11 @@ for (const carpeta of ["assets", "pages", "styles"]) {
   app.use(`/${carpeta}`, express.static(path.join(__dirname, "../../frontend", carpeta)));
 }
 
+// Navegadores y lectores de enlaces piden el favicon en la raíz.
+app.get("/favicon.ico", (req, res) => {
+  res.sendFile(path.join(__dirname, "../../frontend/assets/brand", "favicon.ico"));
+});
+
 // Ruta raíz → carga el login.html
 app.get("/", (req, res) => {    
   res.sendFile(path.join(__dirname, "../../frontend/pages", "about.html"));
