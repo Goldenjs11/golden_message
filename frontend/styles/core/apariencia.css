@@ -49,7 +49,10 @@
 /* ---------- Temas ----------
    Cada tema redefine los tokens de color dentro de su raíz, así la tarjeta,
    los botones y el texto se adaptan sin tocar el resto del CSS.
-   "classic" no redefine nada: es el estilo de siempre. */
+   "classic" no redefine nada: es el estilo de siempre.
+   Algunos temas también dan forma propia a la tarjeta (.gm-reveal-item):
+   bordes, sombras duras, marcos... siempre sin tocar sus colores, que
+   elige el usuario en cada parte del mensaje. */
 [data-gm-msg-theme="romantic"] {
   color-scheme: dark;
   --gm-bg: #2a0716;
@@ -166,6 +169,897 @@
     linear-gradient(180deg, #f2f8ee 0%, #dcebd5 100%);
 }
 
+[data-gm-msg-theme="christmas"] {
+  color-scheme: dark;
+  --gm-bg: #0a2419;
+  --gm-surface: rgba(16, 52, 37, 0.9);
+  --gm-surface-2: rgba(28, 74, 52, 0.75);
+  --gm-surface-3: rgba(40, 96, 68, 0.75);
+  --gm-border: rgba(255, 211, 107, 0.25);
+  --gm-border-strong: rgba(255, 211, 107, 0.45);
+  --gm-hairline: rgba(255, 246, 230, 0.1);
+  --gm-text: #fff6e6;
+  --gm-text-muted: #cfe3d4;
+  --gm-text-subtle: #8fb39b;
+  --gm-text-on-gold: #0a2419;
+  --gm-gold: #e63946;
+  --gm-gold-hover: #ff5c69;
+  --gm-gold-deep: #a4161a;
+  --gm-gold-soft: rgba(230, 57, 70, 0.12);
+  --gm-gold-gradient: linear-gradient(135deg, #a4161a 0%, #e63946 50%, #ffd36b 100%);
+  --gm-msg-backdrop:
+    radial-gradient(900px 520px at 50% -10%, rgba(230, 57, 70, 0.28), transparent 65%),
+    linear-gradient(180deg, #0f3b2a 0%, #071a12 100%);
+}
+
+[data-gm-msg-theme="christmas"] .gm-reveal-item {
+  border: 2px dashed rgba(255, 211, 107, 0.55);
+}
+
+[data-gm-msg-theme="winter"] {
+  color-scheme: light;
+  --gm-bg: #e8f2fa;
+  --gm-surface: rgba(250, 253, 255, 0.92);
+  --gm-surface-2: #edf5fb;
+  --gm-surface-3: #dcebf6;
+  --gm-border: rgba(59, 127, 176, 0.25);
+  --gm-border-strong: rgba(59, 127, 176, 0.45);
+  --gm-hairline: rgba(18, 58, 90, 0.1);
+  --gm-text: #123a5a;
+  --gm-text-muted: #46708f;
+  --gm-text-subtle: #86a6bd;
+  --gm-text-on-gold: #ffffff;
+  --gm-gold: #3b7fb0;
+  --gm-gold-hover: #5596c4;
+  --gm-gold-deep: #123a5a;
+  --gm-gold-soft: rgba(59, 127, 176, 0.12);
+  --gm-gold-gradient: linear-gradient(135deg, #123a5a 0%, #3b7fb0 50%, #bfe3ff 100%);
+  --gm-msg-backdrop:
+    radial-gradient(900px 520px at 50% -10%, rgba(191, 227, 255, 0.8), transparent 65%),
+    linear-gradient(180deg, #f4f9fd 0%, #d6e8f5 100%);
+}
+
+[data-gm-msg-theme="winter"] .gm-reveal-item {
+  box-shadow: 0 10px 30px -12px rgba(18, 58, 90, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+[data-gm-msg-theme="ocean"] {
+  color-scheme: dark;
+  --gm-bg: #022b3a;
+  --gm-surface: rgba(3, 50, 70, 0.88);
+  --gm-surface-2: rgba(5, 72, 98, 0.75);
+  --gm-surface-3: rgba(8, 94, 124, 0.75);
+  --gm-border: rgba(125, 226, 209, 0.25);
+  --gm-border-strong: rgba(125, 226, 209, 0.45);
+  --gm-hairline: rgba(224, 251, 252, 0.1);
+  --gm-text: #e0fbfc;
+  --gm-text-muted: #a8d8de;
+  --gm-text-subtle: #6fa6b0;
+  --gm-text-on-gold: #022b3a;
+  --gm-gold: #7de2d1;
+  --gm-gold-hover: #a5efe3;
+  --gm-gold-deep: #00a6a6;
+  --gm-gold-soft: rgba(125, 226, 209, 0.12);
+  --gm-gold-gradient: linear-gradient(135deg, #00a6a6 0%, #7de2d1 55%, #e0fbfc 100%);
+  --gm-msg-backdrop:
+    radial-gradient(900px 600px at 50% -20%, rgba(125, 226, 209, 0.3), transparent 65%),
+    linear-gradient(180deg, #05668d 0%, #022b3a 70%, #011a24 100%);
+}
+
+[data-gm-msg-theme="sunset"] {
+  color-scheme: light;
+  --gm-bg: #ffd5b8;
+  --gm-surface: rgba(255, 245, 238, 0.9);
+  --gm-surface-2: #ffe6d6;
+  --gm-surface-3: #ffd3bd;
+  --gm-border: rgba(196, 69, 105, 0.25);
+  --gm-border-strong: rgba(196, 69, 105, 0.45);
+  --gm-hairline: rgba(61, 12, 58, 0.1);
+  --gm-text: #3d0c3a;
+  --gm-text-muted: #7a3a63;
+  --gm-text-subtle: #a8728f;
+  --gm-text-on-gold: #ffffff;
+  --gm-gold: #c44569;
+  --gm-gold-hover: #d9668a;
+  --gm-gold-deep: #6b1d5c;
+  --gm-gold-soft: rgba(196, 69, 105, 0.12);
+  --gm-gold-gradient: linear-gradient(135deg, #6b1d5c 0%, #c44569 45%, #ff7e5f 75%, #feb47b 100%);
+  --gm-msg-backdrop:
+    linear-gradient(180deg, #6b1d5c 0%, #c44569 35%, #ff7e5f 65%, #feb47b 100%);
+}
+
+[data-gm-msg-theme="aurora"] {
+  color-scheme: dark;
+  --gm-bg: #050d18;
+  --gm-surface: rgba(10, 24, 40, 0.86);
+  --gm-surface-2: rgba(18, 38, 60, 0.75);
+  --gm-surface-3: rgba(26, 52, 80, 0.75);
+  --gm-border: rgba(110, 255, 190, 0.25);
+  --gm-border-strong: rgba(110, 255, 190, 0.45);
+  --gm-hairline: rgba(230, 255, 244, 0.1);
+  --gm-text: #e6fff4;
+  --gm-text-muted: #a5c8c0;
+  --gm-text-subtle: #6d8d8a;
+  --gm-text-on-gold: #050d18;
+  --gm-gold: #6effbe;
+  --gm-gold-hover: #a0ffd6;
+  --gm-gold-deep: #9b6bff;
+  --gm-gold-soft: rgba(110, 255, 190, 0.12);
+  --gm-gold-gradient: linear-gradient(120deg, #6effbe 0%, #4cc9f0 45%, #9b6bff 100%);
+  --gm-msg-backdrop:
+    radial-gradient(60% 40% at 30% 10%, rgba(110, 255, 190, 0.35), transparent 70%),
+    radial-gradient(50% 40% at 75% 20%, rgba(155, 107, 255, 0.35), transparent 70%),
+    radial-gradient(40% 30% at 55% 0%, rgba(76, 201, 240, 0.3), transparent 70%),
+    linear-gradient(180deg, #0a1a2b 0%, #03070d 100%);
+}
+
+[data-gm-msg-theme="galaxy"] {
+  color-scheme: dark;
+  --gm-bg: #07031a;
+  --gm-surface: rgba(20, 10, 48, 0.88);
+  --gm-surface-2: rgba(36, 18, 80, 0.75);
+  --gm-surface-3: rgba(52, 26, 108, 0.75);
+  --gm-border: rgba(199, 125, 255, 0.25);
+  --gm-border-strong: rgba(199, 125, 255, 0.45);
+  --gm-hairline: rgba(245, 233, 255, 0.1);
+  --gm-text: #f5e9ff;
+  --gm-text-muted: #c3a9e6;
+  --gm-text-subtle: #8d74b3;
+  --gm-text-on-gold: #07031a;
+  --gm-gold: #c77dff;
+  --gm-gold-hover: #dca6ff;
+  --gm-gold-deep: #7b2cbf;
+  --gm-gold-soft: rgba(199, 125, 255, 0.12);
+  --gm-gold-gradient: linear-gradient(135deg, #7b2cbf 0%, #c77dff 50%, #ff9de2 100%);
+  --gm-msg-backdrop:
+    radial-gradient(500px 300px at 20% 30%, rgba(199, 125, 255, 0.3), transparent 70%),
+    radial-gradient(600px 360px at 80% 70%, rgba(255, 157, 226, 0.22), transparent 70%),
+    radial-gradient(400px 260px at 60% 10%, rgba(72, 149, 239, 0.22), transparent 70%),
+    linear-gradient(180deg, #0d0626 0%, #03010b 100%);
+}
+
+[data-gm-msg-theme="galaxy"] .gm-reveal-item {
+  box-shadow: 0 0 30px -8px rgba(199, 125, 255, 0.55);
+}
+
+[data-gm-msg-theme="vaporwave"] {
+  color-scheme: dark;
+  --gm-bg: #1a0526;
+  --gm-surface: rgba(36, 8, 56, 0.88);
+  --gm-surface-2: rgba(56, 14, 84, 0.75);
+  --gm-surface-3: rgba(76, 20, 110, 0.75);
+  --gm-border: rgba(1, 205, 254, 0.25);
+  --gm-border-strong: rgba(1, 205, 254, 0.45);
+  --gm-hairline: rgba(253, 240, 255, 0.1);
+  --gm-text: #fdf0ff;
+  --gm-text-muted: #d7a6e8;
+  --gm-text-subtle: #a273b8;
+  --gm-text-on-gold: #1a0526;
+  --gm-gold: #ff71ce;
+  --gm-gold-hover: #ff9be0;
+  --gm-gold-deep: #01cdfe;
+  --gm-gold-soft: rgba(255, 113, 206, 0.12);
+  --gm-gold-gradient: linear-gradient(135deg, #ff71ce 0%, #b967ff 50%, #01cdfe 100%);
+  --gm-msg-backdrop:
+    linear-gradient(180deg, transparent 55%, rgba(255, 113, 206, 0.18) 55%),
+    repeating-linear-gradient(90deg, rgba(1, 205, 254, 0.22) 0 1px, transparent 1px 60px),
+    repeating-linear-gradient(0deg, rgba(255, 113, 206, 0.2) 0 1px, transparent 1px 60px),
+    radial-gradient(420px 260px at 50% 40%, rgba(255, 180, 80, 0.4), transparent 70%),
+    linear-gradient(180deg, #1a0526 0%, #3e0f5c 100%);
+}
+
+[data-gm-msg-theme="vaporwave"] .gm-reveal-item {
+  border: 2px solid #01cdfe;
+  box-shadow: 6px 6px 0 #ff71ce;
+}
+
+[data-gm-msg-theme="terminal"] {
+  color-scheme: dark;
+  --gm-bg: #000000;
+  --gm-surface: rgba(2, 12, 2, 0.92);
+  --gm-surface-2: rgba(6, 24, 6, 0.85);
+  --gm-surface-3: rgba(10, 36, 10, 0.85);
+  --gm-border: rgba(57, 255, 20, 0.25);
+  --gm-border-strong: rgba(57, 255, 20, 0.45);
+  --gm-hairline: rgba(184, 255, 166, 0.1);
+  --gm-text: #b8ffa6;
+  --gm-text-muted: #6fcf5c;
+  --gm-text-subtle: #3f8a33;
+  --gm-text-on-gold: #000000;
+  --gm-gold: #39ff14;
+  --gm-gold-hover: #7dff5e;
+  --gm-gold-deep: #1f9e0b;
+  --gm-gold-soft: rgba(57, 255, 20, 0.12);
+  --gm-gold-gradient: linear-gradient(135deg, #1f9e0b 0%, #39ff14 100%);
+  --gm-msg-backdrop:
+    repeating-linear-gradient(0deg, rgba(57, 255, 20, 0.04) 0 2px, transparent 2px 4px),
+    radial-gradient(900px 520px at 50% 40%, rgba(57, 255, 20, 0.1), transparent 70%),
+    #000000;
+}
+
+[data-gm-msg-theme="terminal"] .gm-reveal-item {
+  border: 1px solid rgba(57, 255, 20, 0.6);
+  border-radius: 4px;
+  box-shadow: 0 0 18px -4px rgba(57, 255, 20, 0.5);
+}
+
+[data-gm-msg-theme="glass"] {
+  color-scheme: light;
+  --gm-bg: #e9e6ff;
+  --gm-surface: rgba(255, 255, 255, 0.55);
+  --gm-surface-2: rgba(255, 255, 255, 0.45);
+  --gm-surface-3: rgba(255, 255, 255, 0.6);
+  --gm-border: rgba(108, 74, 182, 0.25);
+  --gm-border-strong: rgba(108, 74, 182, 0.45);
+  --gm-hairline: rgba(45, 42, 90, 0.1);
+  --gm-text: #2d2a5a;
+  --gm-text-muted: #5a5788;
+  --gm-text-subtle: #8b89b0;
+  --gm-text-on-gold: #ffffff;
+  --gm-gold: #6c4ab6;
+  --gm-gold-hover: #8466cc;
+  --gm-gold-deep: #2d2a5a;
+  --gm-gold-soft: rgba(108, 74, 182, 0.12);
+  --gm-gold-gradient: linear-gradient(135deg, #6c4ab6 0%, #4cc9f0 100%);
+  --gm-msg-backdrop:
+    radial-gradient(400px 300px at 15% 20%, rgba(255, 145, 200, 0.7), transparent 70%),
+    radial-gradient(420px 320px at 85% 25%, rgba(120, 200, 255, 0.7), transparent 70%),
+    radial-gradient(460px 340px at 50% 90%, rgba(170, 140, 255, 0.7), transparent 70%),
+    #eeeaff;
+}
+
+[data-gm-msg-theme="glass"] .gm-reveal-item {
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  box-shadow: 0 12px 40px -12px rgba(45, 42, 90, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(14px);
+}
+
+[data-gm-msg-theme="brutalist"] {
+  color-scheme: light;
+  --gm-bg: #ffe600;
+  --gm-surface: #ffffff;
+  --gm-surface-2: #fff8b3;
+  --gm-surface-3: #fff170;
+  --gm-border: rgba(0, 0, 0, 0.25);
+  --gm-border-strong: rgba(0, 0, 0, 0.45);
+  --gm-hairline: rgba(0, 0, 0, 0.1);
+  --gm-text: #000000;
+  --gm-text-muted: #222222;
+  --gm-text-subtle: #444444;
+  --gm-text-on-gold: #ffffff;
+  --gm-gold: #000000;
+  --gm-gold-hover: #222222;
+  --gm-gold-deep: #ff3b30;
+  --gm-gold-soft: rgba(0, 0, 0, 0.12);
+  --gm-gold-gradient: linear-gradient(135deg, #000000 0%, #000000 100%);
+  --gm-msg-backdrop:
+    linear-gradient(180deg, #ffe600 0%, #ffe600 100%);
+}
+
+[data-gm-msg-theme="brutalist"] .gm-reveal-item {
+  border: 3px solid #000000;
+  border-radius: 0;
+  box-shadow: 8px 8px 0 #000000;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+[data-gm-msg-theme="minimal"] {
+  color-scheme: light;
+  --gm-bg: #f5f5f5;
+  --gm-surface: #ffffff;
+  --gm-surface-2: #f7f7f7;
+  --gm-surface-3: #efefef;
+  --gm-border: rgba(17, 17, 17, 0.25);
+  --gm-border-strong: rgba(17, 17, 17, 0.45);
+  --gm-hairline: rgba(17, 17, 17, 0.1);
+  --gm-text: #111111;
+  --gm-text-muted: #555555;
+  --gm-text-subtle: #8a8a8a;
+  --gm-text-on-gold: #ffffff;
+  --gm-gold: #111111;
+  --gm-gold-hover: #333333;
+  --gm-gold-deep: #000000;
+  --gm-gold-soft: rgba(17, 17, 17, 0.12);
+  --gm-gold-gradient: linear-gradient(135deg, #111111 0%, #555555 100%);
+  --gm-msg-backdrop:
+    linear-gradient(180deg, #ffffff 0%, #f2f2f2 100%);
+}
+
+[data-gm-msg-theme="minimal"] .gm-reveal-item {
+  border: 1px solid #e2e2e2;
+  border-radius: 2px;
+  box-shadow: none;
+  letter-spacing: 0.01em;
+}
+
+[data-gm-msg-theme="vintage"] {
+  color-scheme: light;
+  --gm-bg: #e9dcbc;
+  --gm-surface: rgba(247, 238, 214, 0.94);
+  --gm-surface-2: #efe2c2;
+  --gm-surface-3: #e4d3aa;
+  --gm-border: rgba(139, 90, 43, 0.25);
+  --gm-border-strong: rgba(139, 90, 43, 0.45);
+  --gm-hairline: rgba(74, 53, 32, 0.1);
+  --gm-text: #4a3520;
+  --gm-text-muted: #7a5e3e;
+  --gm-text-subtle: #a38b6a;
+  --gm-text-on-gold: #fff8e8;
+  --gm-gold: #8b5a2b;
+  --gm-gold-hover: #a46c38;
+  --gm-gold-deep: #4a3520;
+  --gm-gold-soft: rgba(139, 90, 43, 0.12);
+  --gm-gold-gradient: linear-gradient(135deg, #4a3520 0%, #8b5a2b 50%, #c49a5f 100%);
+  --gm-msg-backdrop:
+    radial-gradient(ellipse at center, transparent 55%, rgba(74, 53, 32, 0.28) 100%),
+    repeating-linear-gradient(45deg, rgba(139, 90, 43, 0.04) 0 2px, transparent 2px 6px),
+    linear-gradient(180deg, #f1e5c6 0%, #dcc79c 100%);
+}
+
+[data-gm-msg-theme="vintage"] .gm-reveal-item {
+  border: 6px double rgba(139, 90, 43, 0.6);
+  border-radius: 4px;
+  box-shadow: 0 6px 18px -8px rgba(74, 53, 32, 0.5);
+}
+
+[data-gm-msg-theme="autumn"] {
+  color-scheme: light;
+  --gm-bg: #f7e3c8;
+  --gm-surface: rgba(255, 248, 238, 0.93);
+  --gm-surface-2: #fbeedd;
+  --gm-surface-3: #f5dcbc;
+  --gm-border: rgba(181, 84, 27, 0.25);
+  --gm-border-strong: rgba(181, 84, 27, 0.45);
+  --gm-hairline: rgba(74, 36, 12, 0.1);
+  --gm-text: #4a240c;
+  --gm-text-muted: #7d4a28;
+  --gm-text-subtle: #a8805f;
+  --gm-text-on-gold: #ffffff;
+  --gm-gold: #c4621f;
+  --gm-gold-hover: #d97a35;
+  --gm-gold-deep: #7a3510;
+  --gm-gold-soft: rgba(196, 98, 31, 0.12);
+  --gm-gold-gradient: linear-gradient(135deg, #7a3510 0%, #c4621f 50%, #e9a23b 100%);
+  --gm-msg-backdrop:
+    radial-gradient(900px 520px at 50% -10%, rgba(233, 162, 59, 0.45), transparent 65%),
+    linear-gradient(180deg, #fbecd6 0%, #eccba0 100%);
+}
+
+[data-gm-msg-theme="sakura"] {
+  color-scheme: light;
+  --gm-bg: #fdeef3;
+  --gm-surface: rgba(255, 250, 252, 0.93);
+  --gm-surface-2: #fff0f5;
+  --gm-surface-3: #ffe1ec;
+  --gm-border: rgba(194, 71, 122, 0.25);
+  --gm-border-strong: rgba(194, 71, 122, 0.45);
+  --gm-hairline: rgba(92, 26, 56, 0.1);
+  --gm-text: #5c1a38;
+  --gm-text-muted: #8c4b69;
+  --gm-text-subtle: #b78aa0;
+  --gm-text-on-gold: #ffffff;
+  --gm-gold: #c2477a;
+  --gm-gold-hover: #d66a96;
+  --gm-gold-deep: #7a2048;
+  --gm-gold-soft: rgba(194, 71, 122, 0.12);
+  --gm-gold-gradient: linear-gradient(135deg, #7a2048 0%, #c2477a 50%, #ffb7cf 100%);
+  --gm-msg-backdrop:
+    radial-gradient(500px 360px at 85% 0%, rgba(255, 183, 207, 0.6), transparent 70%),
+    radial-gradient(500px 360px at 10% 100%, rgba(255, 214, 229, 0.7), transparent 70%),
+    linear-gradient(180deg, #fff6f9 0%, #fde3ec 100%);
+}
+
+[data-gm-msg-theme="sakura"] .gm-reveal-item {
+  border-radius: 28px;
+}
+
+[data-gm-msg-theme="tropical"] {
+  color-scheme: light;
+  --gm-bg: #d9fff5;
+  --gm-surface: rgba(255, 255, 255, 0.92);
+  --gm-surface-2: #e8fff9;
+  --gm-surface-3: #c9f7ec;
+  --gm-border: rgba(0, 140, 130, 0.25);
+  --gm-border-strong: rgba(0, 140, 130, 0.45);
+  --gm-hairline: rgba(11, 61, 58, 0.1);
+  --gm-text: #0b3d3a;
+  --gm-text-muted: #2f6b66;
+  --gm-text-subtle: #6a9c96;
+  --gm-text-on-gold: #ffffff;
+  --gm-gold: #ff6f59;
+  --gm-gold-hover: #ff8c7a;
+  --gm-gold-deep: #00897b;
+  --gm-gold-soft: rgba(255, 111, 89, 0.12);
+  --gm-gold-gradient: linear-gradient(135deg, #00897b 0%, #26d0a8 45%, #ffd23f 75%, #ff6f59 100%);
+  --gm-msg-backdrop:
+    radial-gradient(600px 400px at 90% 0%, rgba(255, 210, 63, 0.55), transparent 70%),
+    radial-gradient(600px 400px at 0% 100%, rgba(255, 111, 89, 0.35), transparent 70%),
+    linear-gradient(180deg, #c4fff1 0%, #7fe8d6 100%);
+}
+
+[data-gm-msg-theme="halloween"] {
+  color-scheme: dark;
+  --gm-bg: #0d0710;
+  --gm-surface: rgba(24, 12, 30, 0.9);
+  --gm-surface-2: rgba(40, 18, 50, 0.8);
+  --gm-surface-3: rgba(58, 26, 72, 0.8);
+  --gm-border: rgba(255, 140, 26, 0.25);
+  --gm-border-strong: rgba(255, 140, 26, 0.45);
+  --gm-hairline: rgba(255, 233, 209, 0.1);
+  --gm-text: #ffe9d1;
+  --gm-text-muted: #c9a7c9;
+  --gm-text-subtle: #8e6f91;
+  --gm-text-on-gold: #0d0710;
+  --gm-gold: #ff8c1a;
+  --gm-gold-hover: #ffa64d;
+  --gm-gold-deep: #6a1b9a;
+  --gm-gold-soft: rgba(255, 140, 26, 0.12);
+  --gm-gold-gradient: linear-gradient(135deg, #6a1b9a 0%, #ff8c1a 60%, #ffd166 100%);
+  --gm-msg-backdrop:
+    radial-gradient(260px 260px at 82% 14%, rgba(255, 236, 179, 0.5), rgba(255, 236, 179, 0.12) 45%, transparent 70%),
+    radial-gradient(900px 520px at 50% 110%, rgba(255, 140, 26, 0.25), transparent 65%),
+    linear-gradient(180deg, #1c0d24 0%, #070309 100%);
+}
+
+[data-gm-msg-theme="halloween"] .gm-reveal-item {
+  box-shadow: 0 0 26px -6px rgba(255, 140, 26, 0.55);
+  letter-spacing: 0.03em;
+}
+
+[data-gm-msg-theme="disco"] {
+  color-scheme: dark;
+  --gm-bg: #12021f;
+  --gm-surface: rgba(30, 6, 50, 0.88);
+  --gm-surface-2: rgba(50, 14, 82, 0.78);
+  --gm-surface-3: rgba(70, 22, 110, 0.78);
+  --gm-border: rgba(255, 229, 127, 0.25);
+  --gm-border-strong: rgba(255, 229, 127, 0.45);
+  --gm-hairline: rgba(255, 248, 225, 0.1);
+  --gm-text: #fff8e1;
+  --gm-text-muted: #d6c2ef;
+  --gm-text-subtle: #9f88bd;
+  --gm-text-on-gold: #12021f;
+  --gm-gold: #ffd54f;
+  --gm-gold-hover: #ffe57f;
+  --gm-gold-deep: #e040fb;
+  --gm-gold-soft: rgba(255, 213, 79, 0.12);
+  --gm-gold-gradient: linear-gradient(135deg, #e040fb 0%, #ffd54f 50%, #ffffff 100%);
+  --gm-msg-backdrop:
+    conic-gradient(from 0deg at 50% 0%, rgba(224, 64, 251, 0.18), rgba(255, 213, 79, 0.16), rgba(64, 196, 255, 0.16), rgba(224, 64, 251, 0.18)),
+    linear-gradient(180deg, #2a0845 0%, #0b0114 100%);
+}
+
+[data-gm-msg-theme="disco"] .gm-reveal-item {
+  border: 1px solid rgba(255, 229, 127, 0.6);
+  box-shadow: 0 0 24px -6px rgba(224, 64, 251, 0.6), 0 0 40px -16px rgba(255, 213, 79, 0.8);
+}
+
+[data-gm-msg-theme="graduation"] {
+  color-scheme: dark;
+  --gm-bg: #06122d;
+  --gm-surface: rgba(10, 26, 62, 0.9);
+  --gm-surface-2: rgba(20, 42, 96, 0.78);
+  --gm-surface-3: rgba(30, 58, 128, 0.78);
+  --gm-border: rgba(255, 213, 107, 0.25);
+  --gm-border-strong: rgba(255, 213, 107, 0.45);
+  --gm-hairline: rgba(244, 247, 255, 0.1);
+  --gm-text: #f4f7ff;
+  --gm-text-muted: #b9c6e8;
+  --gm-text-subtle: #7e8fbd;
+  --gm-text-on-gold: #06122d;
+  --gm-gold: #ffcc4d;
+  --gm-gold-hover: #ffd97a;
+  --gm-gold-deep: #c99a2e;
+  --gm-gold-soft: rgba(255, 204, 77, 0.12);
+  --gm-gold-gradient: linear-gradient(135deg, #c99a2e 0%, #ffcc4d 50%, #fff3cc 100%);
+  --gm-msg-backdrop:
+    radial-gradient(900px 520px at 50% -10%, rgba(255, 204, 77, 0.22), transparent 65%),
+    linear-gradient(180deg, #0f2657 0%, #050d22 100%);
+}
+
+[data-gm-msg-theme="graduation"] .gm-reveal-item {
+  border-top: 4px solid #ffcc4d;
+}
+
+[data-gm-msg-theme="wedding"] {
+  color-scheme: light;
+  --gm-bg: #faf6ef;
+  --gm-surface: rgba(255, 255, 255, 0.95);
+  --gm-surface-2: #fbf7f0;
+  --gm-surface-3: #f2eadc;
+  --gm-border: rgba(176, 141, 87, 0.25);
+  --gm-border-strong: rgba(176, 141, 87, 0.45);
+  --gm-hairline: rgba(74, 61, 48, 0.1);
+  --gm-text: #4a3d30;
+  --gm-text-muted: #7a6a58;
+  --gm-text-subtle: #a99a86;
+  --gm-text-on-gold: #ffffff;
+  --gm-gold: #b08d57;
+  --gm-gold-hover: #c4a271;
+  --gm-gold-deep: #7d6136;
+  --gm-gold-soft: rgba(176, 141, 87, 0.12);
+  --gm-gold-gradient: linear-gradient(135deg, #7d6136 0%, #b08d57 50%, #e8d3a8 100%);
+  --gm-msg-backdrop:
+    radial-gradient(900px 520px at 50% -10%, rgba(232, 211, 168, 0.5), transparent 65%),
+    linear-gradient(180deg, #fffdf9 0%, #f1e8d9 100%);
+}
+
+[data-gm-msg-theme="wedding"] .gm-reveal-item {
+  border: 1px solid rgba(176, 141, 87, 0.45);
+  outline: 1px solid rgba(176, 141, 87, 0.25);
+  outline-offset: 5px;
+}
+
+[data-gm-msg-theme="baby"] {
+  color-scheme: light;
+  --gm-bg: #f3f8ff;
+  --gm-surface: rgba(255, 255, 255, 0.94);
+  --gm-surface-2: #f2f8ff;
+  --gm-surface-3: #e6f0ff;
+  --gm-border: rgba(120, 160, 210, 0.25);
+  --gm-border-strong: rgba(120, 160, 210, 0.45);
+  --gm-hairline: rgba(52, 80, 111, 0.1);
+  --gm-text: #34506f;
+  --gm-text-muted: #6481a3;
+  --gm-text-subtle: #9cb1c9;
+  --gm-text-on-gold: #ffffff;
+  --gm-gold: #7aa7e0;
+  --gm-gold-hover: #93bbec;
+  --gm-gold-deep: #d1679b;
+  --gm-gold-soft: rgba(122, 167, 224, 0.12);
+  --gm-gold-gradient: linear-gradient(135deg, #7aa7e0 0%, #b8d8ff 50%, #ffb3d1 100%);
+  --gm-msg-backdrop:
+    radial-gradient(500px 360px at 15% 10%, rgba(184, 216, 255, 0.8), transparent 70%),
+    radial-gradient(500px 360px at 85% 90%, rgba(255, 179, 209, 0.7), transparent 70%),
+    #f7faff;
+}
+
+[data-gm-msg-theme="baby"] .gm-reveal-item {
+  border-radius: 32px;
+  border: 3px dotted rgba(122, 167, 224, 0.55);
+}
+
+[data-gm-msg-theme="friendship"] {
+  color-scheme: light;
+  --gm-bg: #fff6cf;
+  --gm-surface: rgba(255, 255, 248, 0.94);
+  --gm-surface-2: #fff8dc;
+  --gm-surface-3: #fff0b8;
+  --gm-border: rgba(224, 122, 0, 0.25);
+  --gm-border-strong: rgba(224, 122, 0, 0.45);
+  --gm-hairline: rgba(77, 54, 0, 0.1);
+  --gm-text: #4d3600;
+  --gm-text-muted: #7d6020;
+  --gm-text-subtle: #a8915a;
+  --gm-text-on-gold: #ffffff;
+  --gm-gold: #f59e0b;
+  --gm-gold-hover: #fbb43a;
+  --gm-gold-deep: #b45309;
+  --gm-gold-soft: rgba(245, 158, 11, 0.12);
+  --gm-gold-gradient: linear-gradient(135deg, #b45309 0%, #f59e0b 50%, #fde047 100%);
+  --gm-msg-backdrop:
+    radial-gradient(700px 460px at 50% -10%, rgba(253, 224, 71, 0.7), transparent 65%),
+    linear-gradient(180deg, #fffbe6 0%, #ffeaa0 100%);
+}
+
+[data-gm-msg-theme="music"] {
+  color-scheme: dark;
+  --gm-bg: #0a0716;
+  --gm-surface: rgba(18, 14, 38, 0.9);
+  --gm-surface-2: rgba(32, 24, 66, 0.78);
+  --gm-surface-3: rgba(46, 34, 92, 0.78);
+  --gm-border: rgba(124, 242, 255, 0.25);
+  --gm-border-strong: rgba(124, 242, 255, 0.45);
+  --gm-hairline: rgba(240, 230, 255, 0.1);
+  --gm-text: #f0e6ff;
+  --gm-text-muted: #b7a9d9;
+  --gm-text-subtle: #7f72a3;
+  --gm-text-on-gold: #0a0716;
+  --gm-gold: #7cf2ff;
+  --gm-gold-hover: #a7f7ff;
+  --gm-gold-deep: #a66bff;
+  --gm-gold-soft: rgba(124, 242, 255, 0.12);
+  --gm-gold-gradient: linear-gradient(135deg, #a66bff 0%, #7cf2ff 100%);
+  --gm-msg-backdrop:
+    radial-gradient(300px 500px at 25% -5%, rgba(166, 107, 255, 0.3), transparent 70%),
+    radial-gradient(300px 500px at 75% -5%, rgba(124, 242, 255, 0.25), transparent 70%),
+    linear-gradient(180deg, #120d26 0%, #05030b 100%);
+}
+
+[data-gm-msg-theme="passion"] {
+  color-scheme: dark;
+  --gm-bg: #1a0000;
+  --gm-surface: rgba(40, 4, 4, 0.9);
+  --gm-surface-2: rgba(70, 10, 10, 0.78);
+  --gm-surface-3: rgba(100, 16, 16, 0.78);
+  --gm-border: rgba(255, 120, 60, 0.25);
+  --gm-border-strong: rgba(255, 120, 60, 0.45);
+  --gm-hairline: rgba(255, 233, 221, 0.1);
+  --gm-text: #ffe9dd;
+  --gm-text-muted: #e0a89a;
+  --gm-text-subtle: #a96e62;
+  --gm-text-on-gold: #1a0000;
+  --gm-gold: #ff5a36;
+  --gm-gold-hover: #ff7b5c;
+  --gm-gold-deep: #b31217;
+  --gm-gold-soft: rgba(255, 90, 54, 0.12);
+  --gm-gold-gradient: linear-gradient(135deg, #b31217 0%, #ff5a36 50%, #ffb347 100%);
+  --gm-msg-backdrop:
+    radial-gradient(900px 520px at 50% 110%, rgba(255, 90, 54, 0.4), transparent 65%),
+    linear-gradient(180deg, #2a0303 0%, #0d0000 100%);
+}
+
+[data-gm-msg-theme="passion"] .gm-reveal-item {
+  box-shadow: 0 0 30px -8px rgba(255, 90, 54, 0.65);
+}
+
+[data-gm-msg-theme="coffee"] {
+  color-scheme: light;
+  --gm-bg: #efe1cf;
+  --gm-surface: rgba(250, 243, 234, 0.94);
+  --gm-surface-2: #f3e6d6;
+  --gm-surface-3: #e9d6bf;
+  --gm-border: rgba(121, 85, 72, 0.25);
+  --gm-border-strong: rgba(121, 85, 72, 0.45);
+  --gm-hairline: rgba(62, 39, 35, 0.1);
+  --gm-text: #3e2723;
+  --gm-text-muted: #6d4c41;
+  --gm-text-subtle: #9c8073;
+  --gm-text-on-gold: #fff8f0;
+  --gm-gold: #795548;
+  --gm-gold-hover: #8d6e63;
+  --gm-gold-deep: #3e2723;
+  --gm-gold-soft: rgba(121, 85, 72, 0.12);
+  --gm-gold-gradient: linear-gradient(135deg, #3e2723 0%, #795548 50%, #c8a27a 100%);
+  --gm-msg-backdrop:
+    radial-gradient(900px 520px at 50% -10%, rgba(200, 162, 122, 0.45), transparent 65%),
+    linear-gradient(180deg, #f6ebde 0%, #dcc3a5 100%);
+}
+
+[data-gm-msg-theme="coffee"] .gm-reveal-item {
+  border-radius: 14px;
+  border: 1px solid rgba(121, 85, 72, 0.3);
+}
+
+[data-gm-msg-theme="gratitude"] {
+  color-scheme: dark;
+  --gm-bg: #15130a;
+  --gm-surface: rgba(30, 28, 12, 0.9);
+  --gm-surface-2: rgba(50, 46, 20, 0.78);
+  --gm-surface-3: rgba(70, 64, 28, 0.78);
+  --gm-border: rgba(255, 217, 90, 0.25);
+  --gm-border-strong: rgba(255, 217, 90, 0.45);
+  --gm-hairline: rgba(255, 248, 220, 0.1);
+  --gm-text: #fff8dc;
+  --gm-text-muted: #d4c98f;
+  --gm-text-subtle: #9c935e;
+  --gm-text-on-gold: #15130a;
+  --gm-gold: #ffd95a;
+  --gm-gold-hover: #ffe58a;
+  --gm-gold-deep: #c9a227;
+  --gm-gold-soft: rgba(255, 217, 90, 0.12);
+  --gm-gold-gradient: linear-gradient(135deg, #c9a227 0%, #ffd95a 50%, #fff4c2 100%);
+  --gm-msg-backdrop:
+    radial-gradient(900px 520px at 50% 110%, rgba(140, 160, 60, 0.3), transparent 65%),
+    linear-gradient(180deg, #1d1b0c 0%, #090805 100%);
+}
+
+[data-gm-msg-theme="mystic"] {
+  color-scheme: dark;
+  --gm-bg: #0b0820;
+  --gm-surface: rgba(20, 15, 52, 0.9);
+  --gm-surface-2: rgba(34, 24, 84, 0.78);
+  --gm-surface-3: rgba(48, 34, 114, 0.78);
+  --gm-border: rgba(158, 231, 255, 0.25);
+  --gm-border-strong: rgba(158, 231, 255, 0.45);
+  --gm-hairline: rgba(237, 230, 255, 0.1);
+  --gm-text: #ede6ff;
+  --gm-text-muted: #b3a8dc;
+  --gm-text-subtle: #7c72a8;
+  --gm-text-on-gold: #0b0820;
+  --gm-gold: #9ee7ff;
+  --gm-gold-hover: #c2f0ff;
+  --gm-gold-deep: #7b5cff;
+  --gm-gold-soft: rgba(158, 231, 255, 0.12);
+  --gm-gold-gradient: linear-gradient(135deg, #7b5cff 0%, #9ee7ff 100%);
+  --gm-msg-backdrop:
+    radial-gradient(500px 500px at 50% 45%, rgba(123, 92, 255, 0.25), transparent 70%),
+    linear-gradient(180deg, #120c33 0%, #04030d 100%);
+}
+
+[data-gm-msg-theme="mystic"] .gm-reveal-item {
+  border: 1px solid rgba(158, 231, 255, 0.35);
+  box-shadow: 0 0 28px -10px rgba(158, 231, 255, 0.6);
+}
+
+[data-gm-msg-theme="candy"] {
+  color-scheme: light;
+  --gm-bg: #fff4fb;
+  --gm-surface: rgba(255, 255, 255, 0.94);
+  --gm-surface-2: #fff3fb;
+  --gm-surface-3: #ffe3f5;
+  --gm-border: rgba(181, 23, 158, 0.25);
+  --gm-border-strong: rgba(181, 23, 158, 0.45);
+  --gm-hairline: rgba(90, 16, 80, 0.1);
+  --gm-text: #5a1050;
+  --gm-text-muted: #8a4a80;
+  --gm-text-subtle: #b48aae;
+  --gm-text-on-gold: #ffffff;
+  --gm-gold: #f72585;
+  --gm-gold-hover: #ff4fa0;
+  --gm-gold-deep: #7209b7;
+  --gm-gold-soft: rgba(247, 37, 133, 0.12);
+  --gm-gold-gradient: linear-gradient(135deg, #7209b7 0%, #f72585 50%, #4cc9f0 100%);
+  --gm-msg-backdrop:
+    repeating-linear-gradient(135deg, rgba(247, 37, 133, 0.08) 0 22px, rgba(255, 255, 255, 0) 22px 44px),
+    linear-gradient(180deg, #fff6fc 0%, #ecf7ff 100%);
+}
+
+[data-gm-msg-theme="candy"] .gm-reveal-item {
+  border-radius: 26px;
+  border: 3px solid #ffffff;
+  box-shadow: 0 0 0 3px rgba(247, 37, 133, 0.35), 0 12px 28px -14px rgba(114, 9, 183, 0.45);
+}
+
+[data-gm-msg-theme="rainy"] {
+  color-scheme: light;
+  --gm-bg: #cfd8e2;
+  --gm-surface: rgba(240, 244, 248, 0.9);
+  --gm-surface-2: #e3e9f0;
+  --gm-surface-3: #d3dce6;
+  --gm-border: rgba(79, 109, 138, 0.25);
+  --gm-border-strong: rgba(79, 109, 138, 0.45);
+  --gm-hairline: rgba(34, 49, 63, 0.1);
+  --gm-text: #22313f;
+  --gm-text-muted: #4b5d6f;
+  --gm-text-subtle: #7c8b9a;
+  --gm-text-on-gold: #ffffff;
+  --gm-gold: #4f6d8a;
+  --gm-gold-hover: #6585a3;
+  --gm-gold-deep: #22313f;
+  --gm-gold-soft: rgba(79, 109, 138, 0.12);
+  --gm-gold-gradient: linear-gradient(135deg, #22313f 0%, #4f6d8a 50%, #a9bccf 100%);
+  --gm-msg-backdrop:
+    linear-gradient(180deg, #8a9bb0 0%, #c5d0dc 60%, #dde4ec 100%);
+}
+
+[data-gm-msg-theme="comic"] {
+  color-scheme: light;
+  --gm-bg: #ffeb3b;
+  --gm-surface: #ffffff;
+  --gm-surface-2: #fffde7;
+  --gm-surface-3: #fff59d;
+  --gm-border: rgba(0, 0, 0, 0.25);
+  --gm-border-strong: rgba(0, 0, 0, 0.45);
+  --gm-hairline: rgba(17, 17, 17, 0.1);
+  --gm-text: #111111;
+  --gm-text-muted: #333333;
+  --gm-text-subtle: #555555;
+  --gm-text-on-gold: #ffffff;
+  --gm-gold: #d50000;
+  --gm-gold-hover: #ff1744;
+  --gm-gold-deep: #1a237e;
+  --gm-gold-soft: rgba(213, 0, 0, 0.12);
+  --gm-gold-gradient: linear-gradient(135deg, #d50000 0%, #ff6d00 50%, #ffd600 100%);
+  --gm-msg-backdrop:
+    repeating-linear-gradient(45deg, rgba(213, 0, 0, 0.12) 0 3px, transparent 3px 12px),
+    repeating-linear-gradient(-45deg, rgba(213, 0, 0, 0.12) 0 3px, transparent 3px 12px),
+    linear-gradient(180deg, #ffee58 0%, #ffd54f 100%);
+}
+
+[data-gm-msg-theme="comic"] .gm-reveal-item {
+  border: 4px solid #111111;
+  border-radius: 18px 4px 18px 4px;
+  box-shadow: 6px 6px 0 #111111;
+  letter-spacing: 0.04em;
+}
+
+[data-gm-msg-theme="luxury"] {
+  color-scheme: dark;
+  --gm-bg: #070707;
+  --gm-surface: rgba(16, 16, 16, 0.92);
+  --gm-surface-2: rgba(28, 26, 22, 0.85);
+  --gm-surface-3: rgba(40, 36, 28, 0.85);
+  --gm-border: rgba(212, 175, 55, 0.25);
+  --gm-border-strong: rgba(212, 175, 55, 0.45);
+  --gm-hairline: rgba(243, 234, 211, 0.1);
+  --gm-text: #f3ead3;
+  --gm-text-muted: #bfb28f;
+  --gm-text-subtle: #857a5f;
+  --gm-text-on-gold: #070707;
+  --gm-gold: #d4af37;
+  --gm-gold-hover: #e6c55a;
+  --gm-gold-deep: #8c6d1f;
+  --gm-gold-soft: rgba(212, 175, 55, 0.12);
+  --gm-gold-gradient: linear-gradient(135deg, #8c6d1f 0%, #d4af37 40%, #fff1b8 60%, #d4af37 80%, #8c6d1f 100%);
+  --gm-msg-backdrop:
+    radial-gradient(900px 520px at 50% -10%, rgba(212, 175, 55, 0.2), transparent 65%),
+    linear-gradient(180deg, #141210 0%, #040404 100%);
+}
+
+[data-gm-msg-theme="luxury"] .gm-reveal-item {
+  border: 1px solid rgba(212, 175, 55, 0.6);
+  outline: 1px solid rgba(212, 175, 55, 0.25);
+  outline-offset: -7px;
+}
+
+[data-gm-msg-theme="pride"] {
+  color-scheme: light;
+  --gm-bg: #fbf8ff;
+  --gm-surface: rgba(255, 255, 255, 0.94);
+  --gm-surface-2: #f7f3ff;
+  --gm-surface-3: #ede6ff;
+  --gm-border: rgba(117, 7, 135, 0.25);
+  --gm-border-strong: rgba(117, 7, 135, 0.45);
+  --gm-hairline: rgba(42, 26, 58, 0.1);
+  --gm-text: #2a1a3a;
+  --gm-text-muted: #5d4b70;
+  --gm-text-subtle: #8e80a0;
+  --gm-text-on-gold: #ffffff;
+  --gm-gold: #750787;
+  --gm-gold-hover: #9227a5;
+  --gm-gold-deep: #004dff;
+  --gm-gold-soft: rgba(117, 7, 135, 0.12);
+  --gm-gold-gradient: linear-gradient(90deg, #e40303, #ff8c00, #ffed00, #008026, #004dff, #750787);
+  --gm-msg-backdrop:
+    linear-gradient(180deg, rgba(228, 3, 3, 0.12), rgba(255, 140, 0, 0.12), rgba(255, 237, 0, 0.12), rgba(0, 128, 38, 0.12), rgba(0, 77, 255, 0.12), rgba(117, 7, 135, 0.12)),
+    #ffffff;
+}
+
+[data-gm-msg-theme="pride"] .gm-reveal-item {
+  border-style: solid;
+  border-width: 6px 0 0;
+  border-image: linear-gradient(90deg, #e40303, #ff8c00, #ffed00, #008026, #004dff, #750787) 1;
+}
+
+[data-gm-msg-theme="mint"] {
+  color-scheme: light;
+  --gm-bg: #e9fbf4;
+  --gm-surface: rgba(252, 255, 254, 0.93);
+  --gm-surface-2: #ebfbf4;
+  --gm-surface-3: #d4f4e7;
+  --gm-border: rgba(19, 163, 122, 0.25);
+  --gm-border-strong: rgba(19, 163, 122, 0.45);
+  --gm-hairline: rgba(11, 79, 60, 0.1);
+  --gm-text: #0b4f3c;
+  --gm-text-muted: #3d7a66;
+  --gm-text-subtle: #7aa797;
+  --gm-text-on-gold: #ffffff;
+  --gm-gold: #13a37a;
+  --gm-gold-hover: #2bbf93;
+  --gm-gold-deep: #0b4f3c;
+  --gm-gold-soft: rgba(19, 163, 122, 0.12);
+  --gm-gold-gradient: linear-gradient(135deg, #0b4f3c 0%, #13a37a 50%, #98f5d0 100%);
+  --gm-msg-backdrop:
+    radial-gradient(900px 520px at 50% -10%, rgba(152, 245, 208, 0.6), transparent 65%),
+    linear-gradient(180deg, #f3fffa 0%, #cdf3e3 100%);
+}
+
+[data-gm-msg-theme="lavender"] {
+  color-scheme: light;
+  --gm-bg: #f1eafc;
+  --gm-surface: rgba(253, 251, 255, 0.93);
+  --gm-surface-2: #f3edfd;
+  --gm-surface-3: #e6dbfa;
+  --gm-border: rgba(124, 92, 191, 0.25);
+  --gm-border-strong: rgba(124, 92, 191, 0.45);
+  --gm-hairline: rgba(58, 39, 99, 0.1);
+  --gm-text: #3a2763;
+  --gm-text-muted: #68579a;
+  --gm-text-subtle: #9d90c0;
+  --gm-text-on-gold: #ffffff;
+  --gm-gold: #7c5cbf;
+  --gm-gold-hover: #946fd8;
+  --gm-gold-deep: #3f2a6b;
+  --gm-gold-soft: rgba(124, 92, 191, 0.12);
+  --gm-gold-gradient: linear-gradient(135deg, #3f2a6b 0%, #7c5cbf 50%, #c9b3f5 100%);
+  --gm-msg-backdrop:
+    radial-gradient(900px 520px at 50% -10%, rgba(201, 179, 245, 0.6), transparent 65%),
+    linear-gradient(180deg, #f8f4ff 0%, #ddd0f7 100%);
+}
+
 /* Fondo de página para los temas (la raíz del tema es el <body> en la vista pública) */
 body[data-gm-msg-theme]:not([data-gm-msg-theme="classic"]) {
   background-color: var(--gm-bg);
@@ -253,6 +1147,127 @@ body[data-gm-msg-theme]:not([data-gm-msg-theme="classic"]) {
   animation-name: gm-petal;
 }
 
+.gm-ambient-snow .gm-particle {
+  color: rgba(255, 255, 255, 0.9);
+  text-shadow: 0 0 6px rgba(255, 255, 255, 0.6);
+}
+
+.gm-ambient-bubbles .gm-particle {
+  top: auto;
+  bottom: -10%;
+  width: calc(18px * var(--gm-p-size, 1));
+  height: calc(18px * var(--gm-p-size, 1));
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--gm-gold) 70%, transparent);
+  background: radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.7), color-mix(in srgb, var(--gm-gold) 15%, transparent) 60%);
+  animation-name: gm-rise;
+}
+
+.gm-ambient-bokeh .gm-particle {
+  width: calc(70px * var(--gm-p-size, 1));
+  height: calc(70px * var(--gm-p-size, 1));
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--gm-gold) 45%, transparent), transparent 70%);
+  filter: blur(4px);
+  animation-name: gm-twinkle;
+}
+
+.gm-ambient-rain .gm-particle {
+  width: 2px;
+  height: calc(22px * var(--gm-p-size, 1));
+  border-radius: 2px;
+  background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--gm-gold) 70%, transparent));
+}
+
+.gm-ambient-embers .gm-particle {
+  top: auto;
+  bottom: -10%;
+  width: calc(6px * var(--gm-p-size, 1));
+  height: calc(6px * var(--gm-p-size, 1));
+  border-radius: 50%;
+  background: #ffb347;
+  box-shadow: 0 0 10px 2px rgba(255, 120, 40, 0.8);
+  animation-name: gm-rise;
+}
+
+.gm-ambient-leaves .gm-particle {
+  width: calc(16px * var(--gm-p-size, 1));
+  height: calc(12px * var(--gm-p-size, 1));
+  border-radius: 0 80% 0 80%;
+  animation-name: gm-petal;
+}
+
+.gm-ambient-notes .gm-particle {
+  top: auto;
+  bottom: -10%;
+  color: color-mix(in srgb, var(--gm-gold) 85%, transparent);
+  text-shadow: 0 0 8px color-mix(in srgb, var(--gm-gold) 60%, transparent);
+  animation-name: gm-rise;
+}
+
+.gm-ambient-balloons .gm-particle {
+  top: auto;
+  bottom: -15%;
+  width: calc(26px * var(--gm-p-size, 1));
+  height: calc(32px * var(--gm-p-size, 1));
+  border-radius: 50% 50% 48% 48%;
+  box-shadow: inset -4px -6px 0 rgba(0, 0, 0, 0.12);
+  animation-name: gm-rise;
+}
+
+/* El hilo del globo */
+.gm-ambient-balloons .gm-particle::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  width: 1px;
+  height: calc(28px * var(--gm-p-size, 1));
+  background: rgba(0, 0, 0, 0.25);
+}
+
+.gm-ambient-fireflies .gm-particle {
+  width: calc(6px * var(--gm-p-size, 1));
+  height: calc(6px * var(--gm-p-size, 1));
+  border-radius: 50%;
+  background: var(--gm-gold-hover);
+  box-shadow: 0 0 12px 3px color-mix(in srgb, var(--gm-gold) 80%, transparent);
+  animation-name: gm-firefly;
+}
+
+/* Ajustes de color de partículas por tema */
+[data-gm-msg-theme="winter"] .gm-ambient-snow .gm-particle {
+  color: rgba(59, 127, 176, 0.55);
+  text-shadow: none;
+}
+
+[data-gm-msg-theme="wedding"] .gm-ambient-petals .gm-particle {
+  background: rgba(255, 255, 255, 0.95);
+  box-shadow: 0 0 4px rgba(176, 141, 87, 0.45);
+}
+
+[data-gm-msg-theme="lavender"] .gm-ambient-petals .gm-particle {
+  background: rgba(150, 115, 220, 0.7);
+}
+
+[data-gm-msg-theme="rainy"] .gm-ambient-rain .gm-particle {
+  background: linear-gradient(180deg, transparent, rgba(34, 49, 63, 0.45));
+}
+
+[data-gm-msg-theme="luxury"] .gm-ambient-sparkles .gm-particle {
+  color: rgba(230, 197, 90, 0.85);
+}
+
+[data-gm-msg-theme="aurora"] .gm-ambient-stars .gm-particle {
+  color: rgba(200, 255, 230, 0.85);
+  text-shadow: 0 0 8px rgba(110, 255, 190, 0.8);
+}
+
+[data-gm-msg-theme="galaxy"] .gm-ambient-stars .gm-particle {
+  color: rgba(255, 230, 250, 0.9);
+  text-shadow: 0 0 8px rgba(199, 125, 255, 0.9);
+}
+
 @keyframes gm-fall {
   0% { opacity: 0; transform: translate(0, 0); }
   10% { opacity: 1; }
@@ -285,6 +1300,13 @@ body[data-gm-msg-theme]:not([data-gm-msg-theme="classic"]) {
 @keyframes gm-twinkle {
   0%, 100% { opacity: 0; transform: scale(0.6); }
   50% { opacity: 1; transform: scale(1.15); }
+}
+
+@keyframes gm-firefly {
+  0%, 100% { opacity: 0; transform: translate(0, 0); }
+  25% { opacity: 1; }
+  50% { opacity: 0.3; transform: translate(var(--gm-p-drift, 0), -30px); }
+  75% { opacity: 1; }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -236,6 +236,10 @@ function createDetailHTML(detail: DatosTarjeta, index: number): string {
                             ${fontOption("Georgia", detail.font_family)}
                             ${fontOption("Courier New", detail.font_family)}
                             ${fontOption("Times New Roman", detail.font_family)}
+                            ${fontOption("Trebuchet MS", detail.font_family)}
+                            ${fontOption("Palatino Linotype", detail.font_family)}
+                            ${fontOption("Comic Sans MS", detail.font_family)}
+                            ${fontOption("Impact", detail.font_family)}
                         </select>
                     </div>
 

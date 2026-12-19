@@ -15,7 +15,7 @@ import { isValidAnimation, isValidTheme, themeOrNull, animationOrNull } from '..
 // Forma de window.gmApariencia que usan estos tests (tipos completos en frontend/ts/types/global.d.ts).
 interface GmApariencia {
   ANIMACIONES: { id: string }[];
-  TEMAS: { id: string; ambiente: string; colores: { fondo1: string; fondo2: string; texto1: string; texto2: string } }[];
+  TEMAS: { id: string; nombre: string; ambiente: string; colores: { fondo1: string; fondo2: string; texto1: string; texto2: string } }[];
   ANIMACION_POR_DEFECTO: string;
   TEMA_POR_DEFECTO: string;
   normalizarAnimacion(valor: unknown): string;
@@ -63,6 +63,22 @@ test('el catálogo del frontend tiene exactamente las animaciones y temas que ac
     for (const color of [tema.colores.fondo1, tema.colores.fondo2, tema.colores.texto1, tema.colores.texto2]) {
       // <input type="color"> solo acepta #rrggbb
       assert.match(color, /^#[0-9a-f]{6}$/, `${tema.id}: ${color}`);
+    }
+  }
+});
+
+test('cada tema tiene sus estilos y cada ambiente sus partículas en apariencia.css', () => {
+  const apariencia = cargarApariencia();
+  const css = readFileSync(new URL('../frontend/styles/core/apariencia.css', import.meta.url), 'utf8');
+
+  assert.ok(apariencia.TEMAS.length >= 30, 'el catálogo debería ofrecer al menos 30 temas');
+  assert.equal(new Set(apariencia.TEMAS.map((t) => t.nombre)).size, apariencia.TEMAS.length, 'nombres repetidos');
+
+  for (const tema of apariencia.TEMAS) {
+    if (tema.id === 'classic') continue;
+    assert.ok(css.includes(`[data-gm-msg-theme="${tema.id}"] {`), `falta el bloque CSS del tema ${tema.id}`);
+    if (tema.ambiente !== 'none') {
+      assert.ok(css.includes(`.gm-ambient-${tema.ambiente} .gm-particle {`), `faltan las partículas ${tema.ambiente}`);
     }
   }
 });
@@ -153,7 +169,7 @@ test('el tema y las animaciones se guardan, se validan y llegan a la vista públ
     const base = { title: 'Feliz cumple', user_id: usuario.id, status: true, compartido: false, viewsLimit: 5 };
 
     // Crear: un tema desconocido se rechaza; uno válido se guarda.
-    await request(app).post('/api/message').set('Cookie', cookie).send({ ...base, theme: 'disco' }).expect(400);
+    await request(app).post('/api/message').set('Cookie', cookie).send({ ...base, theme: 'tema-inexistente' }).expect(400);
     const { body: creado } = await request(app).post('/api/message').set('Cookie', cookie)
       .send({ ...base, theme: 'birthday' }).expect(200);
     const messageId = creado.message.id;
@@ -168,7 +184,7 @@ test('el tema y las animaciones se guardan, se validan y llegan a la vista públ
       .send({ ...update, theme: 'neon' }).expect(200);
     assert.equal(conTema.data.theme, 'neon');
     await request(app).put(`/api/messagesupdate/${messageId}`).set('Cookie', cookie)
-      .send({ ...update, theme: 'disco' }).expect(400);
+      .send({ ...update, theme: 'tema-inexistente' }).expect(400);
 
     // Detalles: animación inválida → 400; sin animación → NULL; válida → guardada.
     const detalle = { detail: 'Hola', position: 1, priority: 2, display_time: 3, font_size: '18', font_family: 'Arial' };

@@ -115,8 +115,17 @@ declare global {
   }
 
   type IdAnimacion = 'typewriter' | 'fade' | 'slide' | 'words' | 'bounce' | 'glow';
-  type IdTema = 'classic' | 'romantic' | 'birthday' | 'elegant' | 'neon' | 'nature';
-  type AmbienteTema = 'none' | 'hearts' | 'confetti' | 'sparkles' | 'stars' | 'petals';
+  type IdTema =
+    | 'classic' | 'romantic' | 'birthday' | 'elegant' | 'neon' | 'nature'
+    | 'christmas' | 'winter' | 'ocean' | 'sunset' | 'aurora' | 'galaxy'
+    | 'vaporwave' | 'terminal' | 'glass' | 'brutalist' | 'minimal' | 'vintage'
+    | 'autumn' | 'sakura' | 'tropical' | 'halloween' | 'disco' | 'graduation'
+    | 'wedding' | 'baby' | 'friendship' | 'music' | 'passion' | 'coffee'
+    | 'gratitude' | 'mystic' | 'candy' | 'rainy' | 'comic' | 'luxury'
+    | 'pride' | 'mint' | 'lavender';
+  type AmbienteTema =
+    | 'none' | 'hearts' | 'confetti' | 'sparkles' | 'stars' | 'petals'
+    | 'snow' | 'bubbles' | 'bokeh' | 'rain' | 'embers' | 'leaves' | 'notes' | 'balloons' | 'fireflies';
 
   interface AnimacionMensaje {
     id: IdAnimacion;
