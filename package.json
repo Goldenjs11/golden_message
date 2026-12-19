@@ -2,12 +2,13 @@
   "name": "backend",
   "version": "1.0.0",
   "type": "module",
-  "main": "index.js",
+  "main": "backend/src/server.ts",
   "scripts": {
-    "start": "node backend/src/server.js",
-    "dev": "nodemon --legacy-watch --exec node backend/src/server.js",
+    "start": "node backend/src/server.ts",
+    "dev": "nodemon --legacy-watch --ext ts,json --exec node backend/src/server.ts",
     "test": "node --test",
-    "lint": "eslint backend/src/**/*.js tests/**/*.js",
+    "lint": "eslint .",
+    "typecheck": "tsc",
     "docker:up": "docker compose up --build -d",
     "docker:down": "docker compose down"
   },
@@ -35,10 +36,18 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@types/cors": "^2.8.19",
+    "@types/express": "^5.0.6",
+    "@types/jsonwebtoken": "^9.0.10",
+    "@types/node": "^26.6.12",
     "@types/pg": "^8.23.1",
+    "@types/qrcode": "^1.5.6",
+    "@types/supertest": "^7.2.1",
     "eslint": "^10.17.0",
     "globals": "^17.15.0",
     "nodemon": "^3.1.14",
-    "supertest": "^7.3.2"
+    "supertest": "^7.3.2",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.76.0"
   }
 }

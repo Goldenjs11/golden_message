@@ -1,7 +1,21 @@
-import pool from '../config/db.js';
+import pool from '../config/db.ts';
+import type { Request, Response } from 'express';
+import type { ContactRow, UserRow } from '../types/db.ts';
+
+type FriendSummary = Pick<UserRow, 'id' | 'username' | 'username_public'>;
+
+interface FriendRequestBody {
+    requesterId?: number;
+    addresseeId?: number;
+}
+
+interface RespondRequestBody {
+    userId?: number | string;
+    accept?: boolean;
+}
 
 // 🔍 Buscar usuarios para agregar como amigos (excluye a uno mismo)
-export const searchUsers = async (req, res) => {
+export const searchUsers = async (req: Request<object, unknown, unknown, { q?: string; userId?: string }>, res: Response) => {
     try {
         const { q, userId } = req.query;
 
@@ -12,7 +26,7 @@ export const searchUsers = async (req, res) => {
             return res.json({ users: [] });
         }
 
-        const { rows } = await pool.query(
+        const { rows } = await pool.query<FriendSummary>(
             `SELECT id, username, username_public
              FROM goldenmessages.users
              WHERE id <> $1
@@ -29,7 +43,7 @@ export const searchUsers = async (req, res) => {
 };
 
 // ➕ Enviar solicitud de amistad
-export const sendFriendRequest = async (req, res) => {
+export const sendFriendRequest = async (req: Request<object, unknown, FriendRequestBody>, res: Response) => {
     try {
         const { requesterId, addresseeId } = req.body;
 
@@ -41,7 +55,7 @@ export const sendFriendRequest = async (req, res) => {
         }
 
         // Si la otra persona ya te había enviado una solicitud, la aceptamos directamente
-        const { rows: inversa } = await pool.query(
+        const { rows: inversa } = await pool.query<Pick<ContactRow, 'id'>>(
             `SELECT id FROM goldenmessages.contacts
              WHERE requester_id = $1 AND addressee_id = $2 AND status = 'pending'`,
             [addresseeId, requesterId]
@@ -63,7 +77,7 @@ export const sendFriendRequest = async (req, res) => {
 
         res.json({ status: "ok", message: "Solicitud enviada" });
     } catch (error) {
-        if (error.code === '23505') { // unique_violation
+        if ((error as { code?: string }).code === '23505') { // unique_violation
             return res.status(409).json({ error: "Ya existe una solicitud o amistad con este usuario" });
         }
         console.error("Error al enviar solicitud de amistad:", error);
@@ -72,12 +86,12 @@ export const sendFriendRequest = async (req, res) => {
 };
 
 // ✅ Aceptar / ❌ rechazar solicitud
-export const respondFriendRequest = async (req, res) => {
+export const respondFriendRequest = async (req: Request<{ id: string }, unknown, RespondRequestBody>, res: Response) => {
     try {
         const { id } = req.params; // id de la fila en contacts
         const { userId, accept } = req.body;
 
-        const { rows } = await pool.query(
+        const { rows } = await pool.query<ContactRow>(
             `SELECT * FROM goldenmessages.contacts WHERE id = $1`,
             [id]
         );
@@ -104,11 +118,11 @@ export const respondFriendRequest = async (req, res) => {
 };
 
 // 👥 Listar amigos aceptados
-export const getFriends = async (req, res) => {
+export const getFriends = async (req: Request<{ userId: string }>, res: Response) => {
     try {
         const { userId } = req.params;
 
-        const { rows } = await pool.query(
+        const { rows } = await pool.query<FriendSummary>(
             `SELECT u.id, u.username, u.username_public
              FROM goldenmessages.contacts c
              JOIN goldenmessages.users u
@@ -127,11 +141,11 @@ export const getFriends = async (req, res) => {
 };
 
 // 📥 Solicitudes pendientes que me llegaron
-export const getPendingRequests = async (req, res) => {
+export const getPendingRequests = async (req: Request<{ userId: string }>, res: Response) => {
     try {
         const { userId } = req.params;
 
-        const { rows } = await pool.query(
+        const { rows } = await pool.query<FriendSummary & { requester_id: number }>(
             `SELECT c.id, u.id AS requester_id, u.username, u.username_public
              FROM goldenmessages.contacts c
              JOIN goldenmessages.users u ON u.id = c.requester_id

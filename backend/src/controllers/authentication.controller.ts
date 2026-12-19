@@ -1,11 +1,39 @@
-import pool from '../config/db.js';
+import pool from '../config/db.ts';
 import bcryptjs from 'bcryptjs';
 import jsonwebtoken from 'jsonwebtoken';
 import dotenv from 'dotenv';
+import type { CookieOptions, Request, Response } from 'express';
+import type { SignOptions } from 'jsonwebtoken';
 import moment from 'moment-timezone';
-import { enviarMailVerificacion } from '../utils/mail.service.js';
-import { validateRegistration, validateLogin } from '../validators/validators.js';
-import { serializeUserPublic } from '../utils/serializeUserPublic.js';
+import { enviarMailVerificacion } from '../utils/mail.service.ts';
+import { validateRegistration, validateLogin } from '../validators/validators.ts';
+import { serializeUserPublic } from '../utils/serializeUserPublic.ts';
+import { getJwtSecret } from '../config/jwt.ts';
+import type { UserRow } from '../types/db.ts';
+
+export interface RegisterBody {
+    email?: string;
+    user?: string;
+    password?: string;
+    telefono?: string;
+    name?: string;
+    lastname?: string;
+}
+
+export interface LoginBody {
+    username?: string;
+    password?: string;
+}
+
+/** Contenido del token que va en el enlace de verificación de correo. */
+interface VerificationToken {
+    user?: string;
+}
+
+// JWT_EXPIRATION admite números (segundos) o textos tipo "1d" / "2h".
+const jwtSignOptions = (): SignOptions => ({
+    expiresIn: process.env.JWT_EXPIRATION as SignOptions['expiresIn']
+});
 
 
 dotenv.config();
@@ -13,7 +41,7 @@ dotenv.config();
 /**
  * Registro de usuario
  */
-export async function register(req, res) {
+export async function register(req: Request<object, unknown, RegisterBody>, res: Response) {
     try {
         const { email, user, password, telefono, name, lastname } = req.body;
         const validation = validateRegistration({ email, user, password });
@@ -22,31 +50,32 @@ export async function register(req, res) {
             return res.status(400).send({ status: "Error", message: validation.errors.join('. ') });
         }
 
+        // validateRegistration ya garantizó que email, user y password existen.
+        const correo = email as string;
+        const usuario = user as string;
+        const clave = password as string;
+
         // Verificar si el correo o el nombre de usuario ya existen
-        const users = await pool.query(
+        const users = await pool.query<Pick<UserRow, 'email' | 'username'>>(
             'SELECT email, username FROM goldenmessages.users WHERE email = $1 OR username = $2',
-            [email, user]
+            [correo, usuario]
         );
         if (users.rows.length > 0) {
             const existente = users.rows[0];
-            const message = existente.email === email
+            const message = existente.email === correo
                 ? "El correo ya está registrado"
                 : "El nombre de usuario ya está registrado";
             return res.status(409).send({ status: "Error", message });
         }
 
         // Hashear la contraseña
-        const hashedPassword = await bcryptjs.hash(password, 10);
+        const hashedPassword = await bcryptjs.hash(clave, 10);
 
         // Generar token de verificación
-        const tokenVerificacion = jsonwebtoken.sign(
-            { user },
-            process.env.JWT_SECRET,
-            { expiresIn: process.env.JWT_EXPIRATION }
-        );
+        const tokenVerificacion = jsonwebtoken.sign({ user: usuario }, getJwtSecret(), jwtSignOptions());
 
         // Enviar correo de verificación (Resend devuelve { data, error }, no accepted[])
-        const mail = await enviarMailVerificacion(email, tokenVerificacion);
+        const mail = await enviarMailVerificacion(correo, tokenVerificacion);
         if (mail?.error || !mail?.data?.id) {
             console.error("Error enviando email de verificación:", mail?.error || mail);
             return res.status(500).send({ status: "Error", message: "Error enviando email de verificación" });
@@ -56,7 +85,7 @@ export async function register(req, res) {
         await pool.query(`
             INSERT INTO goldenmessages.users (email, username, password_hash, verificado, token_verificacion, telefono, name, last_name, id_role) 
             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 2) RETURNING id
-        `, [email, user, hashedPassword, false, tokenVerificacion, telefono, name, lastname]);
+        `, [correo, usuario, hashedPassword, false, tokenVerificacion, telefono, name, lastname]);
 
         res.send({ status: "ok", message: "Usuario registrado correctamente. Por favor, revisa tu correo para confirmar tu cuenta.", redirect: "/" });
     } catch (error) {
@@ -68,7 +97,7 @@ export async function register(req, res) {
 /**
  * Inicio de sesión
  */
-export async function login(req, res) {
+export async function login(req: Request<object, unknown, LoginBody>, res: Response) {
     try {
         const { username, password } = req.body;
         const validation = validateLogin({ username, password });
@@ -78,11 +107,11 @@ export async function login(req, res) {
         }
 
         // Buscar usuario
-        const resultado = await pool.query('SELECT * FROM goldenmessages.users WHERE username = $1', [username]);
+        const resultado = await pool.query<UserRow>('SELECT * FROM goldenmessages.users WHERE username = $1', [username]);
         const usuario = resultado.rows[0];
 
                 // Verificar credenciales
-        if (!usuario || !(await bcryptjs.compare(password, usuario.password_hash))) {
+        if (!usuario || !(await bcryptjs.compare(password ?? '', usuario.password_hash))) {
             return res.status(401).send({ 
                 status: "Error", 
                 message: "Usuario o contraseña incorrectos" 
@@ -100,12 +129,12 @@ export async function login(req, res) {
         // Generar token JWT
         const token = jsonwebtoken.sign(
             { id: usuario.id, username: usuario.username },
-            process.env.JWT_SECRET,
-            { expiresIn: process.env.JWT_EXPIRATION }
+            getJwtSecret(),
+            jwtSignOptions()
         );
 
         // Configurar cookie segura.
-        const cookieOption = {
+        const cookieOption: CookieOptions = {
             expires: new Date(Date.now() + Number(process.env.JWT_COOKIE_EXPIRES || 60) * 60 * 1000),
             path: "/",
             httpOnly: true,
@@ -124,7 +153,7 @@ export async function login(req, res) {
         const fechaInicioLocal = moment().tz('America/Bogota').format('YYYY-MM-DD HH:mm:ss');
         const estadoSesion = "Activa";
 
-        const sessionData = await pool.query(`
+        const sessionData = await pool.query<{ id_sesion: number }>(`
             INSERT INTO goldenmessages.registros_de_sesion (id_usuario, fecha_hora_inicio, ip_inicio, dispositivo_navegador, estado_sesion)
             VALUES ($1, $2, $3, $4, $5)
             RETURNING id_sesion;
@@ -146,7 +175,7 @@ export async function login(req, res) {
     }
 }
 
-export function logout(req, res) {
+export function logout(req: Request, res: Response) {
     res.clearCookie("jwt", {
         path: "/",
         httpOnly: true,
@@ -164,7 +193,7 @@ export function logout(req, res) {
 
 
 
-export async function verificarCuenta(req, res) {
+export async function verificarCuenta(req: Request<{ token?: string }>, res: Response) {
     try {
         const token = req.params.token;
 
@@ -173,20 +202,20 @@ export async function verificarCuenta(req, res) {
             return res.redirect('/login?verified=0');
         }
 
-        let decodificada;
+        let decodificada: string | VerificationToken;
         try {
-            decodificada = jsonwebtoken.verify(token, process.env.JWT_SECRET);
+            decodificada = jsonwebtoken.verify(token, getJwtSecret()) as string | VerificationToken;
         } catch (error) {
-            console.warn('Token de verificación inválido o expirado:', error.message);
+            console.warn('Token de verificación inválido o expirado:', (error as Error).message);
             return res.redirect('/login?verified=0');
         }
 
-        if (!decodificada || !decodificada.user) {
+        if (!decodificada || typeof decodificada === 'string' || !decodificada.user) {
             console.log("Error en el token decodificado.");
             return res.redirect('/login?verified=0');
         }
 
-        const { rows: usuarios } = await pool.query(
+        const { rows: usuarios } = await pool.query<UserRow>(
             'SELECT * FROM goldenmessages.users WHERE token_verificacion = $1',
             [token]
         );

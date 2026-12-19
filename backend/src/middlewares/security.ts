@@ -1,8 +1,22 @@
 // Middlewares de seguridad sin dependencias externas.
+import type { NextFunction, Request, RequestHandler, Response } from 'express';
+
+export interface RateLimitOptions {
+  /** Duración de la ventana en milisegundos. */
+  windowMs?: number;
+  /** Peticiones permitidas por IP en cada ventana. */
+  max?: number;
+  message?: string;
+}
+
+interface Entrada {
+  count: number;
+  reset: number;
+}
 
 // Cabeceras HTTP básicas de endurecimiento. No se define Content-Security-Policy
 // porque el frontend usa manejadores inline (onclick) y CDNs; ver docs/seguridad.md.
-export function securityHeaders(req, res, next) {
+export function securityHeaders(_req: Request, res: Response, next: NextFunction): void {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('X-Frame-Options', 'SAMEORIGIN');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
@@ -19,8 +33,8 @@ export function securityHeaders(req, res, next) {
 // Limitador de peticiones en memoria por IP (ventana fija).
 // Suficiente para una sola instancia; con varias réplicas hace falta un almacén
 // compartido (Redis) para que el límite sea global.
-export function rateLimit({ windowMs = 15 * 60 * 1000, max = 10, message } = {}) {
-  const hits = new Map();
+export function rateLimit({ windowMs = 15 * 60 * 1000, max = 10, message }: RateLimitOptions = {}): RequestHandler {
+  const hits = new Map<string, Entrada>();
 
   const limpiar = setInterval(() => {
     const ahora = Date.now();

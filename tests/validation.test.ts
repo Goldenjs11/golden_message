@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { validateRegistration, validateLogin, validateProfileUpdatePayload } from '../backend/src/validators/validators.js';
-import { esAdmin } from '../backend/src/middlewares/authorization.js';
+import { validateRegistration, validateLogin, validateProfileUpdatePayload } from '../backend/src/validators/validators.ts';
+import { esAdmin } from '../backend/src/middlewares/authorization.ts';
 
 test('validateRegistration rejects payload without email, username and password', () => {
   const result = validateRegistration({});

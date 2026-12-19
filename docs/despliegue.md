@@ -81,7 +81,7 @@ La configuración de CORS ya reconoce `RENDER_EXTERNAL_URL`, que Render define a
 
 Opciones:
 
-- **Servicio Node:** build `pnpm install --frozen-lockfile`, arranque `node backend/src/server.js`, health check path `/health`. No pongas `corepack enable` en el build: Render ya trae pnpm y `/usr/bin` es de solo lectura, así que falla con `EROFS`. Render toma la versión de Node de `.node-version`.
+- **Servicio Node:** build `pnpm install --frozen-lockfile`, arranque `node backend/src/server.ts`, health check path `/health`. Mientras el Start Command de Render siga siendo `node backend/src/server.js`, también funciona: ese archivo solo importa `server.ts` y se borrará cuando Render esté actualizado. No hace falta comando de build de TypeScript. No pongas `corepack enable` en el build: Render ya trae pnpm y `/usr/bin` es de solo lectura, así que falla con `EROFS`. Render toma la versión de Node de `.node-version`.
 - **Servicio Docker:** apunta Render al `Dockerfile` del repositorio y define las variables de entorno en el panel.
 
 En ambos casos usa una base PostgreSQL gestionada, aplica los scripts SQL una vez y define `NODE_ENV=production`.

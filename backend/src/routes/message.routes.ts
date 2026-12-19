@@ -1,17 +1,18 @@
 import { Router } from 'express';
-import { createMessage, getMessage , getAllMessages, saveMessageDetails, getMessageById, getMessageDetailsById, updateDetails , updateMessage, getMessageReactions, saveMessageReaction, deleteMessageReaction} from '../controllers/message.controller.js';
-import {register, login, logout} from '../controllers/authentication.controller.js';
-import { methods as authorization, obtenerPermisos, requireAuth, verificarPropietario, verificarPropietarioMensaje } from '../middlewares/authorization.js';
-import { getUserById, updateUserById } from '../controllers/users.controller.js';
-import { rateLimit } from '../middlewares/security.js';
+import type { Request } from 'express';
+import { createMessage, getMessage , getAllMessages, saveMessageDetails, getMessageById, getMessageDetailsById, updateDetails , updateMessage, getMessageReactions, saveMessageReaction, deleteMessageReaction} from '../controllers/message.controller.ts';
+import {register, login, logout} from '../controllers/authentication.controller.ts';
+import { methods as authorization, obtenerPermisos, requireAuth, verificarPropietario, verificarPropietarioMensaje } from '../middlewares/authorization.ts';
+import { getUserById, updateUserById } from '../controllers/users.controller.ts';
+import { rateLimit } from '../middlewares/security.ts';
 
 const router = Router();
 
 // Helpers para extraer el id del dueño / del mensaje en cada verificación de propiedad
-const propietarioDeParam = (req) => Number(req.params.id);
-const propietarioDelBody = (req) => Number(req.body.user_id ?? req.body.idUsuario);
-const messageIdDeParam = (req) => Number(req.params.id) || Number(req.params.messageId);
-const messageIdDelBody = (req) => Number(req.body.message_id);
+const propietarioDeParam = (req: Request): number => Number(req.params.id);
+const propietarioDelBody = (req: Request): number => Number(req.body.user_id ?? req.body.idUsuario);
+const messageIdDeParam = (req: Request): number => Number(req.params.id) || Number(req.params.messageId);
+const messageIdDelBody = (req: Request): number => Number(req.body.message_id);
 
 // Límites contra fuerza bruta y abuso (por IP).
 const limiteLogin = rateLimit({ windowMs: 15 * 60 * 1000, max: 10, message: 'Demasiados intentos de inicio de sesión. Espera unos minutos.' });

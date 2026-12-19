@@ -1,6 +1,18 @@
-import pool from '../config/db.js';
+import pool from '../config/db.ts';
 import jsonwebtoken from 'jsonwebtoken';
 import dotenv from 'dotenv';
+import type { NextFunction, Request, RequestHandler, Response } from 'express';
+import { getJwtSecret } from '../config/jwt.ts';
+import type { PermisoRow, SessionUser } from '../types/db.ts';
+
+/** Extrae de la petición el id de un recurso (usuario dueño o mensaje). */
+export type ObtenerId = (req: Request) => number | Promise<number>;
+
+/** Contenido del JWT de sesión (el de verificación de correo solo lleva `user`). */
+interface SessionToken {
+    id?: unknown;
+    username?: string;
+}
 
 dotenv.config();
 
@@ -11,7 +23,7 @@ const ADMIN_ROLE_ID = process.env.ADMIN_ROLE_ID
   : 1;
 
 // Función para revisar la validez del token JWT y obtener información del usuario
-export async function revisarCookie(req) {
+export async function revisarCookie(req: Request): Promise<SessionUser | null> {
     try {
         const cookieHeader = req.headers.cookie;
 
@@ -25,13 +37,13 @@ export async function revisarCookie(req) {
         }
 
         const token = cookieJWT.slice(4);
-        const decodificada = jsonwebtoken.verify(token, process.env.JWT_SECRET, { algorithms: ['HS256'] });
+        const decodificada = jsonwebtoken.verify(token, getJwtSecret(), { algorithms: ['HS256'] }) as string | SessionToken;
         // Solo los tokens de sesión llevan id; el de verificación de correo no sirve aquí.
-        if (!decodificada || !Number.isInteger(decodificada.id)) {
+        if (!decodificada || typeof decodificada === 'string' || !Number.isInteger(decodificada.id)) {
             return null;
         }
 
-        const resultado = await pool.query(
+        const resultado = await pool.query<SessionUser>(
             'SELECT id, name, last_name, email, id_role, verificado, username FROM goldenmessages.users WHERE id = $1',
             [decodificada.id]
         );
@@ -43,14 +55,14 @@ export async function revisarCookie(req) {
         return resultado.rows[0];
     } catch (error) {
         // Un token caducado o manipulado es normal: no volcamos la traza.
-        console.warn('Cookie de sesión no válida:', error.message);
+        console.warn('Cookie de sesión no válida:', (error as Error).message);
         return null;
     }
 }
 
 // Middleware para permitir acceso solo a administradores.
 // La comprobación debe validar cookie + rol real del usuario.
-async function soloAdmin(req, res, next) {
+async function soloAdmin(req: Request, res: Response, next: NextFunction): Promise<void> {
     const usuario = await revisarCookie(req);
     if (!usuario) {
         return res.redirect("/");
@@ -68,7 +80,7 @@ async function soloAdmin(req, res, next) {
 // de una cuenta verificada. Cada módulo se controla después con verificarPermiso,
 // que lee los permisos por rol/usuario de la base de datos. Así los usuarios
 // normales (id_role 2) pueden usar su propio panel tras iniciar sesión.
-async function soloSesion(req, res, next) {
+async function soloSesion(req: Request, res: Response, next: NextFunction): Promise<void> {
     const usuario = await revisarCookie(req);
     if (!usuario || !usuario.verificado) {
         return res.redirect("/");
@@ -79,7 +91,7 @@ async function soloSesion(req, res, next) {
 }
 
 // Middleware para permitir acceso solo a rutas públicas si no está logueado
-async function soloPublico(req, res, next) {
+async function soloPublico(req: Request, res: Response, next: NextFunction): Promise<void> {
     const logueado = await revisarCookie(req);
     if (!logueado) {
         return next();
@@ -89,16 +101,17 @@ async function soloPublico(req, res, next) {
 
 // → ¿El usuario (ya resuelto por revisarCookie) es administrador?
 // admin = id_role 1 ; usuarios normales = id_role 2. Se detecta por rol.
-export function esAdmin(usuario) {
-    return Boolean(usuario) && usuario.id_role === ADMIN_ROLE_ID;
+export function esAdmin(usuario: Pick<SessionUser, 'id_role'> | null | undefined): boolean {
+    return usuario?.id_role === ADMIN_ROLE_ID;
 }
 
 // Middleware para rutas de API: exige sesión y adjunta el usuario a req.usuario.
 // Al no redirigir (a diferencia de soloAdmin), devuelve 401 JSON, apto para fetch().
-export async function requireAuth(req, res, next) {
+export async function requireAuth(req: Request, res: Response, next: NextFunction): Promise<void> {
     const usuario = await revisarCookie(req);
     if (!usuario) {
-        return res.status(401).json({ status: "Error", message: "No autorizado. Debes iniciar sesión." });
+        res.status(401).json({ status: "Error", message: "No autorizado. Debes iniciar sesión." });
+        return;
     }
     req.usuario = usuario;
     return next();
@@ -107,20 +120,20 @@ export async function requireAuth(req, res, next) {
 // Middleware que garantiza que el usuario autenticado sea dueño del recurso.
 // `obtenerId` extrae el id del dueño del recurso (ej. del body o del param).
 // Los administradores quedan exentos.
-export function verificarPropietario(obtenerId) {
+export function verificarPropietario(obtenerId: ObtenerId): RequestHandler {
     return async (req, res, next) => {
         const usuario = req.usuario;
         if (!usuario) {
             return res.status(401).json({ status: "Error", message: "No autorizado." });
         }
-        if (await esAdmin(usuario)) {
+        if (esAdmin(usuario)) {
             return next();
         }
 
-        let idRecurso;
+        let idRecurso: number;
         try {
             idRecurso = await obtenerId(req);
-        } catch (err) {
+        } catch {
             return res.status(500).json({ status: "Error", message: "Error verificando el recurso." });
         }
 
@@ -134,27 +147,26 @@ export function verificarPropietario(obtenerId) {
 
 // Middleware que valida que un mensaje pertenezca al usuario autenticado.
 // `obtenerMessageId` extrae el id del mensaje (param/body); consulta su user_id.
-export function verificarPropietarioMensaje(obtenerMessageId) {
+export function verificarPropietarioMensaje(obtenerMessageId: (req: Request) => number): RequestHandler {
     return async (req, res, next) => {
         const usuario = req.usuario;
         if (!usuario) {
             return res.status(401).json({ status: "Error", message: "No autorizado." });
         }
-        if (await esAdmin(usuario)) {
+        if (esAdmin(usuario)) {
             return next();
         }
 
-        let messageId;
         try {
-            messageId = obtenerMessageId(req);
-            const { rows } = await pool.query(
+            const messageId = obtenerMessageId(req);
+            const { rows } = await pool.query<{ user_id: number }>(
                 "SELECT user_id FROM goldenmessages.messages WHERE id = $1",
                 [messageId]
             );
             if (rows.length === 0 || Number(rows[0].user_id) !== Number(usuario.id)) {
                 return res.status(403).json({ status: "Error", message: "No tienes permiso sobre este mensaje." });
             }
-        } catch (err) {
+        } catch {
             return res.status(500).json({ status: "Error", message: "Error verificando el mensaje." });
         }
 
@@ -163,7 +175,7 @@ export function verificarPropietarioMensaje(obtenerMessageId) {
 }
 
 
-export function verificarPermiso(nombreModulo) {
+export function verificarPermiso(nombreModulo: string): RequestHandler {
     return async (req, res, next) => {
         try {
             // 1. Verificar usuario autenticado
@@ -193,7 +205,7 @@ export function verificarPermiso(nombreModulo) {
                 LIMIT 1;
             `;
 
-            const { rows } = await pool.query(query, [usuario.id, nombreModulo]);
+            const { rows } = await pool.query<Pick<PermisoRow, 'id' | 'nombre' | 'estado'>>(query, [usuario.id, nombreModulo]);
 
             // 3. Si no existe el módulo, denegamos
             if (rows.length === 0) {
@@ -227,16 +239,17 @@ export function verificarPermiso(nombreModulo) {
 }
 
 // Endpoint para obtener permisos
-export async function obtenerPermisos(req, res) {
+export async function obtenerPermisos(req: Request, res: Response): Promise<void> {
     const usuario = await revisarCookie(req);
     if (!usuario) {
-        return res.status(401).json({ status: "Error", message: "No autorizado" });
+        res.status(401).json({ status: "Error", message: "No autorizado" });
+        return;
     }
 
     try {
         // Obtener permisos del rol y del usuario
 // Obtener permisos del rol y del usuario
-    const permisosResultado = await pool.query(`
+    const permisosResultado = await pool.query<PermisoRow>(`
         SELECT 
             pa.id, 
             m.nombre,

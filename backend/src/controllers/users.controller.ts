@@ -1,13 +1,18 @@
-import pool from '../config/db.js';
-import { serializeUserPublic } from '../utils/serializeUserPublic.js';
-import { validateProfileUpdatePayload } from '../validators/validators.js';
+import pool from '../config/db.ts';
+import { serializeUserPublic } from '../utils/serializeUserPublic.ts';
+import { validateProfileUpdatePayload } from '../validators/validators.ts';
+import type { ProfileUpdatePayload } from '../validators/validators.ts';
+import type { Request, Response } from 'express';
+import type { UserRow } from '../types/db.ts';
+
+type UserIdParams = { id: string };
 
 
-export const getUserById = async (req, res) => {
+export const getUserById = async (req: Request<UserIdParams>, res: Response) => {
     try {
         const { id} = req.params;
 
-        const result = await pool.query(
+        const result = await pool.query<UserRow>(
             `SELECT name, last_name, email, username, username_public, telefono,
                     facebook_link, instagram_link, username_public_share,
                     banner_bg1, banner_bg2, banner_text1, banner_text2, id
@@ -46,9 +51,13 @@ const CAMPOS_EDITABLES = [
   "banner_bg2",
   "banner_text1",
   "banner_text2"
-];
+] as const satisfies readonly (keyof UserRow)[];
 
-export const updateUserById = async (req, res) => {
+type CampoEditable = (typeof CAMPOS_EDITABLES)[number];
+const esCampoEditable = (clave: string): clave is CampoEditable =>
+  (CAMPOS_EDITABLES as readonly string[]).includes(clave);
+
+export const updateUserById = async (req: Request<UserIdParams, unknown, ProfileUpdatePayload | undefined>, res: Response) => {
   try {
     const { id } = req.params;
     const campos = req.body; // 👉 aquí recibimos solo los cambios
@@ -69,9 +78,9 @@ export const updateUserById = async (req, res) => {
     // 🛡️ Whitelist: solo se aplican los campos permitidos. Cualquier intento
     // de modificar campos sensibles (id_role, password_hash, verificado, token…)
     // se ignora por completo.
-    const cambiosPermitidos = {};
+    const cambiosPermitidos: Partial<Record<CampoEditable, unknown>> = {};
     for (const key of Object.keys(campos)) {
-      if (CAMPOS_EDITABLES.includes(key)) {
+      if (esCampoEditable(key)) {
         cambiosPermitidos[key] = campos[key];
       }
     }
@@ -92,7 +101,7 @@ export const updateUserById = async (req, res) => {
                              facebook_link, instagram_link, username_public_share,
                              banner_bg1, banner_bg2, banner_text1, banner_text2`;
 
-    const result = await pool.query(query, [...values, id]);
+    const result = await pool.query<Omit<UserRow, 'password_hash' | 'token_verificacion' | 'verificado' | 'id_role' | 'created_at'>>(query, [...values, id]);
 
     res.json({
       message: "Usuario actualizado correctamente",

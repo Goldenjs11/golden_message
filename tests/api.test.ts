@@ -2,12 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import request from 'supertest';
-import { app } from '../backend/src/server.js';
-import { uploadRoot, publicUploadBase } from '../backend/src/config/uploads.js';
-import { serializeUserPublic } from '../backend/src/utils/serializeUserPublic.js';
-import { validateReactionPayload, validateMessageFilters } from '../backend/src/validators/validators.js';
-import { isMessageExpired } from '../backend/src/utils/messageAccess.js';
-import { crearOpcionesCors, construirConfigCors, normalizarOrigen } from '../backend/src/config/cors.js';
+import { app } from '../backend/src/server.ts';
+import { uploadRoot, publicUploadBase } from '../backend/src/config/uploads.ts';
+import { serializeUserPublic } from '../backend/src/utils/serializeUserPublic.ts';
+import { validateReactionPayload, validateMessageFilters } from '../backend/src/validators/validators.ts';
+import { isMessageExpired } from '../backend/src/utils/messageAccess.ts';
+import { crearOpcionesCors, construirConfigCors, normalizarOrigen } from '../backend/src/config/cors.ts';
 
 test('GET /health exposes application metadata and a valid service status payload', async () => {
   const response = await request(app).get('/health');
@@ -63,10 +63,12 @@ test('POST /api/messages returns 401 for missing session and 401 for an invalid 
   assert.equal(badSession.body.message, 'No autorizado. Debes iniciar sesión.');
 });
 
-test('package manifest exposes a lint script and ESLint dev dependency', () => {
-  const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url)));
+test('package manifest exposes lint and typecheck scripts with ESLint and TypeScript dev dependencies', () => {
+  const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
 
-  assert.equal(pkg.scripts.lint, 'eslint backend/src/**/*.js tests/**/*.js');
+  assert.equal(pkg.scripts.lint, 'eslint .');
+  assert.equal(pkg.scripts.typecheck, 'tsc');
+  assert.match(pkg.devDependencies.typescript ?? '', /^[~^]\d+\.\d+\.\d+$/);
   assert.match(pkg.devDependencies.eslint ?? '', /^\^\d+\.\d+\.\d+$/);
 });
 
@@ -76,7 +78,8 @@ test('upload directory and public upload base are resolved from configuration in
 });
 
 test('serializeUserPublic strips sensitive fields from the authentication payload contract', () => {
-  const profile = serializeUserPublic({
+  // Simula una fila completa de users: el serializador debe quedarse solo con lo público.
+  const fila = {
     id: 3,
     username: 'nemo',
     email: 'nemo@example.com',
@@ -85,7 +88,8 @@ test('serializeUserPublic strips sensitive fields from the authentication payloa
     verificado: false,
     token_verificacion: 'abc',
     telefono: '1234'
-  });
+  };
+  const profile: Record<string, unknown> = { ...serializeUserPublic(fila) };
 
   assert.equal(profile.id, 3);
   assert.equal(profile.username, 'nemo');
@@ -144,7 +148,7 @@ test('crearOpcionesCors allows the deployment origin exposed by Render and withh
     RENDER_EXTERNAL_URL: 'https://golden-message.onrender.com'
   });
 
-  const resolver = (valor) => new Promise((resolve, reject) => {
+  const resolver = (valor: string | undefined) => new Promise<boolean | undefined>((resolve, reject) => {
     origin(valor, (err, allowed) => (err ? reject(err) : resolve(allowed)));
   });
 
@@ -175,7 +179,7 @@ test('normalizarOrigen reduces any configured URL form to a comparable origin', 
 });
 
 test('serializeMessage never exposes the message password hash and flags whether one exists', async () => {
-  const { serializeMessage } = await import('../backend/src/utils/serializeMessage.js');
+  const { serializeMessage } = await import('../backend/src/utils/serializeMessage.ts');
 
   const protegido = serializeMessage({ id: 1, title: 'Hola', password: '$2b$10$hash' });
   assert.equal('password' in protegido, false);

@@ -1,4 +1,4 @@
-// backend/src/config/db.js
+// backend/src/config/db.ts
 import { Pool } from 'pg';
 import dotenv from 'dotenv';
 import path from 'path';
@@ -24,7 +24,7 @@ console.log("✅ DATABASE_URL detectada correctamente");
 //   verify    → TLS validando el certificado (recomendado en producción)
 //   no-verify → TLS sin validar el certificado (valor por defecto, compatible)
 //   disable   → sin TLS (solo redes privadas, p. ej. docker compose)
-function opcionesSsl(modo = process.env.DB_SSL || 'no-verify') {
+function opcionesSsl(modo: string = process.env.DB_SSL || 'no-verify'): false | { rejectUnauthorized: boolean } {
   if (modo === 'disable') return false;
   if (modo === 'verify') return { rejectUnauthorized: true };
   return { rejectUnauthorized: false };
@@ -35,7 +35,7 @@ const pool = new Pool({
   ssl: opcionesSsl()
 });
 // Manejo de errores global del pool
-pool.on('error', (err) => {
+pool.on('error', (err: Error) => {
   console.error('⚠️ Error en la conexión con la base de datos:', err.message);
 });
 
@@ -46,7 +46,7 @@ pool.on('error', (err) => {
     console.log('🚀 Conexión exitosa a la base de datos');
     client.release();
   } catch (err) {
-    console.error('❌ No se pudo conectar a la base de datos:', err.message);
+    console.error('❌ No se pudo conectar a la base de datos:', (err as Error).message);
     console.error('💡 Verifica que PostgreSQL esté activo, el usuario y contraseña sean correctos, y que el puerto 5432 esté disponible.');
     process.exit(1);
   }

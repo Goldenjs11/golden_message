@@ -1,5 +1,49 @@
-export function validateRegistration(payload) {
-  const errors = [];
+import type { ValidationResult } from '../types/validation.ts';
+import { REACTION_TYPES } from '../types/db.ts';
+
+export type { ValidationResult };
+
+// Los payloads llegan de req.body: los campos pueden faltar, por eso son opcionales.
+export interface RegistrationPayload {
+  email?: string;
+  user?: string;
+  password?: string;
+}
+
+export interface LoginPayload {
+  username?: string;
+  password?: string;
+}
+
+export interface MessagePayload {
+  title?: string;
+  user_id?: number | string;
+}
+
+export interface ReactionPayload {
+  reactionType?: string;
+  comment?: string | null;
+}
+
+export interface ProfileUpdatePayload {
+  username_public?: string;
+  name?: string;
+  last_name?: string;
+  facebook_link?: string;
+  instagram_link?: string;
+  username_public_share?: string | boolean;
+  [campo: string]: unknown;
+}
+
+export interface MessageFiltersPayload {
+  estado?: string;
+  startDate?: string;
+  endDate?: string;
+  usuario?: unknown;
+}
+
+export function validateRegistration(payload: RegistrationPayload | null | undefined): ValidationResult {
+  const errors: string[] = [];
 
   if (!payload || typeof payload !== 'object') {
     return { ok: false, errors: ['Payload inválido'] };
@@ -20,8 +64,8 @@ export function validateRegistration(payload) {
   return errors.length > 0 ? { ok: false, errors } : { ok: true, errors: [] };
 }
 
-export function validateLogin(payload) {
-  const errors = [];
+export function validateLogin(payload: LoginPayload | null | undefined): ValidationResult {
+  const errors: string[] = [];
 
   if (!payload || typeof payload !== 'object') {
     return { ok: false, errors: ['Payload inválido'] };
@@ -38,8 +82,8 @@ export function validateLogin(payload) {
   return errors.length > 0 ? { ok: false, errors } : { ok: true, errors: [] };
 }
 
-export function validateMessagePayload(payload) {
-  const errors = [];
+export function validateMessagePayload(payload: MessagePayload | null | undefined): ValidationResult {
+  const errors: string[] = [];
 
   if (!payload || typeof payload !== 'object') {
     return { ok: false, errors: ['Payload inválido'] };
@@ -56,14 +100,14 @@ export function validateMessagePayload(payload) {
   return errors.length > 0 ? { ok: false, errors } : { ok: true, errors: [] };
 }
 
-export function validateReactionPayload(payload) {
-  const errors = [];
+export function validateReactionPayload(payload: ReactionPayload | null | undefined): ValidationResult {
+  const errors: string[] = [];
 
   if (!payload || typeof payload !== 'object') {
     return { ok: false, errors: ['Payload inválido'] };
   }
 
-  const allowed = ['like', 'love', 'smile', 'clap', 'star'];
+  const allowed: readonly string[] = REACTION_TYPES;
   if (!payload.reactionType || !allowed.includes(payload.reactionType)) {
     errors.push('reactionType es obligatorio y debe ser uno de like, love, smile, clap o star');
   }
@@ -75,8 +119,8 @@ export function validateReactionPayload(payload) {
   return errors.length > 0 ? { ok: false, errors } : { ok: true, errors: [] };
 }
 
-export function validateProfileUpdatePayload(payload) {
-  const errors = [];
+export function validateProfileUpdatePayload(payload: ProfileUpdatePayload | null | undefined): ValidationResult {
+  const errors: string[] = [];
 
   if (!payload || typeof payload !== 'object') {
     return { ok: false, errors: ['Payload inválido'] };
@@ -114,8 +158,8 @@ export function validateProfileUpdatePayload(payload) {
   return errors.length > 0 ? { ok: false, errors } : { ok: true, errors: [] };
 }
 
-export function validateMessageFilters(payload) {
-  const errors = [];
+export function validateMessageFilters(payload: MessageFiltersPayload | null | undefined): ValidationResult {
+  const errors: string[] = [];
 
   if (!payload || typeof payload !== 'object') {
     return { ok: false, errors: ['Payload inválido'] };
@@ -147,7 +191,7 @@ export function validateMessageFilters(payload) {
 // permitiría ejecutar código en el origen de la app (XSS).
 const YOUTUBE_EMBED = /^https:\/\/(www\.)?youtube(-nocookie)?\.com\/embed\/[\w-]{6,20}(\?[\w\-=&%.]*)?$/;
 
-export function isSafeSongLink(value) {
+export function isSafeSongLink(value: unknown): boolean {
   if (value === undefined || value === null || value === '') {
     return true;
   }

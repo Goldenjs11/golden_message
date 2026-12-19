@@ -2,11 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import express from 'express';
 import request from 'supertest';
-import { app } from '../backend/src/server.js';
-import { rateLimit } from '../backend/src/middlewares/security.js';
-import { errorHandler } from '../backend/src/middlewares/errorHandler.js';
-import { isSafeSongLink } from '../backend/src/validators/validators.js';
-import { construirConfigCors } from '../backend/src/config/cors.js';
+import { app } from '../backend/src/server.ts';
+import { rateLimit } from '../backend/src/middlewares/security.ts';
+import { errorHandler } from '../backend/src/middlewares/errorHandler.ts';
+import { isSafeSongLink } from '../backend/src/validators/validators.ts';
+import { construirConfigCors } from '../backend/src/config/cors.ts';
 
 test('las respuestas llevan cabeceras de seguridad y no anuncian Express', async () => {
   const response = await request(app).get('/login');

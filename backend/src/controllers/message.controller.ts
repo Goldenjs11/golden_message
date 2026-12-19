@@ -1,14 +1,62 @@
-import pool from '../config/db.js';
+import pool from '../config/db.ts';
 import QRCode from 'qrcode';
 import bcryptjs from 'bcryptjs';
 import crypto from 'crypto';
-import { enviarMailNotificacionVisualizacionSimple } from '../utils/mail.service.js';
+import { enviarMailNotificacionVisualizacionSimple } from '../utils/mail.service.ts';
 import path from "path";
 import  { fileURLToPath } from "url";
-import { validateMessagePayload, validateReactionPayload, validateMessageFilters, isSafeSongLink } from '../validators/validators.js';
-import { createMessageService } from '../services/messageService.js';
-import { isMessageExpired } from '../utils/messageAccess.js';
-import { serializeMessage } from '../utils/serializeMessage.js';
+import { validateMessagePayload, validateReactionPayload, validateMessageFilters, isSafeSongLink } from '../validators/validators.ts';
+import { createMessageService } from '../services/messageService.ts';
+import { isMessageExpired } from '../utils/messageAccess.ts';
+import { serializeMessage } from '../utils/serializeMessage.ts';
+import type { Request, Response } from 'express';
+import type { Pool } from 'pg';
+import type { CreateMessageInput } from '../services/messageService.ts';
+import type {
+    MessageDetailInput,
+    MessageDetailRow,
+    MessageOwnerContact,
+    MessageRow,
+    PublicBanner,
+    ReactionType
+} from '../types/db.ts';
+
+type IdParams = { id: string };
+
+export interface UpdateMessageBody {
+    title?: string;
+    viewsLimit?: number | string;
+    expiresAt?: string;
+    status?: boolean | string;
+    password?: string;
+    link_song?: string | null;
+    startDate?: string | null;
+    compartido?: boolean | string;
+}
+
+export interface MessagesFilterBody {
+    idUsuario?: number | string;
+    messageCompleto?: boolean;
+    estado?: string;
+    startDate?: string;
+    endDate?: string;
+    usuario?: unknown;
+}
+
+export interface ReactionBody {
+    reactionType?: string;
+    viewerName?: unknown;
+    comment?: unknown;
+}
+
+export interface ReactionSummary {
+    counts: Record<ReactionType, number>;
+    selectedReaction: ReactionType | null;
+}
+
+type PasswordAccessResult =
+    | { success: true; user: MessageOwnerContact | undefined }
+    | { success: false; status: number; error: string; requierePassword?: boolean };
 // ⚡ Asegúrate de tener una fuente instalada o en ./fonts
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -17,9 +65,9 @@ const fontPath = path.join(__dirname, "../fonts/Story_Script/StoryScript-Regular
 
 // req.ip ya resuelve X-Forwarded-For según "trust proxy"; leer la cabecera a mano
 // deja que cualquiera falsee su IP (y con ella el hash de visitante).
-const getClientIp = (req) => req.ip || req.socket?.remoteAddress || null;
+const getClientIp = (req: Request): string | null => req.ip || req.socket?.remoteAddress || null;
 
-const registerMessageView = async (messageId, req) => {
+const registerMessageView = async (messageId: number, req: Request): Promise<void> => {
     const ipAddress = getClientIp(req);
     const userAgent = req.get("user-agent") || null;
 
@@ -30,7 +78,7 @@ const registerMessageView = async (messageId, req) => {
     );
 };
 
-const REACTION_TYPES = {
+const REACTION_TYPES: Record<ReactionType, string> = {
     like: "Me gusta",
     love: "Me encanta",
     smile: "Sonrisa",
@@ -38,7 +86,7 @@ const REACTION_TYPES = {
     star: "Especial"
 };
 
-const getViewerHash = (req) => {
+const getViewerHash = (req: Request): string => {
     const ipAddress = getClientIp(req) || "";
     const userAgent = req.get("user-agent") || "";
 
@@ -48,8 +96,8 @@ const getViewerHash = (req) => {
         .digest("hex");
 };
 
-const getMessageByHash = async (hashLinkId) => {
-    const { rows } = await pool.query(
+const getMessageByHash = async (hashLinkId: string): Promise<MessageRow | undefined> => {
+    const { rows } = await pool.query<MessageRow>(
         "SELECT * FROM goldenmessages.messages WHERE hash_link_id = $1",
         [hashLinkId]
     );
@@ -57,7 +105,7 @@ const getMessageByHash = async (hashLinkId) => {
     return rows[0];
 };
 
-const notifyMessageView = (user, message) => {
+const notifyMessageView = (user: MessageOwnerContact | undefined, message: Pick<MessageRow, 'title'>): void => {
     if (!user?.email) {
         return;
     }
@@ -69,12 +117,15 @@ const notifyMessageView = (user, message) => {
         fullName,
         message.title || "Mensaje sin título"
     ).catch((error) => {
-        console.error("Error al enviar correo de notificación:", error.message || error);
+        console.error("Error al enviar correo de notificación:", (error as Error).message || error);
     });
 };
 
-const getReactionSummary = async (messageId, viewerHash) => {
-    const { rows: countsRows } = await pool.query(
+const isReactionType = (valor: unknown): valor is ReactionType =>
+    typeof valor === "string" && Object.hasOwn(REACTION_TYPES, valor);
+
+const getReactionSummary = async (messageId: number, viewerHash: string | null): Promise<ReactionSummary> => {
+    const { rows: countsRows } = await pool.query<{ reaction_type: ReactionType; total: number }>(
         `SELECT reaction_type, COUNT(*)::int AS total
          FROM goldenmessages.message_reactions
          WHERE message_id = $1
@@ -82,18 +133,15 @@ const getReactionSummary = async (messageId, viewerHash) => {
         [messageId]
     );
 
-    const counts = Object.keys(REACTION_TYPES).reduce((acc, reactionType) => {
-        acc[reactionType] = 0;
-        return acc;
-    }, {});
+    const counts: Record<ReactionType, number> = { like: 0, love: 0, smile: 0, clap: 0, star: 0 };
 
     countsRows.forEach((row) => {
         counts[row.reaction_type] = row.total;
     });
 
-    let selectedReaction = null;
+    let selectedReaction: ReactionType | null = null;
     if (viewerHash) {
-        const { rows } = await pool.query(
+        const { rows } = await pool.query<{ reaction_type: ReactionType }>(
             `SELECT reaction_type
              FROM goldenmessages.message_reactions
              WHERE message_id = $1 AND viewer_hash = $2
@@ -107,7 +155,7 @@ const getReactionSummary = async (messageId, viewerHash) => {
 };
 
 // Crear mensaje y generar QR
-export const createMessage = async (req, res) => {
+export const createMessage = async (req: Request<object, unknown, CreateMessageInput>, res: Response) => {
     try {
         const body = req.body;
         const validation = validateMessagePayload({ title: body.title, user_id: body.user_id });
@@ -129,7 +177,7 @@ export const createMessage = async (req, res) => {
     }
 };
 
-export async function generarQRConTexto(link, texto) {
+export async function generarQRConTexto(link: string, texto?: string | null): Promise<string> {
   try {
   const { createCanvas, registerFont } = await import("canvas");
   registerFont(fontPath, { family: "StoryScript" });
@@ -186,7 +234,7 @@ export async function generarQRConTexto(link, texto) {
 
   return canvas.toDataURL();
   } catch (error) {
-    console.warn("No se pudo cargar canvas. Generando QR basico:", error.message);
+    console.warn("No se pudo cargar canvas. Generando QR basico:", (error as Error).message);
     return QRCode.toDataURL(link, {
       margin: 1,
       color: { dark: "#000000", light: "#ffffff" }
@@ -196,7 +244,7 @@ export async function generarQRConTexto(link, texto) {
 
 
 // Controlador para actualizar mensaje
-export const updateMessage = async (req, res) => {
+export const updateMessage = async (req: Request<IdParams, unknown, UpdateMessageBody>, res: Response) => {
     const { id } = req.params;
     const { title, viewsLimit, expiresAt, status, password, link_song, startDate, compartido } = req.body;
 
@@ -210,8 +258,8 @@ export const updateMessage = async (req, res) => {
             return res.status(400).json({ error: "link_song debe ser un enlace embed de YouTube (https://www.youtube.com/embed/...)" });
         }
 
-        let query;
-        let values;
+        let query: string;
+        let values: unknown[];
 
         if (password && password.trim() !== "") {
             // 👉 Si viene password, lo incluimos
@@ -250,7 +298,7 @@ export const updateMessage = async (req, res) => {
             values = [title, viewsLimit, expiresAt, status, link_song, startDate, compartido, id];
         }
 
-        const result = await pool.query(query, values);
+        const result = await pool.query<MessageRow>(query, values);
 
         if (result.rowCount === 0) {
             return res.status(404).json({ error: "Mensaje no encontrado" });
@@ -270,7 +318,7 @@ export const updateMessage = async (req, res) => {
 
 // Obtener todos los mensajes
 // Obtener todos los mensajes (simples o completos con detalles)
-export const getAllMessages = async (req, res) => {
+export const getAllMessages = async (req: Request<object, unknown, MessagesFilterBody>, res: Response) => {
     try {
         const { idUsuario, messageCompleto, estado, startDate, endDate, usuario } = req.body;
 
@@ -292,14 +340,15 @@ export const getAllMessages = async (req, res) => {
                OR (compartido = true AND estado = true)
             ORDER BY created_at DESC
         `;
-        const result = await pool.query(query, [idUsuario]);
-        let messages = result.rows;
+        type MessageSummary = Pick<MessageRow, 'id' | 'title' | 'estado' | 'compartido' | 'created_at' | 'link_song'>;
+        const result = await pool.query<MessageSummary>(query, [idUsuario]);
+        let messages: (MessageSummary & { details?: MessageDetailRow[] })[] = result.rows;
 
         // Si piden mensajes completos → anexar detalles de cada uno
         if (messageCompleto) {
             const mensajesConDetalles = [];
             for (const msg of messages) {
-                const { rows: detalles } = await pool.query(
+                const { rows: detalles } = await pool.query<MessageDetailRow>(
                     "SELECT * FROM goldenmessages.message_details WHERE message_id = $1 ORDER BY priority",
                     [msg.id]
                 );
@@ -322,11 +371,11 @@ export const getAllMessages = async (req, res) => {
 
 
 // Obtener un mensaje por ID
-export const getMessageById = async (req, res) => {
+export const getMessageById = async (req: Request<IdParams>, res: Response) => {
     try {
         const { id } = req.params;
 
-        const result = await pool.query(
+        const result = await pool.query<MessageRow>(
             'SELECT * FROM goldenmessages.messages WHERE id = $1 LIMIT 1',
             [id]
         );
@@ -344,11 +393,11 @@ export const getMessageById = async (req, res) => {
 
 
 // Obtener los detalles del mensaje por ID
-export const getMessageDetailsById = async (req, res) => {
+export const getMessageDetailsById = async (req: Request<IdParams>, res: Response) => {
     try {
         const { id } = req.params;
 
-        const result = await pool.query(
+        const result = await pool.query<MessageDetailRow>(
             'SELECT * FROM goldenmessages.message_details WHERE message_id = $1 order by priority',
             [id]
         );
@@ -368,10 +417,10 @@ export const getMessageDetailsById = async (req, res) => {
 
 
 // 📌 Obtener mensaje y permitir acceso con contraseña si se agotaron las vistas
-export const getMessage = async (req, res) => {
+export const getMessage = async (req: Request<IdParams, unknown, { password?: string } | undefined>, res: Response) => {
     try {
         const id = decodeURIComponent(req.params.id);
-        const password = req.method === "POST" ? req.body.password : null;
+        const password = req.method === "POST" ? req.body?.password : null;
 
         // 1. Validar ID
         if (!id) {
@@ -379,7 +428,7 @@ export const getMessage = async (req, res) => {
         }
 
         // 2. Buscar mensaje en la base de datos
-        const { rows } = await pool.query("SELECT * FROM goldenmessages.messages WHERE hash_link_id = $1", [id]);
+        const { rows } = await pool.query<MessageRow>("SELECT * FROM goldenmessages.messages WHERE hash_link_id = $1", [id]);
         const message = rows[0];
 
         // 2.1. Si no existe el mensaje, no tenemos email → no notificamos
@@ -388,7 +437,7 @@ export const getMessage = async (req, res) => {
         }
 
         // 🔹 Obtenemos datos del usuario creador para notificar SIEMPRE
-        const { rows: datesUsers } = await pool.query(
+        const { rows: datesUsers } = await pool.query<MessageOwnerContact>(
             "SELECT name, last_name, email FROM goldenmessages.users WHERE id = $1",
             [message.user_id]
         );
@@ -409,7 +458,7 @@ export const getMessage = async (req, res) => {
             // ✅ Convertir fecha de inicio a hora de Colombia
             const startDate = new Date(
                 new Date(
-                    typeof message.start_date.toISOString === "function"
+                    message.start_date instanceof Date
                         ? message.start_date.toISOString()
                         : message.start_date.replace(" ", "T") + "Z"
                 ).toLocaleString("en-US", { timeZone: "America/Bogota" })
@@ -425,7 +474,7 @@ export const getMessage = async (req, res) => {
             if (ahoraColombia < startDate.getTime()) {
                 notifyMessageView(user, message);
 
-                const options = {
+                const options: Intl.DateTimeFormatOptions = {
                     year: 'numeric',
                     month: 'long',
                     day: 'numeric',
@@ -468,8 +517,10 @@ export const getMessage = async (req, res) => {
 
 
         // 6. Verificar límite de vistas
-        let vistasRestantes = Math.max(message.max_views - message.views_count, 0);
-        if (!accesoConPassword && message.views_count >= message.max_views) {
+        // max_views puede ser NULL en la BD; JavaScript lo trataba como 0 y se mantiene igual.
+        const maxViews = message.max_views ?? 0;
+        let vistasRestantes = Math.max(maxViews - message.views_count, 0);
+        if (!accesoConPassword && message.views_count >= maxViews) {
             notifyMessageView(user, message);
 
             if (message.password) {
@@ -497,12 +548,12 @@ export const getMessage = async (req, res) => {
         }
 
         // 8. Obtener detalles
-        const { rows: messagedetails } = await pool.query(
+        const { rows: messagedetails } = await pool.query<MessageDetailRow>(
             "SELECT * FROM goldenmessages.message_details WHERE message_id = $1",
             [message.id]
         );
         
-        const { rows: [banerUser] } = await pool.query(
+        const { rows: [banerUser] } = await pool.query<PublicBanner>(
         `SELECT username_public, instagram_link, facebook_link,
                 banner_bg1, banner_bg2, banner_text1, banner_text2
         FROM goldenmessages.users
@@ -527,7 +578,7 @@ export const getMessage = async (req, res) => {
 
 
 // 🔹 Función para validar contraseña y enviar notificación
-export const getMessageReactions = async (req, res) => {
+export const getMessageReactions = async (req: Request<IdParams>, res: Response) => {
     try {
         const id = decodeURIComponent(req.params.id);
 
@@ -549,7 +600,7 @@ export const getMessageReactions = async (req, res) => {
     }
 };
 
-export const saveMessageReaction = async (req, res) => {
+export const saveMessageReaction = async (req: Request<IdParams, unknown, ReactionBody>, res: Response) => {
     try {
         const id = decodeURIComponent(req.params.id);
         const { reactionType, viewerName, comment } = req.body;
@@ -558,12 +609,12 @@ export const saveMessageReaction = async (req, res) => {
             return res.status(400).json({ success: false, error: "ID de mensaje no proporcionado" });
         }
 
-        const validation = validateReactionPayload({ reactionType, comment });
+        const validation = validateReactionPayload({ reactionType, comment: typeof comment === "string" ? comment : null });
         if (!validation.ok) {
             return res.status(400).json({ success: false, error: validation.errors.join('. ') });
         }
 
-        if (!REACTION_TYPES[reactionType]) {
+        if (!isReactionType(reactionType)) {
             return res.status(400).json({ success: false, error: "Reaccion no valida" });
         }
 
@@ -610,7 +661,7 @@ export const saveMessageReaction = async (req, res) => {
     }
 };
 
-export const deleteMessageReaction = async (req, res) => {
+export const deleteMessageReaction = async (req: Request<IdParams>, res: Response) => {
     try {
         const id = decodeURIComponent(req.params.id);
 
@@ -644,20 +695,24 @@ export const deleteMessageReaction = async (req, res) => {
     }
 };
 
-const handlePasswordAccess = async (password, message, pool) => {
+const handlePasswordAccess = async (
+    password: string | null | undefined,
+    message: MessageRow,
+    pool: Pool
+): Promise<PasswordAccessResult> => {
     // 1. Validar que la contraseña haya sido enviada
     if (!password) {
         return { success: false, status: 403, requierePassword: true, error: "Este mensaje alcanzó el máximo de vistas, ingresa la contraseña para verlo" };
     }
 
     // 2. Verificar si la contraseña coincide
-    const isMatch = await bcryptjs.compare(password, message.password);
+    const isMatch = await bcryptjs.compare(password, message.password ?? "");
     if (!isMatch) {
         return { success: false, status: 401, error: "Contraseña incorrecta" };
     }
 
     // 3. Obtener datos del usuario creador
-    const { rows: datesUsers } = await pool.query(
+    const { rows: datesUsers } = await pool.query<MessageOwnerContact>(
         "SELECT name, last_name, email FROM goldenmessages.users WHERE id = $1",
         [message.user_id]
     );
@@ -670,7 +725,7 @@ const handlePasswordAccess = async (password, message, pool) => {
 
 
 
-export const saveMessageDetails = async (req, res) => {
+export const saveMessageDetails = async (req: Request<object, unknown, { message_id?: number | string; details?: MessageDetailInput[] }>, res: Response) => {
     try {
         const { message_id, details } = req.body;
 
@@ -705,7 +760,7 @@ export const saveMessageDetails = async (req, res) => {
                 det.text_color2
             ];
 
-            const result = await pool.query(query, values);
+            const result = await pool.query<Pick<MessageDetailRow, 'id'>>(query, values);
             return result.rows[0];
         });
 
@@ -724,7 +779,7 @@ export const saveMessageDetails = async (req, res) => {
 };
 
 
-export const updateDetails = async (req, res) => {
+export const updateDetails = async (req: Request<{ messageId: string }, unknown, { details?: MessageDetailInput[] }>, res: Response) => {
     const { messageId } = req.params;
     const { details } = req.body;
 
@@ -735,12 +790,12 @@ export const updateDetails = async (req, res) => {
 
     try {
         // Primero, eliminamos los detalles existentes que ya no están en el array
-        const existingDetails = await pool.query(
+        const existingDetails = await pool.query<Pick<MessageDetailRow, 'id'>>(
             "SELECT id FROM goldenmessages.message_details WHERE message_id = $1",
             [messageId]
         );
 
-        const incomingIds = details.filter(d => d.id).map(d => parseInt(d.id, 10));
+        const incomingIds = details.filter(d => d.id).map(d => parseInt(String(d.id), 10));
         const idsDelMensaje = new Set(existingDetails.rows.map(row => row.id));
 
         // Un id que no pertenece a este mensaje sería un detalle de otro usuario (IDOR).
@@ -814,7 +869,7 @@ export const updateDetails = async (req, res) => {
 
 
 // Compartir un mensaje con una lista de amigos
-export const shareMessageWithFriends = async (req, res) => {
+export const shareMessageWithFriends = async (req: Request<IdParams, unknown, { recipientIds?: (number | string)[] }>, res: Response) => {
     try {
         const { id } = req.params; // id del mensaje
         const { recipientIds } = req.body; // array de ids de usuario
@@ -842,7 +897,7 @@ export const shareMessageWithFriends = async (req, res) => {
 };
  
 // Mensajes que mis amigos me compartieron directamente
-export const getMessagesSharedWithMe = async (req, res) => {
+export const getMessagesSharedWithMe = async (req: Request<{ userId: string }>, res: Response) => {
     try {
         const { userId } = req.params;
  

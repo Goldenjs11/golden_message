@@ -1,4 +1,5 @@
 import { Resend } from "resend";
+import type { CreateEmailResponse } from "resend";
 import dotenv from "dotenv";
 import path from "path";
 import { fileURLToPath } from "url";
@@ -8,13 +9,22 @@ const __dirname = path.dirname(__filename);
 
 dotenv.config({ path: path.join(__dirname, "../../.env") });
 
-let resendClient;
+let resendClient: Resend | undefined;
+
+/** Lo que devuelve Resend ({ data, error }); con error propio si falta la API key o falla la red. */
+export type MailResult = CreateEmailResponse | { data: null; error: { message: string } };
+
+interface Correo {
+    to: string;
+    subject: string;
+    html: string;
+}
 
 // Remitente por defecto: cuenta noreply del dominio goldenxfinance.com (debe estar verificado en Resend).
 const REMITENTE = process.env.RESEND_FROM || "Golden Message <noreply@goldenxfinance.com>";
 const APP_URL = (process.env.APP_URL || "https://golden-message.onrender.com").replace(/\/$/, "");
 
-function getResendClient() {
+function getResendClient(): Resend | null {
     if (!process.env.RESEND_API_KEY) {
         return null;
     }
@@ -26,7 +36,7 @@ function getResendClient() {
     return resendClient;
 }
 
-async function enviarConResend({ to, subject, html }) {
+async function enviarConResend({ to, subject, html }: Correo): Promise<MailResult> {
     const resend = getResendClient();
 
     if (!resend) {
@@ -46,12 +56,12 @@ async function enviarConResend({ to, subject, html }) {
     } catch (error) {
         return {
             data: null,
-            error: { message: error.message || "Error enviando correo con Resend" }
+            error: { message: (error instanceof Error && error.message) || "Error enviando correo con Resend" }
         };
     }
 }
 
-export async function enviarMailVerificacion(direccion, token) {
+export async function enviarMailVerificacion(direccion: string, token: string): Promise<MailResult> {
     return await enviarConResend({
         to: direccion,
         subject: "Verificacion de la nueva cuenta registrada",
@@ -59,7 +69,7 @@ export async function enviarMailVerificacion(direccion, token) {
     });
 }
 
-function crearMailVerificacion(token) {
+function crearMailVerificacion(token: string): string {
     return `
 <!DOCTYPE html>
 <html lang="en">
@@ -128,10 +138,10 @@ function crearMailVerificacion(token) {
 }
 
 function crearMailRestablecerContrasena(
-    usuarioNombre,
-    nombreUsuarioQueCambioContrasena,
-    rolUsuarioQueCambioContrasena
-) {
+    usuarioNombre: string,
+    nombreUsuarioQueCambioContrasena: string,
+    rolUsuarioQueCambioContrasena: string
+): string {
     let cuerpo = `
       <!DOCTYPE html>
     <html lang="en">
@@ -176,11 +186,11 @@ function crearMailRestablecerContrasena(
 }
 
 export async function enviarMailRestablecerContrasena(
-    usuarioCorreo,
-    usuarioNombre,
-    nombreUsuarioQueCambioContrasena,
-    rolUsuarioQueCambioContrasena
-) {
+    usuarioCorreo: string,
+    usuarioNombre: string,
+    nombreUsuarioQueCambioContrasena: string,
+    rolUsuarioQueCambioContrasena: string
+): Promise<MailResult> {
     return await enviarConResend({
         to: usuarioCorreo,
         subject: "Notificación de restablecimiento de contraseña",
@@ -192,7 +202,7 @@ export async function enviarMailRestablecerContrasena(
     });
 }
 
-function crearMailGenerico(asunto, mensaje) {
+function crearMailGenerico(asunto: string, mensaje: string): string {
     return `
       <!DOCTYPE html>
       <html lang="en">
@@ -219,7 +229,7 @@ function crearMailGenerico(asunto, mensaje) {
       `;
 }
 
-export async function enviarMailGenerico(correo, asunto, mensaje) {
+export async function enviarMailGenerico(correo: string, asunto: string, mensaje: string): Promise<MailResult> {
     return await enviarConResend({
         to: correo,
         subject: asunto,
@@ -227,7 +237,7 @@ export async function enviarMailGenerico(correo, asunto, mensaje) {
     });
 }
 
-function crearMailNotificacionVisualizacionSimple(nombreCreador, tituloMensaje) {
+function crearMailNotificacionVisualizacionSimple(nombreCreador: string, tituloMensaje: string): string {
     return `
     <!DOCTYPE html>
     <html lang="es">
@@ -285,10 +295,10 @@ function crearMailNotificacionVisualizacionSimple(nombreCreador, tituloMensaje) 
 }
 
 export async function enviarMailNotificacionVisualizacionSimple(
-    correoCreador,
-    nombreCreador,
-    tituloMensaje
-) {
+    correoCreador: string,
+    nombreCreador: string,
+    tituloMensaje: string
+): Promise<MailResult> {
     return await enviarConResend({
         to: correoCreador,
         subject: "Notificación: alguien está viendo tu mensaje",

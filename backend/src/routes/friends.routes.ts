@@ -5,7 +5,7 @@ import {
     respondFriendRequest,
     getFriends,
     getPendingRequests
-} from '../controllers/friends.controller.js';
+} from '../controllers/friends.controller.ts';
 
 const router = Router();
 
