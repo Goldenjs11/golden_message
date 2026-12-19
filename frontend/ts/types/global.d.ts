@@ -37,6 +37,8 @@ declare global {
     background_color2: string | null;
     text_color: string | null;
     text_color2: string | null;
+    /** Id de ANIMACIONES (core/apariencia.ts); null = máquina de escribir. */
+    animation?: string | null;
   }
 
   /** Mensaje sin el hash de la contraseña (serializeMessage en el backend). */
@@ -55,6 +57,8 @@ declare global {
     link: string | null;
     qr_code: string | null;
     hash_link_id: string | null;
+    /** Id de TEMAS (core/apariencia.ts); null = clásico. */
+    theme?: string | null;
     created_at: string;
     updated_at?: string;
     details?: DetalleMensaje[];
@@ -110,7 +114,49 @@ declare global {
     PlayerState: { PLAYING: number };
   }
 
+  type IdAnimacion = 'typewriter' | 'fade' | 'slide' | 'words' | 'bounce' | 'glow';
+  type IdTema = 'classic' | 'romantic' | 'birthday' | 'elegant' | 'neon' | 'nature';
+  type AmbienteTema = 'none' | 'hearts' | 'confetti' | 'sparkles' | 'stars' | 'petals';
+
+  interface AnimacionMensaje {
+    id: IdAnimacion;
+    nombre: string;
+    descripcion: string;
+  }
+
+  /** Colores y fuente que el tema propone para los detalles nuevos. */
+  interface ColoresTema {
+    fondo1: string;
+    fondo2: string;
+    texto1: string;
+    texto2: string;
+    fuente: string;
+  }
+
+  interface TemaMensaje {
+    id: IdTema;
+    nombre: string;
+    descripcion: string;
+    ambiente: AmbienteTema;
+    colores: ColoresTema;
+  }
+
+  /** Catálogo de animaciones y temas (ts/core/apariencia.ts). */
+  interface GmApariencia {
+    ANIMACIONES: AnimacionMensaje[];
+    TEMAS: TemaMensaje[];
+    ANIMACION_POR_DEFECTO: IdAnimacion;
+    TEMA_POR_DEFECTO: IdTema;
+    normalizarAnimacion(valor: unknown): IdAnimacion;
+    normalizarTema(valor: unknown): IdTema;
+    obtenerTema(valor: unknown): TemaMensaje;
+    animarTexto(elemento: HTMLElement, texto: string, animacion: unknown, alTerminar?: () => void): () => void;
+    aplicarTema(raiz: HTMLElement, tema: unknown): void;
+    iniciarAmbiente(contenedor: HTMLElement, tema: unknown): () => void;
+  }
+
   interface Window {
+    gmApariencia?: GmApariencia;
     gmTheme?: { aplicarTema(tema: string): void; alternarTema(): void };
     onYouTubeIframeAPIReady?: () => void;
     YT?: YTNamespace;

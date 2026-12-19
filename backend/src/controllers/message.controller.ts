@@ -5,7 +5,7 @@ import crypto from 'crypto';
 import { enviarMailNotificacionVisualizacionSimple } from '../utils/mail.service.ts';
 import path from "path";
 import  { fileURLToPath } from "url";
-import { validateMessagePayload, validateReactionPayload, validateMessageFilters, isSafeSongLink } from '../validators/validators.ts';
+import { validateMessagePayload, validateReactionPayload, validateMessageFilters, isSafeSongLink, isValidTheme, isValidAnimation, themeOrNull, animationOrNull, THEME_ERROR, ANIMATION_ERROR } from '../validators/validators.ts';
 import { createMessageService } from '../services/messageService.ts';
 import { isMessageExpired } from '../utils/messageAccess.ts';
 import { serializeMessage } from '../utils/serializeMessage.ts';
@@ -32,6 +32,7 @@ export interface UpdateMessageBody {
     link_song?: string | null;
     startDate?: string | null;
     compartido?: boolean | string;
+    theme?: string | null;
 }
 
 export interface MessagesFilterBody {
@@ -168,6 +169,10 @@ export const createMessage = async (req: Request<object, unknown, CreateMessageI
             return res.status(400).json({ status: "Error", message: "link_song debe ser un enlace embed de YouTube (https://www.youtube.com/embed/...)" });
         }
 
+        if (!isValidTheme(body.theme)) {
+            return res.status(400).json({ status: "Error", message: THEME_ERROR });
+        }
+
         const result = await createMessageService(body);
 
         return res.json({ message: serializeMessage(result.message), messages: "Mensaje creado correctamente", link: result.link, qrUrl: result.qrUrl });
@@ -246,7 +251,7 @@ export async function generarQRConTexto(link: string, texto?: string | null): Pr
 // Controlador para actualizar mensaje
 export const updateMessage = async (req: Request<IdParams, unknown, UpdateMessageBody>, res: Response) => {
     const { id } = req.params;
-    const { title, viewsLimit, expiresAt, status, password, link_song, startDate, compartido } = req.body;
+    const { title, viewsLimit, expiresAt, status, password, link_song, startDate, compartido, theme } = req.body;
 
     try {
         // Validar campos obligatorios (excepto password que es opcional en actualización)
@@ -257,6 +262,12 @@ export const updateMessage = async (req: Request<IdParams, unknown, UpdateMessag
         if (!isSafeSongLink(link_song)) {
             return res.status(400).json({ error: "link_song debe ser un enlace embed de YouTube (https://www.youtube.com/embed/...)" });
         }
+
+        if (!isValidTheme(theme)) {
+            return res.status(400).json({ error: THEME_ERROR });
+        }
+        // Sin theme en el cuerpo (clientes antiguos) se conserva el tema guardado.
+        const nuevoTema = themeOrNull(theme);
 
         let query: string;
         let values: unknown[];
@@ -275,11 +286,12 @@ export const updateMessage = async (req: Request<IdParams, unknown, UpdateMessag
                     link_song = $6,
                     start_date = $7,
                     compartido = $8,
+                    theme = COALESCE($10, theme),
                     updated_at = NOW()
                 WHERE id = $9
                 RETURNING *;
             `;
-            values = [title, viewsLimit, expiresAt, status, hashedPassword, link_song, startDate, compartido, id];
+            values = [title, viewsLimit, expiresAt, status, hashedPassword, link_song, startDate, compartido, id, nuevoTema];
         } else {
             // 👉 Si no viene password, no lo actualizamos
             query = `
@@ -291,11 +303,12 @@ export const updateMessage = async (req: Request<IdParams, unknown, UpdateMessag
                     link_song = $5,
                     start_date = $6,
                     compartido = $7,
+                    theme = COALESCE($9, theme),
                     updated_at = NOW()
                 WHERE id = $8
                 RETURNING *;
             `;
-            values = [title, viewsLimit, expiresAt, status, link_song, startDate, compartido, id];
+            values = [title, viewsLimit, expiresAt, status, link_song, startDate, compartido, id, nuevoTema];
         }
 
         const result = await pool.query<MessageRow>(query, values);
@@ -334,13 +347,13 @@ export const getAllMessages = async (req: Request<object, unknown, MessagesFilte
 
         // Traemos mensajes base
         const query = `
-            SELECT id, title, estado, compartido, created_at, link_song
+            SELECT id, title, estado, compartido, created_at, link_song, theme
             FROM goldenmessages.messages
             WHERE user_id = $1
                OR (compartido = true AND estado = true)
             ORDER BY created_at DESC
         `;
-        type MessageSummary = Pick<MessageRow, 'id' | 'title' | 'estado' | 'compartido' | 'created_at' | 'link_song'>;
+        type MessageSummary = Pick<MessageRow, 'id' | 'title' | 'estado' | 'compartido' | 'created_at' | 'link_song' | 'theme'>;
         const result = await pool.query<MessageSummary>(query, [idUsuario]);
         let messages: (MessageSummary & { details?: MessageDetailRow[] })[] = result.rows;
 
@@ -734,15 +747,19 @@ export const saveMessageDetails = async (req: Request<object, unknown, { message
             return res.status(400).json({ success: false, message: "Faltan los detalles o el ID del mensaje" });
         }
 
+        if (details.some((det) => !isValidAnimation(det?.animation))) {
+            return res.status(400).json({ success: false, message: ANIMATION_ERROR });
+        }
+
         // Insertar cada detalle en la base de datos
         const inserts = details.map(async (det) => {
             const query = `
                 INSERT INTO goldenmessages.message_details (
                     message_id, detail, position, priority,
                     display_time, font_size, font_family,
-                    background_color, background_color2, text_color, text_color2, created_at
+                    background_color, background_color2, text_color, text_color2, animation, created_at
                 )
-                VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,NOW())
+                VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,NOW())
                 RETURNING id
             `;
 
@@ -757,7 +774,8 @@ export const saveMessageDetails = async (req: Request<object, unknown, { message
                 det.background_color,
                 det.background_color2,
                 det.text_color,
-                det.text_color2
+                det.text_color2,
+                animationOrNull(det.animation)
             ];
 
             const result = await pool.query<Pick<MessageDetailRow, 'id'>>(query, values);
@@ -786,6 +804,10 @@ export const updateDetails = async (req: Request<{ messageId: string }, unknown,
 
     if (!Array.isArray(details)) {
         return res.status(400).json({ message: "details debe ser un arreglo" });
+    }
+
+    if (details.some((d) => !isValidAnimation(d?.animation))) {
+        return res.status(400).json({ message: ANIMATION_ERROR });
     }
 
     try {
@@ -820,7 +842,8 @@ export const updateDetails = async (req: Request<{ messageId: string }, unknown,
                 await pool.query(
                     `UPDATE goldenmessages.message_details 
                      SET detail = $1, position = $2, priority = $3, display_time = $4,
-                         font_size = $5, font_family = $6, background_color = $7, background_color2 = $8, text_color = $9 , text_color2 = $10
+                         font_size = $5, font_family = $6, background_color = $7, background_color2 = $8, text_color = $9 , text_color2 = $10,
+                         animation = $13
                      WHERE id = $11 AND message_id = $12`,
                     [
                         d.detail,
@@ -834,15 +857,16 @@ export const updateDetails = async (req: Request<{ messageId: string }, unknown,
                         d.text_color,
                         d.text_color2,
                         d.id,
-                        messageId
+                        messageId,
+                        animationOrNull(d.animation)
                     ]
                 );
             } else {
                 // Insertamos nuevos
                 await pool.query(
                     `INSERT INTO goldenmessages.message_details 
-                     (message_id, detail, position, priority, display_time, font_size, font_family, background_color, background_color2, text_color, text_color2)
-                     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9, $10, $11)`,
+                     (message_id, detail, position, priority, display_time, font_size, font_family, background_color, background_color2, text_color, text_color2, animation)
+                     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9, $10, $11, $12)`,
                     [
                         messageId,
                         d.detail,
@@ -854,7 +878,8 @@ export const updateDetails = async (req: Request<{ messageId: string }, unknown,
                         d.background_color,
                         d.background_color2,
                         d.text_color,
-                        d.text_color2
+                        d.text_color2,
+                        animationOrNull(d.animation)
                     ]
                 );
             }

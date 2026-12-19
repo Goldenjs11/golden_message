@@ -13,11 +13,12 @@ Aplícalos en este orden:
 | 1 | `database/schema.sql` | Crea el esquema, todas las tablas base y los módulos/permisos por defecto del panel |
 | 2 | `database/message_reactions.sql` | Crea `message_reactions` con sus índices |
 | 3 | `database/message_reactions_add_comment_fields.sql` | Migración: añade `viewer_name` y `comment` a `message_reactions` (no hace nada si ya existen) |
+| 4 | `database/message_appearance.sql` | Migración: añade `messages.theme` y `message_details.animation` (no hace nada si ya existen) |
 
 Todos son idempotentes (`IF NOT EXISTS`, `ON CONFLICT DO NOTHING`), se pueden volver a ejecutar.
 
 ```bash
-for f in schema message_reactions message_reactions_add_comment_fields; do
+for f in schema message_reactions message_reactions_add_comment_fields message_appearance; do
   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "database/$f.sql"
 done
 ```
@@ -59,10 +60,11 @@ Un mensaje compartible.
 | `link_song` | Enlace de música |
 | `compartido` | Visible en los listados de otros usuarios |
 | `link`, `qr_code`, `hash_link_id` | Enlace público, QR en base64 y el hash que identifica el mensaje en la URL pública (indexado) |
+| `theme` | Tema visual: `classic`, `romantic`, `birthday`, `elegant`, `neon` o `nature`. `NULL` se muestra como `classic` |
 
 ### `message_details`
 
-Bloques de contenido de un mensaje: `detail` (texto), `position`, `priority` (orden), `display_time`, `font_size`, `font_family`, `background_color(2)` y `text_color(2)`.
+Bloques de contenido de un mensaje: `detail` (texto), `position`, `priority` (orden), `display_time`, `font_size`, `font_family`, `background_color(2)`, `text_color(2)` y `animation` (efecto de entrada: `typewriter`, `fade`, `slide`, `words`, `bounce` o `glow`; `NULL` se muestra como `typewriter`).
 
 ### `message_views`
 

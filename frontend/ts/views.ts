@@ -29,6 +29,8 @@ interface RespuestaReacciones {
 
 // Los elementos que se buscan por id existen en views_mensajes.html o los crea este script.
 const porId = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
+// Catálogo de animaciones y temas: lo publica /js/core/apariencia.js, que se carga antes.
+const apariencia = window.gmApariencia!;
 
 let messageDetails: DetalleMensaje[] = [];    // Mensajes completos
 let groupedMessages: DetalleMensaje[][] = [];     // Mensajes agrupados por position
@@ -127,6 +129,7 @@ function cargarMensaje(): void {
             porId('contadorDisponibilidad').classList.add('d-none');
 
             const { message, messagedetails, banerUser, reactions } = data.content!;
+            aplicarTemaMensaje(message.theme);
             messageLinkSong = message.link_song;
             datosBanerUsuario = banerUser;
             currentReactions = normalizarReacciones(reactions);
@@ -323,21 +326,10 @@ function agruparPorPosition(mensajes: DetalleMensaje[]): DetalleMensaje[][] {
         .map(pos => grupos[pos]);
 }
 
-// Función para animar texto con efecto máquina de escribir
-function escribirTexto(elemento: HTMLElement, texto: string, velocidad = 40, callback?: () => void): void {
-    let i = 0;
-    elemento.textContent = "";
-
-    function escribir() {
-        if (i < texto.length) {
-            elemento.textContent += texto.charAt(i);
-            i++;
-            setTimeout(escribir, velocidad);
-        } else if (callback) {
-            callback();
-        }
-    }
-    escribir();
+// Tema visual del mensaje: colores de la página y partículas de ambiente.
+function aplicarTemaMensaje(tema: string | null | undefined): void {
+    apariencia.aplicarTema(document.body, tema);
+    apariencia.iniciarAmbiente(document.body, tema);
 }
 
 // Mostrar grupo de mensajes
@@ -440,10 +432,10 @@ if (!porId("contenedorMensajes")) {
         msgDiv.appendChild(textoElemento);
         contenedorMensajes.appendChild(msgDiv);
 
-        // Animación máquina de escribir
+        // Animación de entrada elegida para esta parte (máquina de escribir por defecto)
         setTimeout(() => {
             msgDiv.classList.remove("opacity-0");
-            escribirTexto(textoElemento, msg.detail ?? "", 35, () => {
+            apariencia.animarTexto(textoElemento, msg.detail ?? "", msg.animation, () => {
                 mensajesCompletados++;
 
                 if (mensajesCompletados === mensajesOrdenados.length) {
@@ -543,6 +535,7 @@ function mostrarModalPassword(messageId: string): void {
 
 // 🔹 Nueva función para actualizar la vista con los datos del mensaje desbloqueado
 function actualizarVistaConMensaje(message: Mensaje, messagedetails: DetalleMensaje[], banerUser: BannerUsuario | undefined, vistasRestantes: number): void {
+    aplicarTemaMensaje(message.theme);
     messageDetails = messagedetails;
     groupedMessages = agruparPorPosition(messageDetails);
     datosBanerUsuario = banerUser;

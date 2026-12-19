@@ -2,7 +2,7 @@
 /* exported nuevoMensaje */ // se llama desde onclick en menu.html
 
 /** Mensaje del listado completo (POST /api/messages con messageCompleto). */
-type MensajeMenu = Pick<Mensaje, 'id' | 'title' | 'estado' | 'compartido' | 'created_at' | 'link_song'> & {
+type MensajeMenu = Pick<Mensaje, 'id' | 'title' | 'estado' | 'compartido' | 'created_at' | 'link_song' | 'theme'> & {
   details?: DetalleMensaje[];
   // openMessage los lee, pero la API no los envía (se muestran como "undefined").
   owner?: string;
@@ -15,6 +15,9 @@ interface ContactoDemo {
   name: string;
   subtitle: string;
 }
+
+// Catálogo de animaciones y temas: lo publica /js/core/apariencia.js, que se carga antes.
+const apariencia = window.gmApariencia!;
 
 let idUsuarioA: number | null = null;
 let messagesd: { success?: boolean; messages?: MensajeMenu[] } = {};
@@ -162,6 +165,11 @@ filteredCatalogoMessages.forEach(m => {
 
   el.onclick = () => openMessage(m);
   messagesList.appendChild(el);
+
+  // La vista previa usa el tema del mensaje (colores y partículas dentro de la tarjeta)
+  const escenario = el.querySelector<HTMLElement>('.card-msg-stage')!;
+  escenario.classList.add('gm-theme-preview');
+  apariencia.aplicarTema(escenario, m.theme);
 
   // Guardamos los detalles para usarlos en el observer
   el.dataset.details = JSON.stringify(m.details);
@@ -394,10 +402,10 @@ function mostrarGrupo(messageDetails: DetalleMensaje[], index: number, idMessage
     msgDiv.appendChild(textoElemento);
     contenedorMensajes.appendChild(msgDiv);
 
-    // Animación máquina de escribir
+    // Animación de entrada elegida para esta parte
     setTimeout(() => {
       msgDiv.classList.remove("opacity-0");
-      escribirTexto(textoElemento, msg.detail ?? "", 35, () => {
+      apariencia.animarTexto(textoElemento, msg.detail ?? "", msg.animation, () => {
         mensajesCompletados++;
 
         setTimeout(() => {
@@ -419,32 +427,6 @@ function mostrarGrupo(messageDetails: DetalleMensaje[], index: number, idMessage
     }, idx * 300);
   });
 }
-
-
-
-
-
-
-// Función para animar texto con efecto máquina de escribir
-function escribirTexto(elemento: HTMLElement, texto: string, velocidad = 40, callback?: () => void): void {
-  let i = 0;
-  elemento.textContent = "";
-
-  function escribir() {
-    if (i < texto.length) {
-      elemento.textContent += texto.charAt(i);
-      i++;
-      setTimeout(escribir, velocidad);
-    } else if (callback) {
-      callback();
-    }
-  }
-  escribir();
-}
-
-
-
-
 
 
 

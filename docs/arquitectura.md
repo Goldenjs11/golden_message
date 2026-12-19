@@ -52,7 +52,7 @@ Páginas HTML estáticas en `frontend/pages`, con sus scripts en TypeScript en `
 
 1. **Creación** (`POST /api/message`). Se guarda la fila en `messages`. Si trae contraseña se guarda su hash bcrypt; si no, `NULL`.
 2. **Enlace y QR.** Se calcula `hash_link_id = bcrypt(id)`, se construye `APP_URL/views_message?id_messagge=<hash>` y se genera el QR en base64. Las tres cosas se guardan en la misma fila. El id numérico nunca se expone en el enlace público.
-3. **Contenido** (`POST /api/details`). El mensaje se compone de «detalles»: bloques de texto con orden (`priority`), duración (`display_time`), tipografía y colores.
+3. **Contenido** (`POST /api/details`). El mensaje se compone de «detalles»: bloques de texto con orden (`priority`), duración (`display_time`), tipografía, colores y animación de entrada (`animation`). El mensaje tiene además un tema visual (`theme`) que cambia los colores de la página pública y añade partículas de ambiente. El catálogo de animaciones y temas está en `frontend/ts/core/apariencia.ts` (con sus estilos en `frontend/styles/core/apariencia.css`) y los valores que acepta el backend en `backend/src/types/db.ts`; `tests/apariencia.test.ts` comprueba que coinciden.
 4. **Visualización** (`GET /api/message/:hash`). El servidor comprueba, en este orden:
    - que el mensaje exista (404),
    - que esté activo (`estado`),

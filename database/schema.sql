@@ -8,6 +8,7 @@
 --   1. database/schema.sql
 --   2. database/message_reactions.sql
 --   3. database/message_reactions_add_comment_fields.sql
+--   4. database/message_appearance.sql
 
 CREATE SCHEMA IF NOT EXISTS goldenmessages;
 

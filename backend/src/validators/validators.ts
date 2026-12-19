@@ -1,5 +1,6 @@
 import type { ValidationResult } from '../types/validation.ts';
-import { REACTION_TYPES } from '../types/db.ts';
+import { REACTION_TYPES, MESSAGE_ANIMATIONS, MESSAGE_THEMES } from '../types/db.ts';
+import type { MessageAnimation, MessageTheme } from '../types/db.ts';
 
 export type { ValidationResult };
 
@@ -197,3 +198,29 @@ export function isSafeSongLink(value: unknown): boolean {
   }
   return typeof value === 'string' && YOUTUBE_EMBED.test(value.trim());
 }
+
+// Apariencia: tema del mensaje y animación de cada detalle. Vacío o ausente
+// significa "sin elegir" (se muestra el tema clásico / la máquina de escribir).
+function esVacio(value: unknown): boolean {
+  return value === undefined || value === null || value === '';
+}
+
+export function isValidTheme(value: unknown): boolean {
+  return esVacio(value) || (typeof value === 'string' && (MESSAGE_THEMES as readonly string[]).includes(value));
+}
+
+export function isValidAnimation(value: unknown): boolean {
+  return esVacio(value) || (typeof value === 'string' && (MESSAGE_ANIMATIONS as readonly string[]).includes(value));
+}
+
+/** Valor que se guarda en la base: null si no se eligió. Llamar solo tras validar. */
+export function themeOrNull(value: unknown): MessageTheme | null {
+  return esVacio(value) ? null : (value as MessageTheme);
+}
+
+export function animationOrNull(value: unknown): MessageAnimation | null {
+  return esVacio(value) ? null : (value as MessageAnimation);
+}
+
+export const THEME_ERROR = `theme debe ser uno de ${MESSAGE_THEMES.join(', ')}`;
+export const ANIMATION_ERROR = `animation debe ser uno de ${MESSAGE_ANIMATIONS.join(', ')}`;

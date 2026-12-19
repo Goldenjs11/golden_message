@@ -40,9 +40,18 @@ const qrImageEdit = document.getElementById('qrImageEdit') as HTMLImageElement;
 const copyMessageLinkBtn = document.getElementById('copyMessageLink');
 const copyMessageLinkEditBtn = document.getElementById('copyMessageLinkEdit');
 const btnActualizarDetalles = document.getElementById('btn-actualizar-detalles')!;
+// Catálogo de temas: lo publica /js/core/apariencia.js, que se carga antes.
+const apariencia = window.gmApariencia!;
+const themeOptions = document.getElementById('themeOptions')!;
+const themePreview = document.getElementById('themePreview')!;
+const themePreviewItem = document.getElementById('themePreviewItem')!;
+const themePreviewText = document.getElementById('themePreviewText')!;
+let cancelarVistaPrevia: () => void = () => {};
+let repetirVistaPrevia: ReturnType<typeof setTimeout> | undefined;
 
 document.addEventListener('DOMContentLoaded', () => {
     cargarUsuarioDesdeSessionStorage();
+    renderizarOpcionesTema();
     verificarEditarMenssage();
     inicializarReproductorYoutube();
     inicializarBotonesCopiar();
@@ -108,6 +117,7 @@ function cargarDatosEditarMenssage(message: Partial<Mensaje>): void {
     campoEntrada('status').value = String(message.estado);
     campoEntrada('compartido').value = String(message.compartido);
     campoEntrada('youtubeLink').value = message.link_song || '';
+    seleccionarTema(message.theme);
 
     messageLinkEdit.href = message.link ?? '';
     messageLinkEdit.textContent = message.link ?? '';
@@ -173,7 +183,8 @@ async function actualizarMensaje(e: Event): Promise<void> {
                 link_song: youtubeLink,
                 user_id: idUsuarioA,
                 password, 
-                compartido
+                compartido,
+                theme: temaSeleccionado()
             })
         });
 
@@ -312,7 +323,7 @@ form.addEventListener('submit', async (e) => {
     const res = await fetch('/api/message', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ title, viewsLimit, expiresAt, startDate, status, link_song: youtubeLink, user_id: idUsuarioA, password, compartido, nameQr })
+        body: JSON.stringify({ title, viewsLimit, expiresAt, startDate, status, link_song: youtubeLink, user_id: idUsuarioA, password, compartido, nameQr, theme: temaSeleccionado() })
     });
 
     const data: RespuestaCrearMensaje = await res.json();
@@ -401,3 +412,82 @@ function mostrarReproductorYoutubeInicial(link: string): void {
     }
 }
 
+
+// ─── Apariencia: selector de tema con vista previa ──────────────────────────
+
+function renderizarOpcionesTema(): void {
+    themeOptions.innerHTML = '';
+
+    apariencia.TEMAS.forEach((tema) => {
+        const opcion = document.createElement('label');
+        opcion.className = 'gm-theme-option';
+
+        const radio = document.createElement('input');
+        radio.type = 'radio';
+        radio.name = 'theme';
+        radio.value = tema.id;
+        radio.checked = tema.id === apariencia.TEMA_POR_DEFECTO;
+        radio.addEventListener('change', () => actualizarVistaPreviaTema());
+
+        const muestra = document.createElement('span');
+        muestra.className = 'gm-theme-swatch gm-theme-preview';
+        muestra.setAttribute('data-gm-msg-theme', tema.id);
+        muestra.setAttribute('aria-hidden', 'true');
+        const letra = document.createElement('span');
+        letra.textContent = 'Aa';
+        letra.style.fontFamily = tema.colores.fuente;
+        letra.style.background = `linear-gradient(135deg, ${tema.colores.texto1}, ${tema.colores.texto2})`;
+        letra.style.setProperty('-webkit-background-clip', 'text');
+        letra.style.setProperty('-webkit-text-fill-color', 'transparent');
+        muestra.appendChild(letra);
+
+        const nombre = document.createElement('strong');
+        nombre.textContent = tema.nombre;
+        const descripcion = document.createElement('small');
+        descripcion.textContent = tema.descripcion;
+
+        opcion.append(radio, muestra, nombre, descripcion);
+        themeOptions.appendChild(opcion);
+    });
+
+    actualizarVistaPreviaTema();
+}
+
+function temaSeleccionado(): IdTema {
+    const marcado = themeOptions.querySelector<HTMLInputElement>('input[name="theme"]:checked');
+    return apariencia.normalizarTema(marcado?.value);
+}
+
+function seleccionarTema(tema: unknown): void {
+    const id = apariencia.normalizarTema(tema);
+    themeOptions.querySelectorAll<HTMLInputElement>('input[name="theme"]').forEach((radio) => {
+        radio.checked = radio.value === id;
+    });
+    actualizarVistaPreviaTema();
+}
+
+function actualizarVistaPreviaTema(): void {
+    const tema = apariencia.obtenerTema(temaSeleccionado());
+    const { colores } = tema;
+
+    apariencia.aplicarTema(themePreview, tema.id);
+    apariencia.iniciarAmbiente(themePreview, tema.id);
+
+    themePreviewItem.style.background = `linear-gradient(135deg, ${colores.fondo1}, ${colores.fondo2})`;
+    themePreviewItem.style.fontFamily = colores.fuente;
+    themePreviewText.style.background = `linear-gradient(135deg, ${colores.texto1}, ${colores.texto2})`;
+    themePreviewText.style.setProperty('-webkit-background-clip', 'text');
+    themePreviewText.style.setProperty('-webkit-text-fill-color', 'transparent');
+
+    reproducirVistaPrevia();
+}
+
+// La frase de ejemplo se repite cada pocos segundos con la animación por defecto.
+function reproducirVistaPrevia(): void {
+    cancelarVistaPrevia();
+    clearTimeout(repetirVistaPrevia);
+    const texto = valor('title').trim() || 'Este mensaje es para ti ✨';
+    cancelarVistaPrevia = apariencia.animarTexto(themePreviewText, texto, apariencia.ANIMACION_POR_DEFECTO, () => {
+        repetirVistaPrevia = setTimeout(reproducirVistaPrevia, 3500);
+    });
+}

@@ -2,6 +2,7 @@ import pool from '../config/db.ts';
 import bcryptjs from 'bcryptjs';
 import QRCode from 'qrcode';
 import type { MessageRow } from '../types/db.ts';
+import { themeOrNull } from '../validators/validators.ts';
 
 /** Datos del formulario de creación (req.body). */
 export interface CreateMessageInput {
@@ -14,6 +15,7 @@ export interface CreateMessageInput {
   link_song?: string | null;
   compartido?: boolean | string | null;
   startDate?: string | null;
+  theme?: string | null;
 }
 
 export interface CreateMessageResult {
@@ -22,20 +24,20 @@ export interface CreateMessageResult {
   qrUrl: string;
 }
 
-export async function createMessageService({ title, viewsLimit, expiresAt, status, user_id, password, link_song, compartido, startDate }: CreateMessageInput): Promise<CreateMessageResult> {
+export async function createMessageService({ title, viewsLimit, expiresAt, status, user_id, password, link_song, compartido, startDate, theme }: CreateMessageInput): Promise<CreateMessageResult> {
   const urlMensaje = new URL('views_message', process.env.APP_URL);
   if (!['https:', 'http:'].includes(urlMensaje.protocol)) {
     throw new Error('APP_URL debe usar HTTP o HTTPS');
   }
   const query = `
-    INSERT INTO goldenmessages.messages (title, max_views, expires_at, user_id, estado, password, link_song, compartido, start_date)
-    VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+    INSERT INTO goldenmessages.messages (title, max_views, expires_at, user_id, estado, password, link_song, compartido, start_date, theme)
+    VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
     RETURNING *;
   `;
 
   // Sin contraseña guardamos NULL: así un mensaje sin clave no pide contraseña al agotarse.
   const hashedPassword = password ? await bcryptjs.hash(password, 10) : null;
-  const { rows } = await pool.query<MessageRow>(query, [title, viewsLimit, expiresAt || null, user_id, status, hashedPassword, link_song, compartido, startDate]);
+  const { rows } = await pool.query<MessageRow>(query, [title, viewsLimit, expiresAt || null, user_id, status, hashedPassword, link_song, compartido, startDate, themeOrNull(theme)]);
   const message = rows[0];
 
   const hashedLink = await bcryptjs.hash(message.id.toString(), 10);
