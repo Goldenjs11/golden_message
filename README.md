@@ -42,6 +42,7 @@ cp backend/.env.example backend/.env
 psql "$DATABASE_URL" -f database/schema.sql
 psql "$DATABASE_URL" -f database/message_reactions.sql
 psql "$DATABASE_URL" -f database/message_reactions_add_comment_fields.sql
+psql "$DATABASE_URL" -f database/message_appearance.sql
 
 # 4. Arrancar
 pnpm start        # o `pnpm dev` para recargar con nodemon

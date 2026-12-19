@@ -13,6 +13,7 @@ interface DetalleFormulario {
     background_color2: string;
     text_color: string;
     text_color2: string;
+    animation: string;
 }
 
 /** Datos con los que se pinta una tarjeta (de la API, del formulario o por defecto). */
@@ -32,8 +33,15 @@ const DEFAULT_DETAIL: DetalleFormulario = {
     background_color: "#ffffff",
     background_color2: "#ffffff",
     text_color: "#000000",
-    text_color2: "#000000"
+    text_color2: "#000000",
+    animation: "typewriter"
 };
+
+// Catálogo de animaciones y temas: lo publica /js/core/apariencia.js, que se carga antes.
+const apariencia = window.gmApariencia!;
+// Tema del mensaje: propone colores y fuente para los detalles nuevos.
+let temaMensaje: TemaMensaje = apariencia.obtenerTema(apariencia.TEMA_POR_DEFECTO);
+const cancelacionesVistaPrevia = new WeakMap<HTMLElement, () => void>();
 
 // Elementos fijos de "detalle mensajes.html".
 const inputIdMessage = document.getElementById("message_id") as HTMLInputElement;
@@ -44,12 +52,46 @@ const quickDetailsInput = document.getElementById("quickDetails") as HTMLTextAre
 const detailsCounter = document.getElementById("detailsCounter");
 const btnCrearDetalles = document.getElementById("submitDetails")!;
 const btnActualizarDetalles = document.getElementById("updateDetails")!;
+const animationAllSelect = document.getElementById("animationAll") as HTMLSelectElement;
+const applyAnimationAllBtn = document.getElementById("applyAnimationAll")!;
+const applyThemeColorsBtn = document.getElementById("applyThemeColors")!;
+const themeNameLabel = document.getElementById("themeName")!;
 
 document.addEventListener("DOMContentLoaded", () => {
+    animationAllSelect.innerHTML = animationOptions(apariencia.ANIMACION_POR_DEFECTO);
     verificarEditarMenssage();
     crearDetallesMenssage();
     updateDetailsCounter();
+    cargarTemaDelMensaje();
 });
+
+// Lee el tema del mensaje para proponer sus colores en los detalles nuevos.
+async function cargarTemaDelMensaje(): Promise<void> {
+    const urlParams = new URLSearchParams(window.location.search);
+    const id = urlParams.get("id") || urlParams.get("idnuevo");
+    if (!id) return;
+
+    try {
+        const response = await fetch(`/api/messagesone/${encodeURIComponent(id)}`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" }
+        });
+        if (!response.ok) return;
+
+        const data: { message?: Partial<Mensaje> } = await response.json();
+        temaMensaje = apariencia.obtenerTema(data.message?.theme);
+    } catch (error) {
+        console.error("No se pudo cargar el tema del mensaje:", error);
+    }
+
+    const { colores } = temaMensaje;
+    DEFAULT_DETAIL.background_color = colores.fondo1;
+    DEFAULT_DETAIL.background_color2 = colores.fondo2;
+    DEFAULT_DETAIL.text_color = colores.texto1;
+    DEFAULT_DETAIL.text_color2 = colores.texto2;
+    DEFAULT_DETAIL.font_family = colores.fuente;
+    themeNameLabel.textContent = temaMensaje.nombre;
+}
 
 function crearDetallesMenssage(): void {
     const urlParams = new URLSearchParams(window.location.search);
@@ -140,6 +182,19 @@ function createDetailHTML(detail: DatosTarjeta, index: number): string {
                 </button>
             </div>
 
+            <div class="detail-anim-row">
+                <label class="form-label fw-semibold mb-0" for="animation-${index}">Animación</label>
+                <select class="form-select form-select-sm" id="animation-${index}" name="animation[]">
+                    ${animationOptions(detail.animation)}
+                </select>
+                <button type="button" class="btn btn-sm btn-outline-secondary previewDetail">
+                    <i class="fa-solid fa-play"></i> Ver
+                </button>
+            </div>
+            <div class="detail-preview gm-theme-preview d-none" aria-live="polite">
+                <div class="gm-reveal-item"><div class="mensaje-texto"></div></div>
+            </div>
+
             <button type="button" class="advanced-toggle" aria-expanded="false">
                 <i class="fa-solid fa-sliders"></i> Opciones avanzadas
             </button>
@@ -209,6 +264,13 @@ function createDetailHTML(detail: DatosTarjeta, index: number): string {
     `;
 }
 
+function animationOptions(selected: unknown): string {
+    const actual = apariencia.normalizarAnimacion(selected);
+    return apariencia.ANIMACIONES
+        .map((a) => `<option value="${a.id}" ${a.id === actual ? "selected" : ""}>${escapeHtml(a.nombre)}</option>`)
+        .join("");
+}
+
 function fontOption(font: string, selectedFont: unknown): string {
     return `<option value="${font}" ${selectedFont === font ? "selected" : ""}>${font}</option>`;
 }
@@ -247,7 +309,8 @@ function collectDetails(includeIds = false): DetalleFormulario[] {
             background_color: valorEnTarjeta(card, "input[name='background_color[]']"),
             background_color2: valorEnTarjeta(card, "input[name='background_color2[]']"),
             text_color: valorEnTarjeta(card, "input[name='text_color[]']"),
-            text_color2: valorEnTarjeta(card, "input[name='text_color2[]']")
+            text_color2: valorEnTarjeta(card, "input[name='text_color2[]']"),
+            animation: valorEnTarjeta(card, "select[name='animation[]']")
         };
 
         if (includeIds) {
@@ -318,6 +381,12 @@ detailsContainer.addEventListener("click", (e) => {
     const objetivo = e.target as Element;
     const removeButton = objetivo.closest(".removeDetail");
     const advancedButton = objetivo.closest(".advanced-toggle");
+    const previewButton = objetivo.closest(".previewDetail");
+
+    if (previewButton) {
+        reproducirVistaPreviaDetalle(previewButton.closest<HTMLElement>(".detail-card")!);
+        return;
+    }
 
     if (removeButton) {
         removeButton.closest(".detail-card")!.remove();
@@ -415,3 +484,68 @@ function showToast(message: string, type = "info"): void {
         toast.remove();
     }, 5000);
 }
+
+// ─── Apariencia: animación por detalle ──────────────────────────────────────
+
+// Muestra el texto de la tarjeta con su animación, colores y fuente actuales.
+function reproducirVistaPreviaDetalle(card: HTMLElement): void {
+    const preview = card.querySelector<HTMLElement>(".detail-preview")!;
+    const item = preview.querySelector<HTMLElement>(".gm-reveal-item")!;
+    const texto = preview.querySelector<HTMLElement>(".mensaje-texto")!;
+
+    cancelacionesVistaPrevia.get(card)?.();
+    preview.classList.remove("d-none");
+    apariencia.aplicarTema(preview, temaMensaje.id);
+
+    const fondo1 = valorEnTarjeta(card, "input[name='background_color[]']");
+    const fondo2 = valorEnTarjeta(card, "input[name='background_color2[]']");
+    const texto1 = valorEnTarjeta(card, "input[name='text_color[]']");
+    const texto2 = valorEnTarjeta(card, "input[name='text_color2[]']");
+
+    item.style.background = `linear-gradient(135deg, ${fondo1}, ${fondo2})`;
+    item.style.fontFamily = valorEnTarjeta(card, "select[name='font_family[]']");
+    item.style.fontSize = `${Number(valorEnTarjeta(card, "input[name='font_size[]']")) || 18}px`;
+    texto.style.background = `linear-gradient(135deg, ${texto1}, ${texto2})`;
+    texto.style.setProperty("-webkit-background-clip", "text");
+    texto.style.setProperty("-webkit-text-fill-color", "transparent");
+
+    const contenido = valorEnTarjeta(card, "textarea[name='detail[]']").trim() || "Escribe el texto del detalle para verlo aquí.";
+    const animacion = valorEnTarjeta(card, "select[name='animation[]']");
+    cancelacionesVistaPrevia.set(card, apariencia.animarTexto(texto, contenido, animacion));
+}
+
+applyAnimationAllBtn.addEventListener("click", () => {
+    const cards = getDetailCards();
+    if (cards.length === 0) {
+        showToast("Primero agrega algún detalle.", "warning");
+        return;
+    }
+
+    cards.forEach((card) => {
+        card.querySelector<HTMLSelectElement>("select[name='animation[]']")!.value = animationAllSelect.value;
+    });
+    const nombre = animationAllSelect.selectedOptions[0]?.textContent ?? "";
+    showToast(`Animación "${nombre}" aplicada a ${cards.length} detalle${cards.length === 1 ? "" : "s"}.`, "success");
+});
+
+applyThemeColorsBtn.addEventListener("click", () => {
+    const cards = getDetailCards();
+    if (cards.length === 0) {
+        showToast("Primero agrega algún detalle.", "warning");
+        return;
+    }
+
+    const { colores } = temaMensaje;
+    const asignar = (card: HTMLElement, selector: string, valorNuevo: string) => {
+        card.querySelector<HTMLInputElement | HTMLSelectElement>(selector)!.value = valorNuevo;
+    };
+
+    cards.forEach((card) => {
+        asignar(card, "input[name='background_color[]']", colores.fondo1);
+        asignar(card, "input[name='background_color2[]']", colores.fondo2);
+        asignar(card, "input[name='text_color[]']", colores.texto1);
+        asignar(card, "input[name='text_color2[]']", colores.texto2);
+        asignar(card, "select[name='font_family[]']", colores.fuente);
+    });
+    showToast(`Colores del tema "${temaMensaje.nombre}" aplicados. Recuerda guardar.`, "success");
+});

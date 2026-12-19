@@ -32,7 +32,7 @@ docker compose down -v          # parar y BORRAR los datos de PostgreSQL y los a
 
 | Servicio | Imagen | Detalles |
 | --- | --- | --- |
-| `db` | `postgres:17-bookworm` | Arranca con `ssl=on` usando el certificado autofirmado de Debian. Al crearse el volumen por primera vez carga, en orden, `schema.sql`, `message_reactions.sql` y `message_reactions_add_comment_fields.sql`. El puerto 5432 solo se publica en `127.0.0.1` (`POSTGRES_PORT`). |
+| `db` | `postgres:17-bookworm` | Arranca con `ssl=on` usando el certificado autofirmado de Debian. Al crearse el volumen por primera vez carga, en orden, `schema.sql`, `message_reactions.sql`, `message_reactions_add_comment_fields.sql` y `message_appearance.sql`. El puerto 5432 solo se publica en `127.0.0.1` (`POSTGRES_PORT`). |
 | `app` | Construida desde el `Dockerfile` (`node:26-bookworm-slim`) | Solo dependencias de producción, se ejecuta con el usuario `node` y con `init: true`. Espera a que `db` esté sana. `DATABASE_URL` se construye a partir de `POSTGRES_USER`, `POSTGRES_PASSWORD` y `POSTGRES_DB`. Se publica en `APP_PORT` (4000 por defecto). |
 
 ### Volúmenes

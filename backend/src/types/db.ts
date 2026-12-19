@@ -52,6 +52,8 @@ export interface MessageRow {
   link: string | null;
   qr_code: string | null;
   hash_link_id: string | null;
+  /** Tema visual (MESSAGE_THEMES); null = clásico. */
+  theme: MessageTheme | null;
   created_at: Date;
   updated_at: Date;
 }
@@ -69,6 +71,8 @@ export interface MessageDetailRow {
   background_color2: string | null;
   text_color: string | null;
   text_color2: string | null;
+  /** Animación de entrada (MESSAGE_ANIMATIONS); null = máquina de escribir. */
+  animation: MessageAnimation | null;
   created_at: Date;
 }
 
@@ -76,6 +80,14 @@ export interface MessageDetailRow {
 export type MessageDetailInput = Partial<Omit<MessageDetailRow, 'id' | 'message_id' | 'created_at'>> & {
   id?: number | string | null;
 };
+
+// Catálogo de apariencia. Debe coincidir con ANIMACIONES y TEMAS de
+// frontend/ts/core/apariencia.ts (tests/apariencia.test.ts lo comprueba).
+export const MESSAGE_ANIMATIONS = ['typewriter', 'fade', 'slide', 'words', 'bounce', 'glow'] as const;
+export type MessageAnimation = (typeof MESSAGE_ANIMATIONS)[number];
+
+export const MESSAGE_THEMES = ['classic', 'romantic', 'birthday', 'elegant', 'neon', 'nature'] as const;
+export type MessageTheme = (typeof MESSAGE_THEMES)[number];
 
 export const REACTION_TYPES = ['like', 'love', 'smile', 'clap', 'star'] as const;
 export type ReactionType = (typeof REACTION_TYPES)[number];

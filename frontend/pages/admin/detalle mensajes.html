@@ -16,9 +16,11 @@
     <link rel="stylesheet" href="/styles/core/base.css">
     <link rel="stylesheet" href="/styles/core/components.css">
     <link rel="stylesheet" href="/styles/core/shell.css">
+    <link rel="stylesheet" href="/styles/core/apariencia.css">
     <link rel="stylesheet" href="/styles/admin/detallemensajes.css">
     <script src="/js/theme.js" defer></script>
     <script src="/js/core/shell.js" defer></script>
+    <script src="/js/core/apariencia.js" defer></script>
     <script src="/js/admin/detallemensajes.js" defer></script>
 </head>
 
@@ -60,6 +62,28 @@
                             </button>
                             <button type="button" id="addDetail" class="btn btn-outline-secondary">
                                 Agregar uno vacío
+                            </button>
+                        </div>
+                    </section>
+
+                    <section class="gm-card">
+                        <div class="gm-card-head">
+                            <span class="gm-icon-tile"><i class="fa-solid fa-palette"></i></span>
+                            <div>
+                                <h2>Apariencia</h2>
+                                <p>Tema del mensaje: <strong id="themeName">Clásico</strong>. Los detalles nuevos usan sus colores.</p>
+                            </div>
+                        </div>
+                        <div class="gm-appearance-tools">
+                            <div class="gm-appearance-group">
+                                <label for="animationAll" class="form-label">Animación para todos</label>
+                                <div class="gm-appearance-inline">
+                                    <select id="animationAll" class="form-select"></select>
+                                    <button type="button" id="applyAnimationAll" class="btn btn-outline-primary">Aplicar</button>
+                                </div>
+                            </div>
+                            <button type="button" id="applyThemeColors" class="btn btn-outline-secondary">
+                                <i class="fa-solid fa-fill-drip"></i> Usar colores del tema en todos
                             </button>
                         </div>
                     </section>

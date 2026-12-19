@@ -87,6 +87,7 @@ Crea un mensaje y genera su enlace público y su QR.
 | `password` | string | Opcional. Permite verlo una vez caducado o agotado |
 | `link_song` | string | Opcional. Enlace de música |
 | `compartido` | boolean | Si es visible para otros usuarios en sus listados |
+| `theme` | string | Opcional. Tema visual: `classic`, `romantic`, `birthday`, `elegant`, `neon` o `nature`. Sin valor se muestra como `classic`; cualquier otro valor da `400` |
 
 `200` `{ message, messages: "Mensaje creado correctamente", link, qrUrl }`, donde `qrUrl` es un data URL PNG en base64.
 
@@ -101,7 +102,7 @@ Lista los mensajes propios más los de otros usuarios marcados como `compartido`
 | `estado` | Opcional: `activo`, `inactivo`, `privado` o `compartido` |
 | `startDate`, `endDate` | Opcional, formato `YYYY-MM-DD` |
 
-`200` `{ success: true, messages: [{ id, title, estado, compartido, created_at, link_song, details? }] }`.
+`200` `{ success: true, messages: [{ id, title, estado, compartido, created_at, link_song, theme, details? }] }`.
 
 ### `POST /api/messagesone/:id` · Dueño del mensaje
 
@@ -109,9 +110,9 @@ Devuelve el mensaje por su id numérico.
 
 ### `PUT /api/messagesupdate/:id` · Dueño del mensaje
 
-Body: `title`, `viewsLimit`, `expiresAt`, `status` (obligatorios) y `password`, `link_song`, `startDate`, `compartido`. Si `password` llega vacío se mantiene la contraseña actual.
+Body: `title`, `viewsLimit`, `expiresAt`, `status` (obligatorios) y `password`, `link_song`, `startDate`, `compartido`, `theme`. Si `password` llega vacío se mantiene la contraseña actual, y si `theme` no llega se mantiene el tema actual.
 
-`200` con el mensaje actualizado · `400` faltan campos · `404` no existe.
+`200` con el mensaje actualizado · `400` faltan campos o `theme` no es válido · `404` no existe.
 
 ### `POST /api/details` · Dueño del mensaje (`message_id` del body)
 
@@ -131,13 +132,16 @@ Añade los bloques de contenido de un mensaje.
       "background_color": "#000000",
       "background_color2": "#333333",
       "text_color": "#ffffff",
-      "text_color2": "#ffd700"
+      "text_color2": "#ffd700",
+      "animation": "glow"
     }
   ]
 }
 ```
 
-`201` `{ success: true, … }` · `400` si falta `message_id` o `details` no es un array con elementos.
+`animation` es opcional: `typewriter`, `fade`, `slide`, `words`, `bounce` o `glow`. Sin valor se muestra como `typewriter` (máquina de escribir).
+
+`201` `{ success: true, … }` · `400` si falta `message_id`, `details` no es un array con elementos o alguna `animation` no es válida.
 
 ### `POST /api/detailsone/:id` · Dueño del mensaje
 
@@ -145,7 +149,7 @@ Detalles del mensaje `:id`. Si no tiene, responde `200` con `{ message: null }`.
 
 ### `PUT /api/updatedetails/:messageId` · Dueño del mensaje
 
-Body `{ details: [...] }` con la lista completa: los elementos con `id` se actualizan, los que no lo tienen se insertan y los detalles existentes que no aparecen en la lista se borran.
+Body `{ details: [...] }` con la lista completa: los elementos con `id` se actualizan, los que no lo tienen se insertan y los detalles existentes que no aparecen en la lista se borran. Acepta `animation` igual que `POST /api/details` (`400` si no es válida).
 
 ## Mensajes (vista pública)
 

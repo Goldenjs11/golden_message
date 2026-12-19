@@ -1,0 +1,301 @@
+/* ============================================================
+   APARIENCIA DE LOS MENSAJES
+   Animaciones de texto (gm-anim-*), temas visuales
+   ([data-gm-msg-theme]) y partículas de ambiente (gm-ambient).
+   El catálogo vive en ts/core/apariencia.ts.
+   ============================================================ */
+
+/* ---------- Animaciones de texto ---------- */
+.gm-anim-fade {
+  animation: gm-anim-fade 900ms ease-out both;
+}
+
+.gm-anim-slide {
+  animation: gm-anim-slide 800ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.gm-anim-bounce {
+  animation: gm-anim-bounce 900ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.gm-anim-glow {
+  animation: gm-anim-glow 1600ms ease-out both;
+}
+
+@keyframes gm-anim-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes gm-anim-slide {
+  from { opacity: 0; transform: translateY(24px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes gm-anim-bounce {
+  0% { opacity: 0; transform: scale(0.6); }
+  60% { opacity: 1; transform: scale(1.06); }
+  80% { transform: scale(0.98); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+/* drop-shadow (y no text-shadow) para que funcione también con texto en degradado */
+@keyframes gm-anim-glow {
+  0% { opacity: 0; filter: drop-shadow(0 0 0 rgba(255, 215, 106, 0)); }
+  40% { opacity: 1; filter: drop-shadow(0 0 14px rgba(255, 215, 106, 0.95)); }
+  100% { opacity: 1; filter: drop-shadow(0 0 3px rgba(255, 215, 106, 0.35)); }
+}
+
+/* ---------- Temas ----------
+   Cada tema redefine los tokens de color dentro de su raíz, así la tarjeta,
+   los botones y el texto se adaptan sin tocar el resto del CSS.
+   "classic" no redefine nada: es el estilo de siempre. */
+[data-gm-msg-theme="romantic"] {
+  color-scheme: dark;
+  --gm-bg: #2a0716;
+  --gm-surface: rgba(58, 12, 32, 0.88);
+  --gm-surface-2: rgba(90, 20, 50, 0.7);
+  --gm-surface-3: rgba(120, 30, 66, 0.7);
+  --gm-border: rgba(255, 150, 185, 0.25);
+  --gm-border-strong: rgba(255, 150, 185, 0.45);
+  --gm-hairline: rgba(255, 220, 232, 0.1);
+  --gm-text: #ffe8ef;
+  --gm-text-muted: #f0b3c6;
+  --gm-text-subtle: #c98199;
+  --gm-gold: #ff8fb1;
+  --gm-gold-hover: #ffb3c8;
+  --gm-gold-deep: #d6336c;
+  --gm-gold-soft: rgba(255, 143, 177, 0.14);
+  --gm-gold-gradient: linear-gradient(135deg, #d6336c 0%, #ff8fb1 55%, #ffd1de 100%);
+  --gm-msg-backdrop:
+    radial-gradient(900px 520px at 50% -10%, rgba(255, 120, 165, 0.35), transparent 65%),
+    linear-gradient(180deg, #3b0a20 0%, #1f0511 100%);
+}
+
+[data-gm-msg-theme="birthday"] {
+  color-scheme: light;
+  --gm-bg: #fff6e0;
+  --gm-surface: rgba(255, 255, 255, 0.92);
+  --gm-surface-2: #fff1f7;
+  --gm-surface-3: #ffe3ef;
+  --gm-border: rgba(214, 51, 108, 0.2);
+  --gm-border-strong: rgba(214, 51, 108, 0.4);
+  --gm-hairline: rgba(91, 42, 134, 0.1);
+  --gm-text: #3a1a5c;
+  --gm-text-muted: #6d4d8c;
+  --gm-text-subtle: #9a82b0;
+  --gm-text-on-gold: #ffffff;
+  --gm-gold: #d6336c;
+  --gm-gold-hover: #e8578a;
+  --gm-gold-deep: #5b2a86;
+  --gm-gold-soft: rgba(214, 51, 108, 0.1);
+  --gm-gold-gradient: linear-gradient(135deg, #5b2a86 0%, #d6336c 50%, #ff9f1c 100%);
+  --gm-msg-backdrop:
+    radial-gradient(700px 420px at 15% 0%, rgba(255, 217, 61, 0.45), transparent 60%),
+    radial-gradient(700px 420px at 85% 10%, rgba(255, 143, 177, 0.4), transparent 60%),
+    linear-gradient(180deg, #fff7e3 0%, #ffe9f2 100%);
+}
+
+[data-gm-msg-theme="elegant"] {
+  color-scheme: light;
+  --gm-bg: #f5efe3;
+  --gm-surface: rgba(255, 252, 245, 0.94);
+  --gm-surface-2: #f3ecdd;
+  --gm-surface-3: #e9dfc9;
+  --gm-border: rgba(122, 92, 46, 0.22);
+  --gm-border-strong: rgba(122, 92, 46, 0.42);
+  --gm-hairline: rgba(43, 36, 24, 0.08);
+  --gm-text: #2b2418;
+  --gm-text-muted: #6b5d46;
+  --gm-text-subtle: #9a8b70;
+  --gm-text-on-gold: #fffaf0;
+  --gm-gold: #9c7a3c;
+  --gm-gold-hover: #b8934f;
+  --gm-gold-deep: #6e5426;
+  --gm-gold-soft: rgba(156, 122, 60, 0.1);
+  --gm-gold-gradient: linear-gradient(135deg, #6e5426 0%, #9c7a3c 50%, #d8bf86 100%);
+  --gm-msg-backdrop:
+    radial-gradient(900px 520px at 50% -10%, rgba(216, 191, 134, 0.35), transparent 65%),
+    linear-gradient(180deg, #f8f3ea 0%, #ece3d2 100%);
+}
+
+[data-gm-msg-theme="neon"] {
+  color-scheme: dark;
+  --gm-bg: #070a24;
+  --gm-surface: rgba(14, 16, 52, 0.88);
+  --gm-surface-2: rgba(28, 20, 78, 0.75);
+  --gm-surface-3: rgba(40, 28, 100, 0.75);
+  --gm-border: rgba(94, 242, 255, 0.3);
+  --gm-border-strong: rgba(255, 94, 247, 0.5);
+  --gm-hairline: rgba(94, 242, 255, 0.12);
+  --gm-text: #e9f6ff;
+  --gm-text-muted: #9fb7e0;
+  --gm-text-subtle: #6c7fb0;
+  --gm-text-on-gold: #070a24;
+  --gm-gold: #5ef2ff;
+  --gm-gold-hover: #9cf7ff;
+  --gm-gold-deep: #ff5ef7;
+  --gm-gold-soft: rgba(94, 242, 255, 0.12);
+  --gm-gold-gradient: linear-gradient(135deg, #ff5ef7 0%, #9b5eff 50%, #5ef2ff 100%);
+  --gm-msg-backdrop:
+    radial-gradient(800px 480px at 20% 0%, rgba(255, 94, 247, 0.25), transparent 60%),
+    radial-gradient(800px 480px at 80% 100%, rgba(94, 242, 255, 0.22), transparent 60%),
+    linear-gradient(180deg, #0b0f2e 0%, #12062a 100%);
+}
+
+[data-gm-msg-theme="nature"] {
+  color-scheme: light;
+  --gm-bg: #eef6e8;
+  --gm-surface: rgba(252, 255, 249, 0.93);
+  --gm-surface-2: #eaf4e4;
+  --gm-surface-3: #dcebd5;
+  --gm-border: rgba(79, 138, 60, 0.22);
+  --gm-border-strong: rgba(79, 138, 60, 0.42);
+  --gm-hairline: rgba(36, 80, 47, 0.08);
+  --gm-text: #1f3d27;
+  --gm-text-muted: #4c6b53;
+  --gm-text-subtle: #7f9984;
+  --gm-text-on-gold: #ffffff;
+  --gm-gold: #4f8a3c;
+  --gm-gold-hover: #64a14f;
+  --gm-gold-deep: #24502f;
+  --gm-gold-soft: rgba(79, 138, 60, 0.1);
+  --gm-gold-gradient: linear-gradient(135deg, #24502f 0%, #4f8a3c 50%, #a8d18d 100%);
+  --gm-msg-backdrop:
+    radial-gradient(900px 520px at 50% -10%, rgba(168, 209, 141, 0.45), transparent 65%),
+    linear-gradient(180deg, #f2f8ee 0%, #dcebd5 100%);
+}
+
+/* Fondo de página para los temas (la raíz del tema es el <body> en la vista pública) */
+body[data-gm-msg-theme]:not([data-gm-msg-theme="classic"]) {
+  background-color: var(--gm-bg);
+  background-image: var(--gm-msg-backdrop);
+  background-attachment: fixed;
+  color: var(--gm-text);
+}
+
+/* Vista previa del panel: la raíz del tema es una caja */
+.gm-theme-preview[data-gm-msg-theme]:not([data-gm-msg-theme="classic"]) {
+  background-color: var(--gm-bg);
+  background-image: var(--gm-msg-backdrop);
+  color: var(--gm-text);
+}
+
+[data-gm-msg-theme="neon"] .gm-reveal-item {
+  box-shadow: 0 0 22px -6px rgba(94, 242, 255, 0.55), 0 0 40px -14px rgba(255, 94, 247, 0.6);
+}
+
+/* ---------- Partículas de ambiente ---------- */
+.gm-ambient {
+  --gm-p-fall: 110vh;
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Dentro de una vista previa, las partículas quedan contenidas en la caja */
+.gm-theme-preview {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.gm-theme-preview > .gm-ambient {
+  --gm-p-fall: 340px;
+  position: absolute;
+  z-index: -1;
+}
+
+.gm-particle {
+  position: absolute;
+  top: -10%;
+  font-size: calc(1.2rem * var(--gm-p-size, 1));
+  line-height: 1;
+  opacity: 0;
+  animation-name: gm-fall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  will-change: transform, opacity;
+}
+
+.gm-ambient-hearts .gm-particle {
+  top: auto;
+  bottom: -10%;
+  color: rgba(255, 143, 177, 0.75);
+  animation-name: gm-rise;
+}
+
+.gm-ambient-confetti .gm-particle {
+  width: calc(8px * var(--gm-p-size, 1));
+  height: calc(14px * var(--gm-p-size, 1));
+  border-radius: 2px;
+  animation-name: gm-confetti;
+}
+
+.gm-ambient-sparkles .gm-particle {
+  color: rgba(156, 122, 60, 0.7);
+  animation-name: gm-twinkle;
+}
+
+.gm-ambient-stars .gm-particle {
+  color: rgba(158, 247, 255, 0.85);
+  text-shadow: 0 0 8px rgba(94, 242, 255, 0.9);
+  animation-name: gm-twinkle;
+}
+
+.gm-ambient-petals .gm-particle {
+  width: calc(12px * var(--gm-p-size, 1));
+  height: calc(9px * var(--gm-p-size, 1));
+  border-radius: 80% 0 80% 0;
+  background: rgba(244, 170, 190, 0.8);
+  animation-name: gm-petal;
+}
+
+@keyframes gm-fall {
+  0% { opacity: 0; transform: translate(0, 0); }
+  10% { opacity: 1; }
+  90% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--gm-p-drift, 0), var(--gm-p-fall)); }
+}
+
+@keyframes gm-rise {
+  0% { opacity: 0; transform: translate(0, 0) scale(0.8); }
+  15% { opacity: 0.9; }
+  85% { opacity: 0.9; }
+  100% { opacity: 0; transform: translate(var(--gm-p-drift, 0), calc(var(--gm-p-fall) * -1)) scale(1.1); }
+}
+
+@keyframes gm-confetti {
+  0% { opacity: 0; transform: translate(0, 0) rotate(0deg); }
+  8% { opacity: 1; }
+  92% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--gm-p-drift, 0), var(--gm-p-fall)) rotate(720deg); }
+}
+
+@keyframes gm-petal {
+  0% { opacity: 0; transform: translate(0, 0) rotate(0deg); }
+  10% { opacity: 0.9; }
+  50% { transform: translate(calc(var(--gm-p-drift, 0) * -1), calc(var(--gm-p-fall) / 2)) rotate(180deg); }
+  90% { opacity: 0.9; }
+  100% { opacity: 0; transform: translate(var(--gm-p-drift, 0), var(--gm-p-fall)) rotate(360deg); }
+}
+
+@keyframes gm-twinkle {
+  0%, 100% { opacity: 0; transform: scale(0.6); }
+  50% { opacity: 1; transform: scale(1.15); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gm-anim-fade,
+  .gm-anim-slide,
+  .gm-anim-bounce,
+  .gm-anim-glow {
+    animation: none;
+  }
+
+  .gm-ambient {
+    display: none;
+  }
+}

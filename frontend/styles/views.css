@@ -569,3 +569,10 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
+
+/* Las partículas del tema (.gm-ambient, z-index 0) quedan detrás del contenido */
+.vw-topbar,
+.vw-stage {
+  position: relative;
+  z-index: 1;
+}

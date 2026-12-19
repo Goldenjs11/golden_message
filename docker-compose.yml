@@ -27,6 +27,7 @@ services:
       - ./database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
       - ./database/message_reactions.sql:/docker-entrypoint-initdb.d/02-message_reactions.sql:ro
       - ./database/message_reactions_add_comment_fields.sql:/docker-entrypoint-initdb.d/03-message_reactions_add_comment_fields.sql:ro
+      - ./database/message_appearance.sql:/docker-entrypoint-initdb.d/04-message_appearance.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 5s
