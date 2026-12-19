@@ -72,7 +72,10 @@ test('package manifest exposes lint and typecheck scripts with ESLint and TypeSc
 
   assert.equal(pkg.scripts.lint, 'eslint .');
   assert.equal(pkg.scripts.typecheck, 'tsc && tsc -p frontend');
-  assert.match(pkg.devDependencies.typescript ?? '', /^[~^]\d+\.\d+\.\d+$/);
+  // tsc viene de TypeScript 7 (alias typescript7); el nombre typescript apunta a la
+  // API de TypeScript 6 porque typescript-eslint aún no soporta la 7 (ver README).
+  assert.match(pkg.devDependencies.typescript7 ?? '', /^npm:typescript@[~^]7\.\d+\.\d+$/);
+  assert.match(pkg.devDependencies.typescript ?? '', /^npm:@typescript\/typescript6@[~^]6\.\d+\.\d+$/);
   assert.match(pkg.devDependencies.eslint ?? '', /^\^\d+\.\d+\.\d+$/);
 });
 
