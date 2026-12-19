@@ -15,11 +15,12 @@ Aplícalos en este orden:
 | 3 | `database/message_reactions_add_comment_fields.sql` | Migración: añade `viewer_name` y `comment` a `message_reactions` (no hace nada si ya existen) |
 | 4 | `database/message_appearance.sql` | Migración: añade `messages.theme` y `message_details.animation` (no hace nada si ya existen) |
 | 5 | `database/message_containers.sql` | Migración: crea `message_containers` y `message_container_items`, y el módulo «Contenedores» del panel con su permiso para los roles 1 y 2 |
+| 6 | `database/panel_icons.sql` | Migración: pone íconos de Font Awesome (`fa-*`) a los módulos del panel que no los tienen |
 
 Todos son idempotentes (`IF NOT EXISTS`, `ON CONFLICT DO NOTHING`), se pueden volver a ejecutar.
 
 ```bash
-for f in schema message_reactions message_reactions_add_comment_fields message_appearance message_containers; do
+for f in schema message_reactions message_reactions_add_comment_fields message_appearance message_containers panel_icons; do
   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "database/$f.sql"
 done
 ```
@@ -84,7 +85,7 @@ Histórico de logins: usuario, fecha y hora de inicio (hora de Bogotá), IP, nav
 
 ### `permisos_modulos` y `permisos_asignados`
 
-Módulos del panel (`nombre` único, `ruta`, `boton`, `icono`, `color`, `contenido`) y su asignación. Una asignación puede ser por rol (`id_role`, con `id_usuario` nulo) o por usuario (`id_usuario`); la de usuario tiene prioridad. `estado = false` deniega.
+Módulos del panel (`nombre` único, `ruta`, `boton`, `icono`, `color`, `contenido`) y su asignación. `icono` es una clase de Font Awesome sin el prefijo de estilo (por ejemplo `fa-user`): el menú lateral la pinta como `fa-solid <icono>`. Una asignación puede ser por rol (`id_role`, con `id_usuario` nulo) o por usuario (`id_usuario`); la de usuario tiene prioridad. `estado = false` deniega.
 
 El script crea tres módulos y los asigna a los roles 1 y 2:
 
