@@ -279,6 +279,8 @@ async function actualizarMensaje(e: Event): Promise<void> {
         return;
     }
 
+    const botonActualizar = e.currentTarget as HTMLButtonElement | null;
+    window.gmMotion?.cargando(botonActualizar, true, 'Guardando cambios…');
     try {
         const response = await fetch(`/api/messagesupdate/${idMensaje}`, {
             method: "PUT",
@@ -306,12 +308,16 @@ async function actualizarMensaje(e: Event): Promise<void> {
             messageLinkEdit.textContent = data.link ?? '';
             qrImageEdit.src = data.qr_code ?? '';
             resultDivEdit.classList.remove("d-none");
+            window.gmMotion?.celebrar('¡Cambios guardados!', 'El mensaje ya muestra la nueva versión.');
+            window.gmMotion?.revelar(resultDivEdit);
         } else {
             mostrarMensaje("error", info.error || "Error al actualizar el mensaje");
         }
 
     } catch (error) {
         mostrarMensaje("error", String(error || "Error al actualizar el mensaje"));
+    } finally {
+        window.gmMotion?.cargando(botonActualizar, false);
     }
 }
 
@@ -341,13 +347,20 @@ function mostrarMensaje(tipo: TipoAviso, mensaje: string): void {
 
     // Insertar mensaje en el div
     divMensajes.className = `mensajes ${clase}`;
-    divMensajes.innerHTML = `
-        <div class="d-flex justify-content-between align-items-center">
-            <span>${mensaje}</span>
-            <button type="button" class="btn-close" aria-label="Cerrar"></button>
-        </div>
-    `;
-    divMensajes.classList.remove('d-none');
+    // El texto puede venir del servidor: se inserta como texto, nunca como HTML.
+    const fila = document.createElement('div');
+    fila.className = 'd-flex justify-content-between align-items-center gap-2';
+    const texto = document.createElement('span');
+    texto.textContent = mensaje;
+    const cerrar = document.createElement('button');
+    cerrar.type = 'button';
+    cerrar.className = 'btn-close';
+    cerrar.setAttribute('aria-label', 'Cerrar');
+    fila.append(texto, cerrar);
+    divMensajes.replaceChildren(fila);
+    divMensajes.classList.remove('d-none', 'gm-reveal-in');
+    void divMensajes.offsetWidth;
+    divMensajes.classList.add('gm-reveal-in');
 
     // Permitir cerrar manualmente el mensaje
     divMensajes.querySelector('.btn-close')!.addEventListener('click', () => {
@@ -429,13 +442,26 @@ form.addEventListener('submit', async (e) => {
     const nameQr = valor('qrText');
     const youtubeLink = obtenerYoutubeEmbed();
 
-    const res = await fetch('/api/message', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ title, viewsLimit, expiresAt, startDate, status, link_song: youtubeLink, user_id: idUsuarioA, password, compartido, nameQr, theme: temaSeleccionado() })
-    });
+    const motion = window.gmMotion;
+    const botonEnviar = genQrBtn as HTMLButtonElement;
+    if (botonEnviar.disabled) return;
+    motion?.cargando(botonEnviar, true);
 
-    const data: RespuestaCrearMensaje = await res.json();
+    let res: Response;
+    let data: RespuestaCrearMensaje;
+    try {
+        res = await fetch('/api/message', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ title, viewsLimit, expiresAt, startDate, status, link_song: youtubeLink, user_id: idUsuarioA, password, compartido, nameQr, theme: temaSeleccionado() })
+        });
+        data = await res.json();
+    } catch (error) {
+        motion?.cargando(botonEnviar, false);
+        mostrarMensaje("error", "No se pudo conectar con el servidor. Inténtalo de nuevo.");
+        return;
+    }
+    motion?.cargando(botonEnviar, false);
 
     if (res.ok) {
         mostrarMensaje("success", data.messages || "Mensaje creado correctamente");
@@ -447,6 +473,8 @@ form.addEventListener('submit', async (e) => {
         btnCrearDetalles.classList.remove('d-none');
         idMensajeEditar = data.message!.id;
         btnCrearDetalles.addEventListener('click', redirigirCrearDetalles);
+        motion?.celebrar('¡Mensaje sellado!', 'Tu enlace y tu QR ya están listos.');
+        motion?.revelar(resultDiv);
     } else {
         mostrarMensaje("error", data.error || "Error al crear el mensaje");
     }
@@ -536,7 +564,11 @@ function renderizarOpcionesTema(): void {
         radio.name = 'theme';
         radio.value = tema.id;
         radio.checked = tema.id === apariencia.TEMA_POR_DEFECTO;
-        radio.addEventListener('change', () => actualizarVistaPreviaTema());
+        radio.addEventListener('change', () => {
+            actualizarVistaPreviaTema();
+            window.gmMotion?.destello(muestra);
+            animarCambioDeTema();
+        });
 
         const muestra = document.createElement('span');
         muestra.className = 'gm-theme-swatch gm-theme-preview';
@@ -579,6 +611,9 @@ function actualizarVistaPreviaTema(): void {
     const tema = apariencia.obtenerTema(temaSeleccionado());
     const { colores } = tema;
 
+    const nombreTema = document.getElementById('themePreviewName');
+    if (nombreTema) nombreTema.textContent = tema.nombre;
+
     apariencia.aplicarTema(themePreview, tema.id);
     apariencia.iniciarAmbiente(themePreview, tema.id);
 
@@ -589,6 +624,13 @@ function actualizarVistaPreviaTema(): void {
     themePreviewText.style.setProperty('-webkit-text-fill-color', 'transparent');
 
     reproducirVistaPrevia();
+}
+
+// Pequeño "pop" del escenario de vista previa al elegir otro tema.
+function animarCambioDeTema(): void {
+    themePreview.classList.remove('is-swapping');
+    void themePreview.offsetWidth;
+    themePreview.classList.add('is-swapping');
 }
 
 // La frase de ejemplo se repite cada pocos segundos con la animación por defecto.

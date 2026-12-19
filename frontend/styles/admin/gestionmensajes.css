@@ -131,6 +131,25 @@
     max-width: none;
   }
 
+  /* Los cuatro botones en una sola fila: antes "Exportar" caía solo a otra línea */
+  .gm-toolbar {
+    padding: 14px;
+  }
+
+  .gm-toolbar-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr 44px 44px;
+    width: 100%;
+    gap: 6px;
+  }
+
+  .gm-toolbar-actions .btn {
+    min-width: 0;
+    padding-inline: 8px;
+    font-size: var(--gm-text-sm);
+    white-space: nowrap;
+  }
+
   .gm-table thead {
     display: none;
   }

@@ -164,8 +164,18 @@ declare global {
     iniciarAmbiente(contenedor: HTMLElement, tema: unknown): () => void;
   }
 
+  /** Animaciones de identidad de las pantallas de creación (ts/core/motion.ts). */
+  interface GmMotion {
+    celebrar(titulo?: string, subtitulo?: string): void;
+    destello(elemento: HTMLElement, cantidad?: number): void;
+    revelar(panel: HTMLElement): void;
+    cargando(boton: HTMLButtonElement | null, activo: boolean, texto?: string): void;
+    retirar(elemento: Element, alTerminar?: () => void): void;
+  }
+
   interface Window {
     gmApariencia?: GmApariencia;
+    gmMotion?: GmMotion;
     gmTheme?: { aplicarTema(tema: string): void; alternarTema(): void };
     onYouTubeIframeAPIReady?: () => void;
     YT?: YTNamespace;

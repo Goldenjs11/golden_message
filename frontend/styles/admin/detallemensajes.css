@@ -52,11 +52,33 @@
   background: var(--gm-surface-2);
   border: 1px solid var(--gm-border);
   border-radius: var(--gm-radius);
-  transition: border-color var(--gm-dur-fast) var(--gm-ease);
+  transition: border-color var(--gm-dur-fast) var(--gm-ease), box-shadow var(--gm-dur-fast) var(--gm-ease);
 }
 
 .detail-card:focus-within {
   border-color: var(--gm-border-strong);
+  box-shadow: 0 0 0 3px var(--gm-gold-softer), 0 14px 30px -18px rgba(201, 164, 92, 0.5);
+}
+
+/* Cada detalle nuevo entra deslizándose; los que se cargan juntos, en cascada */
+.detail-card {
+  animation: gm-detail-in 460ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.detail-card:nth-child(2) { animation-delay: 50ms; }
+.detail-card:nth-child(3) { animation-delay: 100ms; }
+.detail-card:nth-child(4) { animation-delay: 150ms; }
+.detail-card:nth-child(5) { animation-delay: 200ms; }
+.detail-card:nth-child(n + 6) { animation-delay: 250ms; }
+
+.detail-card.gm-leaving {
+  animation: gm-leave 260ms ease forwards;
+  animation-delay: 0ms;
+}
+
+@keyframes gm-detail-in {
+  from { opacity: 0; transform: translateY(14px) scale(0.98); }
+  to { opacity: 1; transform: none; }
 }
 
 .detail-card-main {

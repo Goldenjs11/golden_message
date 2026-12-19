@@ -1,0 +1,702 @@
+/* ============================================================
+   GOLDEN MESSAGE — Identidad animada de las pantallas de creación
+   (crear/editar mensaje y detalles). La lógica está en /js/core/motion.js.
+   Con "reducir movimiento" base.css deja las animaciones en su estado final.
+   ============================================================ */
+
+@property --gm-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+/* ---------- Fondo: halos dorados y estrellas ---------- */
+.gm-ambient {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.gm-motion .gm-main {
+  position: relative;
+  z-index: 1;
+}
+
+.gm-ambient-orb {
+  position: absolute;
+  width: 46vmax;
+  height: 46vmax;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(201, 164, 92, 0.13), transparent 62%);
+  filter: blur(10px);
+  animation: gm-orb-drift 26s ease-in-out infinite alternate;
+}
+
+.gm-ambient-orb--a {
+  top: -18vmax;
+  right: -12vmax;
+}
+
+.gm-ambient-orb--b {
+  bottom: -22vmax;
+  left: -16vmax;
+  background: radial-gradient(circle, rgba(232, 211, 162, 0.08), transparent 62%);
+  animation-duration: 32s;
+  animation-direction: alternate-reverse;
+}
+
+[data-theme="light"] .gm-ambient-orb {
+  background: radial-gradient(circle, rgba(168, 132, 58, 0.12), transparent 62%);
+}
+
+.gm-ambient-star {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: 10px;
+  height: 10px;
+  transform: scale(var(--s, 1));
+  background: var(--gm-gold);
+  clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%);
+  opacity: 0;
+  animation: gm-twinkle 5.5s ease-in-out var(--d, 0s) infinite;
+}
+
+@keyframes gm-orb-drift {
+  from { transform: translate3d(0, 0, 0) scale(1); }
+  to { transform: translate3d(-6vmax, 5vmax, 0) scale(1.12); }
+}
+
+@keyframes gm-twinkle {
+  0%, 100% { opacity: 0; transform: scale(calc(var(--s, 1) * 0.4)) rotate(0deg); }
+  45% { opacity: 0.55; transform: scale(var(--s, 1)) rotate(45deg); }
+  60% { opacity: 0.2; }
+}
+
+/* ---------- Emblema animado del encabezado ---------- */
+.gm-hero-title {
+  display: flex;
+  align-items: center;
+  gap: var(--gm-space-4);
+}
+
+.gm-emblem {
+  position: relative;
+  flex: 0 0 auto;
+  width: 76px;
+  height: 76px;
+  display: grid;
+  place-items: center;
+}
+
+.gm-emblem-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: conic-gradient(from var(--gm-angle), transparent 0 60%, var(--gm-gold) 78%, #e8d3a2 86%, transparent 94%);
+  -webkit-mask: radial-gradient(circle, transparent 62%, #000 63%);
+  mask: radial-gradient(circle, transparent 62%, #000 63%);
+  animation: gm-spin 6s linear infinite;
+}
+
+.gm-emblem::before {
+  content: "";
+  position: absolute;
+  inset: 8px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, var(--gm-surface-3), var(--gm-surface));
+  border: 1px solid var(--gm-border);
+  box-shadow: 0 0 34px -6px rgba(201, 164, 92, 0.45);
+}
+
+.gm-emblem-logo {
+  position: relative;
+  width: 34px;
+  height: 34px;
+  background: var(--gm-gold-gradient);
+  background-size: 200% 200%;
+  -webkit-mask: var(--gm-logo-mask) center / contain no-repeat;
+  mask: var(--gm-logo-mask) center / contain no-repeat;
+  animation: gm-float 4.5s ease-in-out infinite, gm-sheen-bg 6s ease-in-out infinite;
+}
+
+.gm-emblem-spark {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  width: 12px;
+  height: 12px;
+  background: #e8d3a2;
+  clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%);
+  animation: gm-twinkle-strong 2.8s ease-in-out infinite;
+}
+
+@keyframes gm-spin {
+  to { --gm-angle: 360deg; }
+}
+
+@keyframes gm-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+
+@keyframes gm-sheen-bg {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+
+@keyframes gm-twinkle-strong {
+  0%, 100% { opacity: 0.2; transform: scale(0.5) rotate(0deg); }
+  50% { opacity: 1; transform: scale(1.1) rotate(90deg); }
+}
+
+/* ---------- Entrada escalonada de las ventanas ---------- */
+.gm-motion .gm-page-header {
+  animation: gm-rise 560ms var(--gm-ease, ease) both;
+}
+
+.gm-motion .gm-page .gm-card,
+.gm-motion .gm-page .gm-steps {
+  animation: gm-rise 620ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: calc(var(--gm-i, 0) * 70ms + 120ms);
+}
+
+@keyframes gm-rise {
+  from { opacity: 0; transform: translateY(18px) scale(0.985); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Halo dorado que gira alrededor de la ventana en la que se está escribiendo */
+.gm-motion .gm-create-form > .gm-card::before,
+.gm-motion .gm-details-form > .gm-card::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  padding: 1px;
+  border-radius: inherit;
+  background: conic-gradient(from var(--gm-angle), transparent 0 55%, var(--gm-gold) 75%, #e8d3a2 82%, transparent 92%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  opacity: 0;
+  transition: opacity 320ms ease;
+  pointer-events: none;
+}
+
+.gm-motion .gm-create-form > .gm-card:focus-within::before,
+.gm-motion .gm-details-form > .gm-card:focus-within::before {
+  opacity: 1;
+  animation: gm-spin 4s linear infinite;
+}
+
+.gm-motion .gm-create-form > .gm-card,
+.gm-motion .gm-details-form > .gm-card {
+  transition: box-shadow 320ms ease, transform 320ms ease;
+}
+
+.gm-motion .gm-create-form > .gm-card:focus-within,
+.gm-motion .gm-details-form > .gm-card:focus-within {
+  box-shadow: var(--gm-shadow-lg), 0 0 46px -18px rgba(201, 164, 92, 0.45);
+}
+
+/* El icono de la ventana se "enciende" y salta un poco */
+.gm-motion .gm-card .gm-icon-tile {
+  position: relative;
+  transition: background 260ms ease, color 260ms ease, box-shadow 260ms ease, transform 260ms ease;
+}
+
+.gm-motion .gm-card:focus-within .gm-icon-tile {
+  background: var(--gm-gold-gradient);
+  color: var(--gm-text-on-gold);
+  box-shadow: 0 8px 22px -8px rgba(201, 164, 92, 0.7);
+  animation: gm-hop 520ms cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+@keyframes gm-hop {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.14) rotate(-6deg); }
+  100% { transform: scale(1); }
+}
+
+/* Sección completa: insignia con check sobre el icono */
+.gm-motion [data-step] .gm-icon-tile::after {
+  content: "\f00c";
+  font-family: "Font Awesome 6 Free";
+  font-weight: 900;
+  position: absolute;
+  right: -6px;
+  bottom: -6px;
+  width: 18px;
+  height: 18px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font-size: 9px;
+  background: var(--gm-success);
+  color: #0e0d0b;
+  border: 2px solid var(--gm-surface);
+  transform: scale(0);
+  transition: transform 300ms cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+.gm-motion [data-step].is-done .gm-icon-tile::after {
+  transform: scale(1);
+}
+
+/* Al saltar a una sección desde la barra de pasos */
+.gm-card.is-pinged {
+  animation: gm-ping 900ms ease;
+}
+
+@keyframes gm-ping {
+  0% { box-shadow: var(--gm-shadow), 0 0 0 0 rgba(201, 164, 92, 0.5); }
+  100% { box-shadow: var(--gm-shadow), 0 0 0 16px rgba(201, 164, 92, 0); }
+}
+
+/* ---------- Barra de pasos ---------- */
+.gm-steps {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  margin: calc(var(--gm-space-5) * -0.5) 0 var(--gm-space-5);
+  padding: 10px 12px 12px;
+  border: 1px solid var(--gm-border);
+  border-radius: var(--gm-radius-lg);
+  background: color-mix(in srgb, var(--gm-surface) 82%, transparent);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  box-shadow: var(--gm-shadow);
+}
+
+.gm-steps:empty {
+  display: none;
+}
+
+.gm-steps-progress {
+  position: absolute;
+  left: 18px;
+  right: 18px;
+  bottom: 0;
+  height: 2px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--gm-hairline);
+}
+
+.gm-steps-progress-fill {
+  display: block;
+  height: 100%;
+  background: var(--gm-gold-gradient);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 600ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.gm-steps-list {
+  display: flex;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.gm-steps-list::-webkit-scrollbar {
+  display: none;
+}
+
+.gm-step {
+  flex: 1 1 0;
+  min-width: max-content;
+}
+
+.gm-step-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: var(--gm-radius-pill, 999px);
+  background: transparent;
+  color: var(--gm-text-muted);
+  font-size: var(--gm-text-sm);
+  font-weight: 500;
+  white-space: nowrap;
+  transition: background 220ms ease, color 220ms ease;
+}
+
+.gm-step-btn:hover {
+  color: var(--gm-text);
+  background: var(--gm-gold-softer);
+}
+
+.gm-step-btn:focus-visible {
+  outline: 2px solid var(--gm-gold);
+  outline-offset: 2px;
+}
+
+.gm-step-btn.is-active {
+  color: var(--gm-text);
+  background: var(--gm-gold-soft);
+}
+
+.gm-step-dot {
+  position: relative;
+  width: 26px;
+  height: 26px;
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid var(--gm-border-strong);
+  background: var(--gm-surface-2);
+  color: var(--gm-gold);
+  font-size: 0.7rem;
+  transition: background 300ms ease, color 300ms ease, border-color 300ms ease, transform 300ms ease;
+}
+
+.gm-step-dot > i {
+  grid-area: 1 / 1;
+  transition: opacity 220ms ease, transform 300ms cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+.gm-step-check {
+  opacity: 0;
+  transform: scale(0.3);
+}
+
+.gm-step-btn.is-done .gm-step-dot {
+  background: var(--gm-gold-gradient);
+  border-color: transparent;
+  color: var(--gm-text-on-gold);
+}
+
+.gm-step-btn.is-done .gm-step-dot > i:first-child {
+  opacity: 0;
+  transform: scale(0.3);
+}
+
+.gm-step-btn.is-done .gm-step-check {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.gm-step-btn.is-active .gm-step-dot {
+  transform: scale(1.08);
+  box-shadow: var(--gm-focus-ring);
+}
+
+.gm-steps.is-complete {
+  border-color: var(--gm-border-strong);
+}
+
+/* ---------- Chispas y celebración ---------- */
+.gm-sparkle-burst {
+  position: fixed;
+  z-index: 2000;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.gm-sparkle {
+  position: absolute;
+  left: -4px;
+  top: -4px;
+  width: 8px;
+  height: 8px;
+  background: var(--gm-gold);
+  clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%);
+  animation: gm-sparkle-out 800ms cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+}
+
+@keyframes gm-sparkle-out {
+  from { opacity: 1; transform: rotate(var(--a)) translateX(0) scale(1.2); }
+  to { opacity: 0; transform: rotate(var(--a)) translateX(var(--r)) scale(0.2); }
+}
+
+.gm-celebration {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 18px;
+  overflow: hidden;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 45%, rgba(14, 13, 11, 0.55), transparent 60%);
+  animation: gm-fade-in 260ms ease both;
+}
+
+.gm-celebration.is-leaving {
+  animation: gm-fade-out 600ms ease forwards;
+}
+
+.gm-celebration-text {
+  display: grid;
+  gap: 4px;
+  text-align: center;
+  animation: gm-rise 500ms 450ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.gm-celebration-text strong {
+  font-family: var(--gm-font-display);
+  font-size: clamp(1.8rem, 1.3rem + 2vw, 2.6rem);
+  font-weight: 700;
+  color: #f4efe6;
+  text-shadow: 0 4px 30px rgba(0, 0, 0, 0.6);
+}
+
+.gm-celebration-text span {
+  color: #e8d3a2;
+  font-size: var(--gm-text-sm);
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.7);
+}
+
+.gm-seal {
+  position: relative;
+  width: 132px;
+  height: 132px;
+  display: grid;
+  place-items: center;
+  animation: gm-seal-pop 700ms cubic-bezier(0.3, 1.5, 0.5, 1) both;
+}
+
+.gm-seal-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px solid rgba(232, 211, 162, 0.6);
+  animation: gm-ring-out 1.2s 300ms ease-out both;
+}
+
+.gm-seal-envelope {
+  position: absolute;
+  width: 92px;
+  height: 64px;
+  bottom: 30px;
+  border-radius: 10px;
+  background: linear-gradient(160deg, #2b261c, #17150f);
+  border: 2px solid #c9a45c;
+  box-shadow: 0 18px 40px -12px rgba(201, 164, 92, 0.55);
+}
+
+.gm-seal-envelope::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(33deg, transparent 49%, rgba(201, 164, 92, 0.7) 50%, transparent 52%) left / 50% 100% no-repeat,
+    linear-gradient(-33deg, transparent 49%, rgba(201, 164, 92, 0.7) 50%, transparent 52%) right / 50% 100% no-repeat;
+}
+
+.gm-seal-flap {
+  position: absolute;
+  width: 92px;
+  height: 46px;
+  bottom: 48px;
+  background: linear-gradient(180deg, #e8d3a2, #c9a45c);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  transform-origin: top;
+  transform: translateY(-46px) rotateX(180deg);
+  animation: gm-flap-close 520ms 260ms cubic-bezier(0.5, 0, 0.3, 1) forwards;
+}
+
+.gm-seal-star {
+  position: absolute;
+  width: 34px;
+  height: 34px;
+  bottom: 40px;
+  background: radial-gradient(circle, #fff6dc, #c9a45c 70%);
+  clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+  transform: scale(0);
+  animation: gm-star-stamp 520ms 720ms cubic-bezier(0.3, 1.8, 0.5, 1) forwards;
+  filter: drop-shadow(0 0 10px rgba(232, 211, 162, 0.9));
+}
+
+.gm-confetti {
+  position: absolute;
+  top: -20px;
+  left: var(--x);
+  width: 8px;
+  height: 14px;
+  border-radius: 2px;
+  background: var(--c);
+  opacity: 0;
+  animation: gm-confetti-fall var(--dur) var(--delay) cubic-bezier(0.25, 0.6, 0.4, 1) forwards;
+}
+
+.gm-confetti--star {
+  width: 14px;
+  height: 14px;
+  border-radius: 0;
+  clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%);
+}
+
+@keyframes gm-confetti-fall {
+  0% { opacity: 1; transform: translate3d(0, 0, 0) rotate(0deg); }
+  85% { opacity: 1; }
+  100% { opacity: 0; transform: translate3d(var(--dx), 105vh, 0) rotate(var(--rot)); }
+}
+
+@keyframes gm-seal-pop {
+  from { opacity: 0; transform: scale(0.4) translateY(30px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes gm-flap-close {
+  to { transform: translateY(0) rotateX(0deg); }
+}
+
+@keyframes gm-star-stamp {
+  to { transform: scale(1); }
+}
+
+@keyframes gm-ring-out {
+  from { opacity: 1; transform: scale(0.6); }
+  to { opacity: 0; transform: scale(1.7); }
+}
+
+@keyframes gm-fade-in {
+  from { opacity: 0; }
+}
+
+@keyframes gm-fade-out {
+  to { opacity: 0; }
+}
+
+/* ---------- Paneles que aparecen y elementos que se van ---------- */
+.gm-reveal-in {
+  animation: gm-reveal 700ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes gm-reveal {
+  0% { opacity: 0; transform: translateY(24px) scale(0.94); filter: blur(6px); }
+  60% { filter: blur(0); }
+  100% { opacity: 1; transform: none; }
+}
+
+.gm-leaving {
+  animation: gm-leave 260ms ease forwards;
+  pointer-events: none;
+}
+
+@keyframes gm-leave {
+  to { opacity: 0; transform: translateX(24px) scale(0.96); }
+}
+
+/* ---------- Botón principal: brillo y estado de carga ---------- */
+.gm-motion .btn-shine {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.gm-motion .btn-shine::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.45) 50%, transparent 70%);
+  transform: translateX(-120%);
+  animation: gm-shine 4.5s ease-in-out 1.5s infinite;
+}
+
+@keyframes gm-shine {
+  0%, 70% { transform: translateX(-120%); }
+  100% { transform: translateX(120%); }
+}
+
+.btn.is-loading {
+  cursor: progress;
+  opacity: 0.92;
+}
+
+.btn.is-loading:disabled {
+  opacity: 0.92;
+}
+
+.gm-btn-envelope {
+  display: inline-block;
+  width: 18px;
+  height: 18px;
+  vertical-align: -3px;
+  background: currentColor;
+  -webkit-mask: var(--gm-logo-mask) center / contain no-repeat;
+  mask: var(--gm-logo-mask) center / contain no-repeat;
+  animation: gm-envelope-bob 900ms ease-in-out infinite;
+}
+
+@keyframes gm-envelope-bob {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  25% { transform: translateY(-3px) rotate(-8deg); }
+  75% { transform: translateY(-1px) rotate(8deg); }
+}
+
+/* ---------- Pantallas pequeñas ---------- */
+@media (min-width: 992px) {
+  .gm-steps {
+    top: 12px;
+  }
+}
+
+@media (max-width: 991.98px) {
+  .gm-steps {
+    top: 70px; /* bajo la barra superior fija del panel (64 px) */
+    margin-top: 0;
+  }
+}
+
+@media (max-width: 576px) {
+  .gm-emblem {
+    width: 54px;
+    height: 54px;
+  }
+
+  .gm-emblem-logo {
+    width: 26px;
+    height: 26px;
+  }
+
+  /* En el móvil el emblema va encima del título para no estrecharlo */
+  .gm-hero-title {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--gm-space-2);
+  }
+
+  .gm-steps {
+    padding: 8px 8px 10px;
+  }
+
+  .gm-step {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  /* Solo el paso activo muestra su nombre; el resto queda en icono */
+  .gm-step-btn {
+    padding: 4px 6px;
+  }
+
+  .gm-step-btn:not(.is-active) .gm-step-label {
+    display: none;
+  }
+
+  .gm-ambient-star:nth-child(n + 9) {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gm-ambient-star,
+  .gm-emblem-spark {
+    opacity: 0.35;
+  }
+}
