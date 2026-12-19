@@ -9,7 +9,10 @@ export function notFoundHandler(req, res, next) {
 
 export function errorHandler(err, req, res, _next) {
   const statusCode = err.statusCode || err.status || 500;
-  const message = err.message || 'Error interno del servidor';
+  // En errores 5xx no devolvemos err.message al cliente: puede filtrar detalles internos.
+  const message = statusCode >= 500
+    ? 'Error interno del servidor'
+    : (err.message || 'Error en la petición');
 
   if (statusCode >= 500) {
     logger.error({ err, req: { method: req.method, url: req.originalUrl } }, 'Error del servidor');

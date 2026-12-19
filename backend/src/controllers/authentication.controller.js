@@ -118,7 +118,8 @@ export async function login(req, res) {
         res.cookie("jwt", token, cookieOption);
 
         // Registrar sesión
-        const ipInicio = req.headers['x-forwarded-for']?.split(',')[0].trim() || req.ip;
+        // req.ip ya respeta "trust proxy"; leer X-Forwarded-For a mano permite falsear la IP.
+        const ipInicio = req.ip;
         const dispositivoNavegador = req.get('User-Agent');
         const fechaInicioLocal = moment().tz('America/Bogota').format('YYYY-MM-DD HH:mm:ss');
         const estadoSesion = "Activa";

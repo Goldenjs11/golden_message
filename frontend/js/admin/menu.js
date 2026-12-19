@@ -5,6 +5,23 @@ let currentGroupIndex = 0;
 let groupedMessages = [];
 let messageLinkSong = null;
 
+// Escapa texto antes de interpolarlo en innerHTML (títulos de otros usuarios, etc.).
+function escapeHtml(value) {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+// Solo se aceptan embeds HTTPS de YouTube como src del reproductor; cualquier otro
+// valor (p. ej. "javascript:...") se sustituye por la canción por defecto.
+function safeYoutubeEmbed(url, fallback) {
+  const valido = /^https:\/\/(www\.)?youtube(-nocookie)?\.com\/embed\/[\w-]{6,20}(\?[\w\-=&%.]*)?$/;
+  return typeof url === "string" && valido.test(url.trim()) ? url.trim() : fallback;
+}
+
 
 
 document.addEventListener("DOMContentLoaded", async () => {
@@ -114,10 +131,10 @@ filteredCatalogoMessages.forEach(m => {
 
   el.innerHTML = `
     <div class="card-msg-head">
-      <h4>${m.title}</h4>
+      <h4>${escapeHtml(m.title)}</h4>
       <span class="time">${fecha}</span>
     </div>
-    <div class="card-msg-stage" id="message-${m.id}"></div>
+    <div class="card-msg-stage" id="message-${escapeHtml(m.id)}"></div>
     <div class="card-msg-foot">
       <span class="gm-badge ${m.compartido ? 'gm-badge-compartido' : 'gm-badge-privado'}">
         ${m.compartido ? 'Compartido' : 'Privado'}
@@ -240,8 +257,8 @@ function openMessage(m) {
 
   viewer.innerHTML = `
     <div class="message-viewer">
-      <h3>${m.title}</h3>
-      <p>${m.preview}</p>
+      <h3>${escapeHtml(m.title)}</h3>
+      <p>${escapeHtml(m.preview)}</p>
       <small>Este es el contenido del mensaje — puedes aplicar animaciones, temporizadores y reglas de acceso.</small>
     </div>
   `;
@@ -298,7 +315,7 @@ function mostrarGrupo(messageDetails, index, idMessage, messageLinkSong) {
       <div id="reproductorYoutubeContainer-${idMessage}" class="gm-mini-player">
           <iframe id="youtubePlayer-${idMessage}"
               width="100%" height="64"
-              src="${messageLinkSong ? messageLinkSong : "https://www.youtube.com/embed/MATmOn-Nk5Y?autoplay=1&mute=0&loop=1&playlist=MATmOn-Nk5Y&controls=1&modestbranding=1&rel=0"}"
+              src="${escapeHtml(safeYoutubeEmbed(messageLinkSong, "https://www.youtube.com/embed/MATmOn-Nk5Y?autoplay=1&mute=0&loop=1&playlist=MATmOn-Nk5Y&controls=1&modestbranding=1&rel=0"))}"
               title="Reproductor YouTube"
               frameborder="0"
               allow="autoplay; encrypted-media; picture-in-picture"

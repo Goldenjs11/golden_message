@@ -28,7 +28,13 @@ export function normalizarOrigen(valor) {
 // de APP_URL. Sin esto, un despliegue sin CORS_ORIGIN no se reconoce a sí mismo.
 export function construirConfigCors(env = process.env) {
   const declarados = env.CORS_ORIGIN?.split(',') ?? [];
-  const permitirTodo = declarados.some((valor) => valor.trim() === '*');
+  // '*' con credentials: true hace que cors refleje cualquier Origin y le permita
+  // leer respuestas autenticadas. Solo se acepta fuera de producción.
+  const pideTodo = declarados.some((valor) => valor.trim() === '*');
+  const permitirTodo = pideTodo && env.NODE_ENV !== 'production';
+  if (pideTodo && !permitirTodo) {
+    logger.warn('CORS_ORIGIN="*" se ignora en producción; declara los orígenes explícitamente');
+  }
 
   const candidatos = [...declarados, env.RENDER_EXTERNAL_URL, env.APP_URL];
 

@@ -15,6 +15,23 @@ const DEFAULT_BANNER_TEXT2 = "#ffffff";
 
 const DEFAULT_EMBED_SONG = "https://www.youtube.com/embed/MATmOn-Nk5Y?autoplay=1&mute=0&loop=1&playlist=MATmOn-Nk5Y&controls=1&modestbranding=1&rel=0";
 
+// Escapa texto antes de interpolarlo en innerHTML (títulos de otros usuarios, etc.).
+function escapeHtml(value) {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+// Solo se aceptan embeds HTTPS de YouTube como src del reproductor; cualquier otro
+// valor (p. ej. "javascript:...") se sustituye por la canción por defecto.
+function safeYoutubeEmbed(url, fallback) {
+  const valido = /^https:\/\/(www\.)?youtube(-nocookie)?\.com\/embed\/[\w-]{6,20}(\?[\w\-=&%.]*)?$/;
+  return typeof url === "string" && valido.test(url.trim()) ? url.trim() : fallback;
+}
+
 function configurarBotonDetalles(estaListo = false) {
     const boton = document.getElementById("btnVerDetalles");
     if (!boton) return;
@@ -191,7 +208,7 @@ function mensajeNoDisponible(mensaje) {
     const mensajeDiv = document.getElementById('MensajeDisponibilidad');
     mensajeDiv.innerHTML = `
         <i class="fa-regular fa-hourglass-half"></i>
-        <span>${mensaje}</span>
+        <span>${escapeHtml(mensaje)}</span>
         <button type="button" onclick="cerrarMensaje()" aria-label="Cerrar">&times;</button>
     `;
 
@@ -333,7 +350,7 @@ if (!document.getElementById("contenedorMensajes")) {
         <div id="reproductorYoutubeContainer" class="vw-player">
             <iframe id="youtubePlayer"
                 width="100%" height="64"
-                src="${messageLinkSong || DEFAULT_EMBED_SONG}"
+                src="${escapeHtml(safeYoutubeEmbed(messageLinkSong, DEFAULT_EMBED_SONG))}"
                 title="Reproductor YouTube"
                 frameborder="0"
                 allow="autoplay; encrypted-media; picture-in-picture"
