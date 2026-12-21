@@ -46,6 +46,7 @@ psql "$DATABASE_URL" -f database/message_reactions_add_comment_fields.sql
 psql "$DATABASE_URL" -f database/message_appearance.sql
 psql "$DATABASE_URL" -f database/message_containers.sql
 psql "$DATABASE_URL" -f database/panel_icons.sql
+psql "$DATABASE_URL" -f database/container_appearance.sql
 
 # 4. Arrancar
 pnpm start        # o `pnpm dev` para recargar con nodemon

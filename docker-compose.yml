@@ -30,6 +30,7 @@ services:
       - ./database/message_appearance.sql:/docker-entrypoint-initdb.d/04-message_appearance.sql:ro
       - ./database/message_containers.sql:/docker-entrypoint-initdb.d/05-message_containers.sql:ro
       - ./database/panel_icons.sql:/docker-entrypoint-initdb.d/06-panel_icons.sql:ro
+      - ./database/container_appearance.sql:/docker-entrypoint-initdb.d/07-container_appearance.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 5s

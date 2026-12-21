@@ -115,3 +115,24 @@
 .ct-item .fa-chevron-right {
   color: var(--gm-text-subtle);
 }
+
+/* ---------- Con tema propio ----------
+   Los temas (core/apariencia.css) no redefinen --gm-bg-soft ni --gm-gold-softer,
+   así que aquí se usan sus superficies para que el texto siempre se lea. */
+[data-gm-msg-theme]:not([data-gm-msg-theme="classic"]) .ct-item {
+  background: var(--gm-surface-2);
+}
+
+[data-gm-msg-theme]:not([data-gm-msg-theme="classic"]) .ct-item:hover,
+[data-gm-msg-theme]:not([data-gm-msg-theme="classic"]) .ct-item:focus-visible {
+  background: var(--gm-surface-3);
+}
+
+[data-gm-msg-theme]:not([data-gm-msg-theme="classic"]) .ct-notice {
+  background: var(--gm-gold-soft);
+}
+
+/* El número lleva el color del tema de su mensaje: el borde lo separa del fondo */
+.ct-item-number {
+  box-shadow: inset 0 0 0 1px var(--gm-border);
+}

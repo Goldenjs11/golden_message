@@ -14,6 +14,7 @@ interface RespuestaContenedor {
     content?: {
         title: string;
         description: string | null;
+        theme: string | null;
         messages: MensajeContenedor[];
         banerUser?: BannerUsuario;
     };
@@ -79,7 +80,10 @@ interface RespuestaContenedor {
                 return;
             }
 
-            const { title, description, messages, banerUser } = datos.content;
+            const { title, description, theme, messages, banerUser } = datos.content;
+            // Mismo mecanismo que la vista de un mensaje: colores de la página y partículas.
+            window.gmApariencia?.aplicarTema(document.body, theme);
+            window.gmApariencia?.iniciarAmbiente(document.body, theme);
             titulo.textContent = title;
             document.title = `${title} · Golden Message`;
 

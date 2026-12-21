@@ -127,6 +127,8 @@ export interface ContainerRow {
   title: string;
   description: string | null;
   estado: boolean;
+  /** Tema de la página del contenedor (database/container_appearance.sql). null = clásico. */
+  theme: MessageTheme | null;
   hash_link_id: string | null;
   link: string | null;
   qr_code: string | null;

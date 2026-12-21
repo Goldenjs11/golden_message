@@ -151,6 +151,12 @@ declare global {
     colores: ColoresTema;
   }
 
+  /** Rejilla de temas del panel, creada por gmApariencia.crearSelectorTemas. */
+  interface SelectorTemas {
+    valor(): IdTema;
+    seleccionar(tema: unknown): void;
+  }
+
   /** Catálogo de animaciones y temas (ts/core/apariencia.ts). */
   interface GmApariencia {
     ANIMACIONES: AnimacionMensaje[];
@@ -163,6 +169,11 @@ declare global {
     animarTexto(elemento: HTMLElement, texto: string, animacion: unknown, alTerminar?: () => void): () => void;
     aplicarTema(raiz: HTMLElement, tema: unknown): void;
     iniciarAmbiente(contenedor: HTMLElement, tema: unknown): () => void;
+    crearSelectorTemas(
+      contenedor: HTMLElement,
+      grupo: string,
+      alCambiar: (tema: IdTema, muestra: HTMLElement) => void
+    ): SelectorTemas;
   }
 
   /** Animaciones de identidad de las pantallas de creación (ts/core/motion.ts). */

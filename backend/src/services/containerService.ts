@@ -24,6 +24,7 @@ export interface PublicContainerMessage {
 export interface PublicContainer {
   title: string;
   description: string | null;
+  theme: ContainerRow['theme'];
   messages: PublicContainerMessage[];
   banerUser: PublicBanner | undefined;
 }
@@ -113,10 +114,10 @@ export async function createContainer(ownerId: number, datos: CleanContainer): P
   return enTransaccion(async (client) => {
     await comprobarMensajesDelDueno(client, ownerId, datos.messageIds);
     const { rows } = await client.query<ContainerRow>(
-      `INSERT INTO goldenmessages.message_containers (user_id, title, description, estado, hash_link_id, link, qr_code)
-       VALUES ($1, $2, $3, $4, $5, $6, $7)
+      `INSERT INTO goldenmessages.message_containers (user_id, title, description, estado, theme, hash_link_id, link, qr_code)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
        RETURNING *`,
-      [ownerId, datos.title, datos.description, datos.estado, hash, link, qr]
+      [ownerId, datos.title, datos.description, datos.estado, datos.theme ?? null, hash, link, qr]
     );
     await guardarItems(client, rows[0].id, datos.messageIds);
     return { ...rows[0], message_ids: datos.messageIds };
@@ -146,10 +147,10 @@ export async function updateContainer(containerId: number, userId: number, esAdm
     await comprobarMensajesDelDueno(client, actual.user_id, datos.messageIds);
     const { rows } = await client.query<ContainerRow>(
       `UPDATE goldenmessages.message_containers
-       SET title = $1, description = $2, estado = $3, updated_at = NOW()
-       WHERE id = $4
+       SET title = $1, description = $2, estado = $3, theme = $4, updated_at = NOW()
+       WHERE id = $5
        RETURNING *`,
-      [datos.title, datos.description, datos.estado, containerId]
+      [datos.title, datos.description, datos.estado, datos.theme === undefined ? actual.theme : datos.theme, containerId]
     );
     await guardarItems(client, containerId, datos.messageIds);
     return { ...rows[0], message_ids: datos.messageIds };
@@ -197,5 +198,5 @@ export async function getPublicContainer(hash: string): Promise<PublicContainer>
     [container.user_id]
   );
 
-  return { title: container.title, description: container.description, messages, banerUser };
+  return { title: container.title, description: container.description, theme: container.theme, messages, banerUser };
 }

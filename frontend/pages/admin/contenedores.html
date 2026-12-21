@@ -21,7 +21,10 @@
     <link rel="stylesheet" href="/styles/core/base.css">
     <link rel="stylesheet" href="/styles/core/components.css">
     <link rel="stylesheet" href="/styles/core/shell.css">
+    <link rel="stylesheet" href="/styles/core/apariencia.css">
+    <link rel="stylesheet" href="/styles/core/selector-temas.css">
     <link rel="stylesheet" href="/styles/core/motion.css">
+    <link rel="stylesheet" href="/styles/contenedor.css">
     <link rel="stylesheet" href="/styles/admin/contenedores.css">
     <script src="/js/theme.js" defer></script>
     <script src="/js/core/motion.js" defer></script>
@@ -87,6 +90,32 @@
                             <textarea class="form-control" id="ct-description" rows="2" maxlength="500" placeholder="Un texto corto que verá quien abra el contenedor"></textarea>
                         </div>
                     </div>
+
+                    <section class="ct-look" aria-labelledby="ct-look-title">
+                        <div class="ct-look-head">
+                            <h6 id="ct-look-title">Apariencia</h6>
+                            <small class="text-body-secondary">Cambia los colores y el efecto de la página que se abre con el QR. Cada mensaje conserva su propio tema.</small>
+                        </div>
+                        <div class="ct-look-grid">
+                            <div>
+                                <span class="gm-label gm-theme-preview-label">Vista previa · <span id="ct-preview-name">Clásico</span></span>
+                                <div class="gm-theme-preview ct-preview" id="ct-preview" aria-hidden="true">
+                                    <div class="ct-preview-card">
+                                        <span class="ct-mark"><i class="fa-solid fa-box-open"></i></span>
+                                        <strong class="ct-title" id="ct-preview-title"></strong>
+                                        <p class="ct-description" id="ct-preview-description"></p>
+                                        <div class="ct-list" id="ct-preview-list"></div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div>
+                                <span class="gm-label gm-theme-preview-label" id="ct-themes-label">Elige un tema</span>
+                                <div class="gm-theme-scroll">
+                                    <div class="gm-theme-grid" id="ct-themes" role="radiogroup" aria-labelledby="ct-themes-label"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
 
                     <div class="ct-picker">
                         <div class="ct-picker-col">
