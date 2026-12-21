@@ -22,8 +22,6 @@ const apariencia = window.gmApariencia!;
 let idUsuarioA: number | null = null;
 let messagesd: { success?: boolean; messages?: MensajeMenu[] } = {};
 let filteredCatalogoMessages: MensajeMenu[] = [];
-let currentGroupIndex = 0;
-let groupedMessages: DetalleMensaje[][] = [];
 
 // Escapa texto antes de interpolarlo en innerHTML (títulos de otros usuarios, etc.).
 function escapeHtml(value: unknown): string {
@@ -183,64 +181,88 @@ activarObserver();
 }
 
 
-let lastActiveId: string | null = null;
+// ─── Reproducción en el panel ───────────────────────────────────────────────
+// Solo se reproduce un mensaje a la vez: el que está más cerca del centro de la
+// pantalla. Al cambiar de mensaje, el anterior se detiene del todo (se corta su
+// bucle de animación y se quita su reproductor de YouTube para que deje de sonar).
+
+let activeId: string | null = null;
+// Cada reproducción tiene su número; los temporizadores de una reproducción
+// anterior lo comparan y se detienen solos si ya no es la activa.
+let reproduccionActual = 0;
 let observer: IntersectionObserver | null = null;
+const tarjetasVisibles = new Set<HTMLElement>();
+let recalculoPendiente = false;
 
 function activarObserver(): void {
   if (observer) observer.disconnect(); // limpiar si ya existe
-
-  const options = {
-    root: null, 
-    threshold: 0.1 // basta con un poco de visibilidad
-  };
+  detenerMensajeActivo();
+  tarjetasVisibles.clear();
 
   observer = new IntersectionObserver((entries) => {
-    // Filtrar solo los visibles
-    const visibles = entries.filter(e => e.isIntersecting);
-
-    if (visibles.length === 0) return;
-
-    // Calcular cuál está más cerca del centro de la pantalla
-    const centroPantalla = window.innerHeight / 2;
-    const masCercano = visibles.reduce((prev, curr) => {
-      const rect = curr.target.getBoundingClientRect();
-      const centroCard = rect.top + rect.height / 2;
-      const distancia = Math.abs(centroPantalla - centroCard);
-
-      const rectPrev = prev.target.getBoundingClientRect();
-      const centroPrev = rectPrev.top + rectPrev.height / 2;
-      const distanciaPrev = Math.abs(centroPantalla - centroPrev);
-
-      return distancia < distanciaPrev ? curr : prev;
+    // El observer solo informa de las tarjetas que cambiaron: se guarda el
+    // conjunto completo de visibles para comparar todas entre sí.
+    entries.forEach(entry => {
+      const tarjeta = entry.target as HTMLElement;
+      if (entry.isIntersecting) tarjetasVisibles.add(tarjeta);
+      else tarjetasVisibles.delete(tarjeta);
     });
+    elegirMensajeActivo();
+  }, { root: null, threshold: [0, 0.25, 0.5, 0.75, 1] });
 
-    const card = masCercano.target as HTMLElement;
-    const idMessage = card.getAttribute("data-id-message");
-
-    // Si ya está activo, no repetir
-    if (lastActiveId === idMessage) return;
-
-    // 👉 Limpiar mensaje anterior
-    if (lastActiveId) {
-      const oldContainer = document.getElementById(`contenedorMensajes-${lastActiveId}`);
-      if (oldContainer) oldContainer.innerHTML = "";
-      const oldIframe = document.getElementById(`youtubePlayer-${lastActiveId}`) as HTMLIFrameElement | null;
-      if (oldIframe) oldIframe.src = ""; // parar video
-    }
-
-    lastActiveId = idMessage;
-
-    const details: DetalleMensaje[] = JSON.parse(card.dataset.details ?? '[]');
-    const linkSong = card.dataset.linkSong ?? '';
-
-    currentGroupIndex = 0;
-    mostrarGrupo(details, currentGroupIndex, idMessage ?? '', linkSong);
-  }, options);
-
-  document.querySelectorAll('.card-msg').forEach(card => observer!.observe(card));
+  document.querySelectorAll<HTMLElement>('.card-msg').forEach(card => observer!.observe(card));
 }
 
+// Al desplazarse, el mensaje más cercano al centro puede cambiar sin que cambie
+// la visibilidad de ninguna tarjeta: se recalcula una vez por fotograma.
+function programarRecalculo(): void {
+  if (recalculoPendiente) return;
+  recalculoPendiente = true;
+  requestAnimationFrame(() => {
+    recalculoPendiente = false;
+    elegirMensajeActivo();
+  });
+}
+window.addEventListener('scroll', programarRecalculo, { passive: true });
+window.addEventListener('resize', programarRecalculo);
 
+function elegirMensajeActivo(): void {
+  const centroPantalla = window.innerHeight / 2;
+  let masCercana: HTMLElement | null = null;
+  let menorDistancia = Infinity;
+
+  tarjetasVisibles.forEach(tarjeta => {
+    if (!tarjeta.isConnected) return;
+    const rect = tarjeta.getBoundingClientRect();
+    const distancia = Math.abs(centroPantalla - (rect.top + rect.height / 2));
+    if (distancia < menorDistancia) {
+      menorDistancia = distancia;
+      masCercana = tarjeta;
+    }
+  });
+
+  if (!masCercana) return; // ninguna a la vista: se mantiene la última activa
+  const idMessage = (masCercana as HTMLElement).getAttribute("data-id-message");
+  if (!idMessage || idMessage === activeId) return;
+
+  detenerMensajeActivo();
+  activeId = idMessage;
+  const reproduccion = ++reproduccionActual;
+
+  const details: DetalleMensaje[] = JSON.parse((masCercana as HTMLElement).dataset.details ?? '[]');
+  const linkSong = (masCercana as HTMLElement).dataset.linkSong ?? '';
+  mostrarGrupo(details, 0, idMessage, linkSong, reproduccion);
+}
+
+function detenerMensajeActivo(): void {
+  reproduccionActual++; // invalida los temporizadores del mensaje que sonaba
+  if (activeId) {
+    // Vaciar el escenario quita también el iframe: así se corta la música.
+    const escenario = document.getElementById(`message-${activeId}`);
+    if (escenario) escenario.innerHTML = "";
+  }
+  activeId = null;
+}
 
 function timeAgo(dateString: string): string {
   const date = new Date(dateString);
@@ -317,14 +339,16 @@ function cargarUsuarioDesdeSessionStorage(): void {
 
 
 /* Funcion Mostrar Mensajes */
-function mostrarGrupo(messageDetails: DetalleMensaje[], index: number, idMessage: string, messageLinkSong: string): void {
-  groupedMessages = agruparPorPosition(messageDetails);
+function mostrarGrupo(messageDetails: DetalleMensaje[], index: number, idMessage: string, messageLinkSong: string, reproduccion: number): void {
+  // Otro mensaje tomó el centro de la pantalla: esta reproducción se detiene.
+  if (reproduccion !== reproduccionActual) return;
+
+  const groupedMessages = agruparPorPosition(messageDetails);
 
   // 👉 Si llegamos al final de los grupos → reiniciamos en 0 después de un pequeño delay
   if (index >= groupedMessages.length) {
-    currentGroupIndex = 0;
     setTimeout(() => {
-      mostrarGrupo(messageDetails, currentGroupIndex, idMessage, messageLinkSong);
+      mostrarGrupo(messageDetails, 0, idMessage, messageLinkSong, reproduccion);
     }, 1000); // 1 segundo de pausa antes de repetir todo
     return;
   }
@@ -404,6 +428,7 @@ function mostrarGrupo(messageDetails: DetalleMensaje[], index: number, idMessage
 
     // Animación de entrada elegida para esta parte
     setTimeout(() => {
+      if (reproduccion !== reproduccionActual) return;
       msgDiv.classList.remove("opacity-0");
       apariencia.animarTexto(textoElemento, msg.detail ?? "", msg.animation, () => {
         mensajesCompletados++;
@@ -415,9 +440,8 @@ function mostrarGrupo(messageDetails: DetalleMensaje[], index: number, idMessage
 
             // 👉 Cuando todos los mensajes de este grupo terminan, pasamos al siguiente automáticamente
             if (mensajesCompletados === mensajesOrdenados.length) {
-              currentGroupIndex = index + 1;
               setTimeout(() => {
-                mostrarGrupo(messageDetails, currentGroupIndex, idMessage, messageLinkSong);
+                mostrarGrupo(messageDetails, index + 1, idMessage, messageLinkSong, reproduccion);
               }, 500); // medio segundo antes de avanzar
             }
 
