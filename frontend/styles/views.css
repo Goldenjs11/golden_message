@@ -338,6 +338,25 @@
   pointer-events: none;
 }
 
+/* El navegador bloqueó la música: el reproductor se ve a tamaño 16:9 para que
+   se pueda tocar ▶ dentro de él (el atributo height=64 queda anulado) */
+#reproductorYoutubeContainer.vw-player-bloqueado .vw-player-frame iframe {
+  height: auto;
+  aspect-ratio: 16 / 9;
+}
+
+/* Error de YouTube: se oculta el reproductor y queda solo el aviso */
+#reproductorYoutubeContainer.vw-player-error .vw-player-frame {
+  display: none;
+}
+
+.vw-player-ayuda {
+  margin: 0;
+  font-size: 0.9rem;
+  text-align: center;
+  opacity: 0.9;
+}
+
 /* Si el navegador bloquea el sonido, el botón flota abajo para que se vea
    aunque el reproductor quede fuera de pantalla */
 .vw-player-unlock {

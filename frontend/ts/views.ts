@@ -592,7 +592,10 @@ function actualizarVistaConMensaje(message: Mensaje, banerUser: BannerUsuario | 
 // en iPhone/iPad Safari no deja sonar un vídeo con audio salvo que play() se
 // llame durante un toque del usuario. Por eso el reproductor se crea en cuanto
 // el mensaje está listo y se pone en marcha en el clic de "Abrir mensaje".
-// Si aun así el navegador lo bloquea, se muestra un botón para activarla.
+// Si aun así el navegador lo bloquea (Android dentro de WhatsApp, Instagram,
+// Facebook..., o cualquier navegador que no cuente el toque como permiso para
+// el iframe de YouTube), se muestra el reproductor a tamaño visible para que
+// la persona toque ▶ dentro de él: ese toque sí lo acepta cualquier navegador.
 
 let ytPlayer: YTPlayer | null = null;
 let ytPlayerListo = false;
@@ -636,7 +639,11 @@ function contenedorReproductor(): HTMLElement {
     contenedor.id = "reproductorYoutubeContainer";
     contenedor.className = "vw-player vw-player-oculto";
     contenedor.innerHTML = `
+        <p class="vw-player-ayuda d-none" id="ayudaMusica">
+            <i class="fa-solid fa-hand-pointer"></i> Toca ▶ en el reproductor para escuchar la canción.
+        </p>
         <div class="vw-player-frame"><div id="youtubePlayer"></div></div>
+        <p class="vw-player-ayuda d-none" id="errorMusica"></p>
         <button type="button" id="btnActivarMusica" class="btn btn-primary vw-player-unlock d-none">
             <i class="fa-solid fa-volume-high"></i> Toca para activar la música
         </button>
@@ -647,6 +654,9 @@ function contenedorReproductor(): HTMLElement {
 
     contenedor.querySelector("#btnActivarMusica")!.addEventListener("click", () => {
         reproducirMusica();
+        // Si el navegador sigue sin dejar sonar la música desde la página,
+        // el reproductor ya está a la vista para tocar ▶ dentro de él.
+        contenedor!.querySelector(".vw-player-frame")?.scrollIntoView({ behavior: "smooth", block: "center" });
     });
 
     return contenedor;
@@ -674,7 +684,10 @@ function prepararReproductor(): void {
                     playlist: videoId, // necesario para que loop funcione con un solo vídeo
                     playsinline: 1,    // en iPhone evita que se abra a pantalla completa
                     modestbranding: 1,
-                    rel: 0
+                    rel: 0,
+                    // Sin origin, algunos navegadores móviles descartan los
+                    // mensajes entre la página y el reproductor (playVideo, etc.).
+                    origin: window.location.origin
                 },
                 events: {
                     onReady: () => {
@@ -687,7 +700,8 @@ function prepararReproductor(): void {
                         if (evento.data === YT.PlayerState.PLAYING) {
                             ocultarBotonActivarMusica();
                         }
-                    }
+                    },
+                    onError: evento => mostrarErrorMusica(evento.data)
                 }
             });
         })
@@ -727,15 +741,58 @@ function vigilarMusica(): void {
             && ytPlayer.getPlayerState() === window.YT?.PlayerState.PLAYING
             && !ytPlayer.isMuted();
 
-        if (!sonando) {
-            document.getElementById("btnActivarMusica")?.classList.remove("d-none");
-        }
+        if (!sonando) mostrarAyudaMusica();
     }, 2500);
+}
+
+// El navegador no dejó sonar la música desde la página: se agranda el
+// reproductor (con 64 px de alto no se ve el botón ▶ de YouTube) y se avisa.
+function mostrarAyudaMusica(): void {
+    const contenedor = contenedorReproductor();
+    // Si YouTube ya dio error, el aviso del error es lo que debe verse.
+    if (contenedor.classList.contains("vw-player-error")) return;
+    contenedor.classList.add("vw-player-bloqueado");
+    document.getElementById("ayudaMusica")?.classList.remove("d-none");
+    document.getElementById("btnActivarMusica")?.classList.remove("d-none");
 }
 
 function ocultarBotonActivarMusica(): void {
     clearTimeout(musicaVigilancia);
     document.getElementById("btnActivarMusica")?.classList.add("d-none");
+    document.getElementById("ayudaMusica")?.classList.add("d-none");
+    contenedorReproductor().classList.remove("vw-player-bloqueado");
+}
+
+// Códigos de error de la API de iframes de YouTube.
+// 101/150/153: el dueño del vídeo no permite verlo fuera de YouTube
+// (a veces solo en móviles). 100: el vídeo no existe o es privado.
+function mostrarErrorMusica(codigo: number): void {
+    console.error(`El reproductor de YouTube devolvió el error ${codigo}`);
+    clearTimeout(musicaVigilancia);
+
+    const contenedor = contenedorReproductor();
+    contenedor.classList.add("vw-player-error");
+    contenedor.classList.remove("vw-player-bloqueado");
+    document.getElementById("btnActivarMusica")?.classList.add("d-none");
+    document.getElementById("ayudaMusica")?.classList.add("d-none");
+
+    const aviso = document.getElementById("errorMusica");
+    if (!aviso) return;
+
+    const videoId = idVideoYoutube(safeYoutubeEmbed(messageLinkSong, DEFAULT_EMBED_SONG));
+    const motivo = codigo === 100
+        ? "La canción de este mensaje ya no está disponible en YouTube."
+        : "La canción de este mensaje no se puede reproducir aquí en este dispositivo.";
+    aviso.textContent = motivo + " ";
+    if (videoId) {
+        const enlace = document.createElement("a");
+        enlace.href = `https://www.youtube.com/watch?v=${videoId}`;
+        enlace.target = "_blank";
+        enlace.rel = "noopener";
+        enlace.textContent = "Escúchala en YouTube";
+        aviso.appendChild(enlace);
+    }
+    aviso.classList.remove("d-none");
 }
 
 
