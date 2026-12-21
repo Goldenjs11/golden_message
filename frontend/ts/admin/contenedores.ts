@@ -7,6 +7,7 @@ interface Contenedor {
     title: string;
     description: string | null;
     estado: boolean;
+    theme: string | null;
     hash_link_id: string | null;
     link: string | null;
     qr_code: string | null;
@@ -52,6 +53,17 @@ interface RespuestaGuardar {
     const contador = document.getElementById('ct-count')!;
     const errorForm = document.getElementById('ct-error')!;
     const btnGuardar = document.getElementById('btn-guardar') as HTMLButtonElement;
+
+    const apariencia = window.gmApariencia!;
+    const vistaPrevia = document.getElementById('ct-preview')!;
+    const previaNombre = document.getElementById('ct-preview-name')!;
+    const previaTitulo = document.getElementById('ct-preview-title')!;
+    const previaDescripcion = document.getElementById('ct-preview-description')!;
+    const previaLista = document.getElementById('ct-preview-list')!;
+    const selectorTemas = apariencia.crearSelectorTemas(document.getElementById('ct-themes')!, 'ct-theme', (_tema, muestra) => {
+        pintarTemaPrevia();
+        window.gmMotion?.destello(muestra);
+    });
 
     const qrImg = document.getElementById('qr-img') as HTMLImageElement;
     const qrTitulo = document.getElementById('modalQrLabel')!;
@@ -114,11 +126,15 @@ interface RespuestaGuardar {
         const card = el('article', 'gm-card ct-card');
 
         const cabecera = el('div', 'ct-card-head');
+        const marca = el('span', 'ct-card-mark gm-theme-preview');
+        apariencia.aplicarTema(marca, c.theme);
+        marca.title = `Tema: ${apariencia.obtenerTema(c.theme).nombre}`;
+        marca.append(icono('fa-solid fa-box-open'));
         const textos = el('div', 'ct-card-text');
         textos.append(el('h2', 'ct-card-title', c.title));
         if (c.description) textos.append(el('p', 'ct-card-desc', c.description));
         const badge = el('span', `gm-badge ${c.estado ? 'gm-badge-activo' : 'gm-badge-inactivo'}`, c.estado ? 'Activo' : 'Inactivo');
-        cabecera.append(textos, badge);
+        cabecera.append(marca, textos, badge);
 
         const cuerpo = el('div', 'ct-card-body');
         const qr = el('button', 'ct-card-qr');
@@ -185,6 +201,33 @@ interface RespuestaGuardar {
         }
     }
 
+    // ── Apariencia ─────────────────────────────────────────────────────────
+
+    function pintarTemaPrevia(): void {
+        const tema = apariencia.obtenerTema(selectorTemas.valor());
+        previaNombre.textContent = tema.nombre;
+        apariencia.aplicarTema(vistaPrevia, tema.id);
+        apariencia.iniciarAmbiente(vistaPrevia, tema.id);
+    }
+
+    /** Título, descripción y primeros mensajes, como los verá quien abra el QR. */
+    function pintarContenidoPrevia(): void {
+        previaTitulo.textContent = inputTitulo.value.trim() || 'Título del contenedor';
+        previaDescripcion.textContent = inputDescripcion.value.trim();
+        const titulos = seleccion.length > 0
+            ? seleccion.slice(0, 2).map((id) => mensajePorId(id))
+            : [undefined];
+        previaLista.replaceChildren(...titulos.map((m, indice) => {
+            const item = el('div', 'ct-item');
+            const numero = el('span', 'ct-item-number', String(indice + 1));
+            const { colores } = apariencia.obtenerTema(m?.theme);
+            numero.style.background = `linear-gradient(135deg, ${colores.fondo1}, ${colores.fondo2})`;
+            numero.style.color = colores.texto1;
+            item.append(numero, el('span', 'ct-item-title', m?.title || 'Tu primer mensaje'), icono('fa-solid fa-chevron-right'));
+            return item;
+        }));
+    }
+
     // ── Formulario ─────────────────────────────────────────────────────────
 
     function pintarDisponibles(): void {
@@ -249,6 +292,7 @@ interface RespuestaGuardar {
         }));
         contador.textContent = String(seleccion.length);
         seleccionadosVacio.classList.toggle('d-none', seleccion.length > 0);
+        pintarContenidoPrevia();
     }
 
     function abrirFormulario(c: Contenedor | null): void {
@@ -258,6 +302,8 @@ interface RespuestaGuardar {
         inputDescripcion.value = c?.description ?? '';
         inputEstado.checked = c?.estado ?? true;
         inputBuscar.value = '';
+        selectorTemas.seleccionar(c?.theme);
+        pintarTemaPrevia();
         // Solo los mensajes que siguen existiendo entre los propios.
         seleccion = (c?.message_ids ?? []).filter((id) => mensajePorId(id));
         errorForm.classList.add('d-none');
@@ -288,6 +334,7 @@ interface RespuestaGuardar {
             title,
             description: inputDescripcion.value.trim() || null,
             estado: inputEstado.checked,
+            theme: selectorTemas.valor(),
             message_ids: seleccion
         };
         const esNuevo = !editando;
@@ -381,6 +428,8 @@ interface RespuestaGuardar {
 
     form.addEventListener('submit', (evento) => { void guardar(evento); });
     inputBuscar.addEventListener('input', pintarDisponibles);
+    inputTitulo.addEventListener('input', pintarContenidoPrevia);
+    inputDescripcion.addEventListener('input', pintarContenidoPrevia);
     document.getElementById('btn-nuevo')!.addEventListener('click', () => abrirFormulario(null));
     document.getElementById('btn-nuevo-empty')!.addEventListener('click', () => abrirFormulario(null));
 

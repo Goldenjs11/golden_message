@@ -22,7 +22,12 @@ test('validateContainerPayload exige título y una lista ordenada de mensajes si
 
   const ok = validateContainerPayload({ title: '  Cumple  ', description: '  ', message_ids: [3, 1, 2] });
   assert.equal(ok.ok, true);
-  assert.deepEqual(ok.value, { title: 'Cumple', description: null, estado: true, messageIds: [3, 1, 2] });
+  assert.deepEqual(ok.value, { title: 'Cumple', description: null, estado: true, theme: undefined, messageIds: [3, 1, 2] });
+
+  // Apariencia: solo temas del catálogo; vacío = clásico (NULL).
+  assert.equal(validateContainerPayload({ title: 'Cumple', message_ids: [1], theme: 'inventado' }).ok, false);
+  assert.equal(validateContainerPayload({ title: 'Cumple', message_ids: [1], theme: 'neon' }).value?.theme, 'neon');
+  assert.equal(validateContainerPayload({ title: 'Cumple', message_ids: [1], theme: '' }).value?.theme, null);
 });
 
 test('las rutas de gestión de contenedores exigen sesión', async () => {
@@ -81,8 +86,9 @@ test('un contenedor agrupa mensajes propios, se comparte por QR y no consume vis
 
     // Crear: devuelve enlace y QR propios, en el orden pedido.
     const { body: creado } = await request(app).post('/api/containers').set('Cookie', ana.cookie)
-      .send({ title: 'Cumple', description: 'Para ti', message_ids: [m2, inactivo, m1] }).expect(201);
+      .send({ title: 'Cumple', description: 'Para ti', theme: 'birthday', message_ids: [m2, inactivo, m1] }).expect(201);
     const contenedor = creado.container;
+    assert.equal(contenedor.theme, 'birthday');
     assert.deepEqual(contenedor.message_ids, [m2, inactivo, m1]);
     assert.match(contenedor.qr_code, /^data:image\/png;base64,/);
     assert.equal(contenedor.link, `https://mensajes.example/contenedor?id=${contenedor.hash_link_id}`);
@@ -99,6 +105,7 @@ test('un contenedor agrupa mensajes propios, se comparte por QR y no consume vis
     const { body: publico } = await request(app).get(`/api/container/${contenedor.hash_link_id}`).expect(200);
     assert.equal(publico.content.title, 'Cumple');
     assert.equal(publico.content.description, 'Para ti');
+    assert.equal(publico.content.theme, 'birthday');
     assert.equal(publico.content.banerUser.username_public, 'Ana');
     assert.deepEqual(publico.content.messages.map((m: { title: string }) => m.title), ['Segundo', 'Primero']);
     assert.equal(publico.content.messages[0].theme, 'romantic');
@@ -123,6 +130,12 @@ test('un contenedor agrupa mensajes propios, se comparte por QR y no consume vis
     assert.deepEqual(editado.container.message_ids, [m1]);
     assert.equal(editado.container.hash_link_id, contenedor.hash_link_id);
     assert.equal(editado.container.qr_code, contenedor.qr_code);
+
+    // El tema se conserva si no se envía y cambia si se envía.
+    assert.equal(editado.container.theme, 'birthday');
+    const { body: retematizado } = await request(app).put(`/api/containers/${contenedor.id}`).set('Cookie', ana.cookie)
+      .send({ title: 'Cumple 30', message_ids: [m1], estado: false, theme: 'galaxy' }).expect(200);
+    assert.equal(retematizado.container.theme, 'galaxy');
 
     // Desactivado: la vista pública lo indica.
     const { body: desactivado } = await request(app).get(`/api/container/${contenedor.hash_link_id}`).expect(403);

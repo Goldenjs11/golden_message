@@ -56,6 +56,7 @@ jobs:
             -v "$PWD/database/message_appearance.sql:/docker-entrypoint-initdb.d/04-message_appearance.sql:ro" \
             -v "$PWD/database/message_containers.sql:/docker-entrypoint-initdb.d/05-message_containers.sql:ro" \
             -v "$PWD/database/panel_icons.sql:/docker-entrypoint-initdb.d/06-panel_icons.sql:ro" \
+            -v "$PWD/database/container_appearance.sql:/docker-entrypoint-initdb.d/07-container_appearance.sql:ro" \
             postgres:17-bookworm \
             -c ssl=on \
             -c ssl_cert_file=/etc/ssl/certs/ssl-cert-snakeoil.pem \

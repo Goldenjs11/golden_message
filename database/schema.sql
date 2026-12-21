@@ -11,6 +11,7 @@
 --   4. database/message_appearance.sql
 --   5. database/message_containers.sql
 --   6. database/panel_icons.sql
+--   7. database/container_appearance.sql
 
 CREATE SCHEMA IF NOT EXISTS goldenmessages;
 

@@ -1,0 +1,190 @@
+/* ============================================================
+   SELECTOR DE TEMAS DEL PANEL
+   Rejilla de temas y escenario de vista previa. La crea
+   gmApariencia.crearSelectorTemas (ts/core/apariencia.ts) y la usan
+   las pantallas de mensajes y de contenedores.
+   ============================================================ */
+
+/* ---------- Apariencia: selector de tema ---------- */
+/* Con 39 temas la rejilla ocupaba varias pantallas en el móvil: ahora vive en
+   una caja con desplazamiento propio y un degradado que indica que hay más. */
+.gm-theme-grid-label {
+  display: block;
+  margin: 20px 0 8px;
+}
+
+.gm-theme-scroll {
+  max-height: 440px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  margin: 0 -6px;
+  padding: 6px 6px 18px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--gm-border-strong) transparent;
+  -webkit-mask: linear-gradient(180deg, transparent 0, #000 10px, #000 calc(100% - 28px), transparent 100%);
+  mask: linear-gradient(180deg, transparent 0, #000 10px, #000 calc(100% - 28px), transparent 100%);
+}
+
+.gm-theme-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 12px;
+}
+
+.gm-theme-option {
+  position: relative;
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--gm-border);
+  border-radius: var(--gm-radius);
+  background: var(--gm-surface-2);
+  cursor: pointer;
+  transition: border-color 160ms ease, transform 160ms ease, box-shadow 160ms ease;
+}
+
+.gm-theme-option:hover {
+  border-color: var(--gm-border-strong);
+  transform: translateY(-1px);
+}
+
+.gm-theme-option input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.gm-theme-option:has(input:checked) {
+  border-color: var(--gm-gold);
+  box-shadow: var(--gm-focus-ring);
+}
+
+/* Insignia de "elegido" que aparece con un rebote */
+.gm-theme-option::after {
+  content: "\f00c";
+  font-family: "Font Awesome 6 Free";
+  font-weight: 900;
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font-size: 10px;
+  background: var(--gm-gold-gradient);
+  color: var(--gm-text-on-gold);
+  box-shadow: 0 4px 12px -4px rgba(0, 0, 0, 0.6);
+  transform: scale(0) rotate(-90deg);
+  transition: transform 320ms cubic-bezier(0.3, 1.6, 0.5, 1);
+  pointer-events: none;
+}
+
+.gm-theme-option:has(input:checked)::after {
+  transform: scale(1) rotate(0deg);
+}
+
+.gm-theme-option:has(input:checked) .gm-theme-swatch {
+  animation: gm-swatch-pop 420ms cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+@keyframes gm-swatch-pop {
+  40% { transform: scale(1.06); }
+}
+
+.gm-theme-option:has(input:focus-visible) {
+  outline: 2px solid var(--gm-gold);
+  outline-offset: 2px;
+}
+
+.gm-theme-swatch {
+  display: grid;
+  place-items: center;
+  height: 56px;
+  border-radius: calc(var(--gm-radius) - 4px);
+  font-weight: 700;
+  font-size: 1.2rem;
+}
+
+.gm-theme-option strong {
+  font-size: 0.92rem;
+}
+
+.gm-theme-option small {
+  color: var(--gm-text-muted);
+  font-size: 0.76rem;
+  line-height: 1.35;
+}
+
+.gm-theme-preview-label {
+  display: block;
+  margin-bottom: 8px;
+}
+
+.gm-theme-preview-label span {
+  color: var(--gm-gold);
+}
+
+.gm-theme-stage.is-swapping .gm-reveal-item {
+  animation: gm-stage-swap 560ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes gm-stage-swap {
+  0% { opacity: 0.2; transform: scale(0.92) translateY(8px); filter: blur(4px); }
+  100% { opacity: 1; transform: none; filter: none; }
+}
+
+.gm-theme-stage {
+  display: grid;
+  place-items: center;
+  min-height: 190px;
+  padding: 28px 20px;
+  border-radius: var(--gm-radius-lg);
+  border: 1px solid var(--gm-border);
+  background: var(--gm-surface-2);
+}
+
+.gm-theme-stage .gm-reveal-item {
+  width: min(100%, 420px);
+  padding: 18px 20px;
+  border-radius: var(--gm-radius-lg);
+  box-shadow: var(--gm-shadow);
+  text-align: center;
+  line-height: 1.5;
+}
+
+.gm-theme-swatch[data-gm-msg-theme="classic"] {
+  background: var(--gm-gold-gradient);
+}
+
+/* ---------- Selector de temas en pantallas pequeñas ---------- */
+@media (max-width: 576px) {
+  .gm-theme-scroll {
+    max-height: 360px;
+  }
+
+  .gm-theme-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .gm-theme-option {
+    gap: 6px;
+    padding: 8px;
+  }
+
+  .gm-theme-swatch {
+    height: 44px;
+  }
+
+  /* La descripción completa no cabe en media pantalla: se queda el nombre */
+  .gm-theme-option small {
+    display: none;
+  }
+
+  .gm-theme-stage {
+    min-height: 150px;
+    padding: 20px 14px;
+  }
+}

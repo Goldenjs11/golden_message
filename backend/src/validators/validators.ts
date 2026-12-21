@@ -247,6 +247,7 @@ export interface ContainerPayload {
   title?: unknown;
   description?: unknown;
   estado?: unknown;
+  theme?: unknown;
   message_ids?: unknown;
 }
 
@@ -255,6 +256,8 @@ export interface CleanContainer {
   title: string;
   description: string | null;
   estado: boolean;
+  /** undefined = no se envió (al editar se conserva el tema guardado). */
+  theme: MessageTheme | null | undefined;
   messageIds: number[];
 }
 
@@ -295,6 +298,10 @@ export function validateContainerPayload(payload: ContainerPayload | null | unde
     }
   }
 
+  if (!isValidTheme(payload.theme)) {
+    errors.push(THEME_ERROR);
+  }
+
   const ids = payload.message_ids;
   const messageIds: number[] = [];
   if (!Array.isArray(ids) || ids.length === 0) {
@@ -312,5 +319,6 @@ export function validateContainerPayload(payload: ContainerPayload | null | unde
   if (errors.length > 0) {
     return { ok: false, errors };
   }
-  return { ok: true, errors: [], value: { title, description, estado, messageIds } };
+  const theme = payload.theme === undefined ? undefined : themeOrNull(payload.theme);
+  return { ok: true, errors: [], value: { title, description, estado, theme, messageIds } };
 }

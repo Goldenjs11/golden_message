@@ -31,7 +31,24 @@
 }
 
 .ct-card-text {
+  flex: 1;
   min-width: 0;
+}
+
+/* Muestra del tema del contenedor: usa los colores del propio tema */
+.ct-card-mark {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  border: 1px solid var(--gm-border-strong);
+  color: var(--gm-gold);
+}
+
+.ct-card-mark[data-gm-msg-theme] i {
+  color: var(--gm-gold);
 }
 
 .ct-card-title {
@@ -130,6 +147,89 @@
 
 .ct-card-actions .btn-outline-danger {
   margin-left: auto;
+}
+
+/* ---------- Apariencia del contenedor ---------- */
+.ct-look {
+  display: grid;
+  gap: 14px;
+  margin-top: var(--gm-space-5);
+  padding: 14px;
+  border-radius: var(--gm-radius);
+  background: var(--gm-bg-soft);
+  border: 1px solid var(--gm-border);
+}
+
+.ct-look-head h6 {
+  margin: 0 0 2px;
+  font-weight: 600;
+}
+
+.ct-look-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: var(--gm-space-4);
+}
+
+.ct-look .gm-theme-scroll {
+  max-height: 330px;
+}
+
+.ct-preview {
+  display: grid;
+  place-items: center;
+  min-height: 330px;
+  padding: 20px;
+  border-radius: var(--gm-radius);
+  border: 1px solid var(--gm-border);
+  background: var(--gm-bg);
+}
+
+.ct-preview-card {
+  width: 100%;
+  max-width: 340px;
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 18px;
+  border-radius: 20px;
+  text-align: center;
+  color: var(--gm-text);
+  background: var(--gm-surface);
+  border: 1px solid var(--gm-border);
+  box-shadow: var(--gm-shadow);
+}
+
+.ct-preview .ct-title {
+  font-size: 1.5rem;
+}
+
+.ct-preview .ct-description {
+  font-size: var(--gm-text-sm);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.ct-preview .ct-description:empty {
+  display: none;
+}
+
+.ct-preview .ct-list {
+  width: 100%;
+  text-align: left;
+}
+
+.ct-preview .ct-item {
+  padding: 8px 12px;
+  pointer-events: none;
+}
+
+@media (max-width: 767.98px) {
+  .ct-look-grid {
+    grid-template-columns: 1fr;
+  }
 }
 
 /* ---------- Selector de mensajes ---------- */

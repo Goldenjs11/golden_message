@@ -391,6 +391,59 @@
         return () => capa.remove();
     }
 
+    // ─── Selector de temas del panel (styles/core/selector-temas.css) ───────
+
+    /**
+     * Llena `contenedor` con una opción por tema (radios con el nombre `grupo`).
+     * `alCambiar` recibe el tema elegido por el usuario y su muestra.
+     */
+    function crearSelectorTemas(
+        contenedor: HTMLElement,
+        grupo: string,
+        alCambiar: (tema: IdTema, muestra: HTMLElement) => void
+    ): SelectorTemas {
+        const radios = TEMAS.map((tema) => {
+            const opcion = document.createElement("label");
+            opcion.className = "gm-theme-option";
+
+            const muestra = document.createElement("span");
+            muestra.className = "gm-theme-swatch gm-theme-preview";
+            aplicarTema(muestra, tema.id);
+            muestra.setAttribute("aria-hidden", "true");
+            const letra = document.createElement("span");
+            letra.textContent = "Aa";
+            letra.style.fontFamily = tema.colores.fuente;
+            letra.style.background = `linear-gradient(135deg, ${tema.colores.texto1}, ${tema.colores.texto2})`;
+            letra.style.setProperty("-webkit-background-clip", "text");
+            letra.style.setProperty("-webkit-text-fill-color", "transparent");
+            muestra.appendChild(letra);
+
+            const radio = document.createElement("input");
+            radio.type = "radio";
+            radio.name = grupo;
+            radio.value = tema.id;
+            radio.checked = tema.id === TEMA_POR_DEFECTO;
+            radio.addEventListener("change", () => alCambiar(tema.id, muestra));
+
+            const nombre = document.createElement("strong");
+            nombre.textContent = tema.nombre;
+            const descripcion = document.createElement("small");
+            descripcion.textContent = tema.descripcion;
+
+            opcion.append(radio, muestra, nombre, descripcion);
+            return { radio, opcion };
+        });
+        contenedor.replaceChildren(...radios.map(({ opcion }) => opcion));
+
+        return {
+            valor: () => normalizarTema(radios.find(({ radio }) => radio.checked)?.radio.value),
+            seleccionar: (tema) => {
+                const id = normalizarTema(tema);
+                radios.forEach(({ radio }) => { radio.checked = radio.value === id; });
+            }
+        };
+    }
+
     window.gmApariencia = {
         ANIMACIONES,
         TEMAS,
@@ -401,6 +454,7 @@
         obtenerTema,
         animarTexto,
         aplicarTema,
-        iniciarAmbiente
+        iniciarAmbiente,
+        crearSelectorTemas
     };
 })();

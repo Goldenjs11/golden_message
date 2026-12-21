@@ -69,6 +69,7 @@ const btnActualizarDetalles = document.getElementById('btn-actualizar-detalles')
 // Catálogo de temas: lo publica /js/core/apariencia.js, que se carga antes.
 const apariencia = window.gmApariencia!;
 const themeOptions = document.getElementById('themeOptions')!;
+let selectorTemas: SelectorTemas | null = null;
 const themePreview = document.getElementById('themePreview')!;
 const themePreviewItem = document.getElementById('themePreviewItem')!;
 const themePreviewText = document.getElementById('themePreviewText')!;
@@ -553,57 +554,20 @@ function mostrarReproductorYoutubeInicial(link: string): void {
 // ─── Apariencia: selector de tema con vista previa ──────────────────────────
 
 function renderizarOpcionesTema(): void {
-    themeOptions.innerHTML = '';
-
-    apariencia.TEMAS.forEach((tema) => {
-        const opcion = document.createElement('label');
-        opcion.className = 'gm-theme-option';
-
-        const radio = document.createElement('input');
-        radio.type = 'radio';
-        radio.name = 'theme';
-        radio.value = tema.id;
-        radio.checked = tema.id === apariencia.TEMA_POR_DEFECTO;
-        radio.addEventListener('change', () => {
-            actualizarVistaPreviaTema();
-            window.gmMotion?.destello(muestra);
-            animarCambioDeTema();
-        });
-
-        const muestra = document.createElement('span');
-        muestra.className = 'gm-theme-swatch gm-theme-preview';
-        muestra.setAttribute('data-gm-msg-theme', tema.id);
-        muestra.setAttribute('aria-hidden', 'true');
-        const letra = document.createElement('span');
-        letra.textContent = 'Aa';
-        letra.style.fontFamily = tema.colores.fuente;
-        letra.style.background = `linear-gradient(135deg, ${tema.colores.texto1}, ${tema.colores.texto2})`;
-        letra.style.setProperty('-webkit-background-clip', 'text');
-        letra.style.setProperty('-webkit-text-fill-color', 'transparent');
-        muestra.appendChild(letra);
-
-        const nombre = document.createElement('strong');
-        nombre.textContent = tema.nombre;
-        const descripcion = document.createElement('small');
-        descripcion.textContent = tema.descripcion;
-
-        opcion.append(radio, muestra, nombre, descripcion);
-        themeOptions.appendChild(opcion);
+    selectorTemas = apariencia.crearSelectorTemas(themeOptions, 'theme', (_tema, muestra) => {
+        actualizarVistaPreviaTema();
+        window.gmMotion?.destello(muestra);
+        animarCambioDeTema();
     });
-
     actualizarVistaPreviaTema();
 }
 
 function temaSeleccionado(): IdTema {
-    const marcado = themeOptions.querySelector<HTMLInputElement>('input[name="theme"]:checked');
-    return apariencia.normalizarTema(marcado?.value);
+    return selectorTemas?.valor() ?? apariencia.TEMA_POR_DEFECTO;
 }
 
 function seleccionarTema(tema: unknown): void {
-    const id = apariencia.normalizarTema(tema);
-    themeOptions.querySelectorAll<HTMLInputElement>('input[name="theme"]').forEach((radio) => {
-        radio.checked = radio.value === id;
-    });
+    selectorTemas?.seleccionar(tema);
     actualizarVistaPreviaTema();
 }
 
