@@ -108,6 +108,7 @@ declare global {
         events?: {
           onReady?: () => void;
           onStateChange?: (evento: { data: number }) => void;
+          onError?: (evento: { data: number }) => void;
         };
       }
     ) => YTPlayer;
