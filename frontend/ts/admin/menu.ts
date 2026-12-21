@@ -207,7 +207,10 @@ function activarObserver(): void {
       if (entry.isIntersecting) tarjetasVisibles.add(tarjeta);
       else tarjetasVisibles.delete(tarjeta);
     });
-    elegirMensajeActivo();
+    // Abrir o cerrar una tarjeta mueve a las demás y vuelve a avisar aquí: mientras
+    // la activa siga a la vista no se cambia, o dos tarjetas se turnarían sin parar.
+    const activaVisible = [...tarjetasVisibles].some(t => t.isConnected && t.dataset.idMessage === activeId);
+    if (!activaVisible) elegirMensajeActivo();
   }, { root: null, threshold: [0, 0.25, 0.5, 0.75, 1] });
 
   document.querySelectorAll<HTMLElement>('.card-msg').forEach(card => observer!.observe(card));
@@ -223,7 +226,8 @@ function programarRecalculo(): void {
     elegirMensajeActivo();
   });
 }
-window.addEventListener('scroll', programarRecalculo, { passive: true });
+// capture: en escritorio quien se desplaza es la lista (.ms-list), no la ventana.
+window.addEventListener('scroll', programarRecalculo, { passive: true, capture: true });
 window.addEventListener('resize', programarRecalculo);
 
 function elegirMensajeActivo(): void {
@@ -233,8 +237,10 @@ function elegirMensajeActivo(): void {
 
   tarjetasVisibles.forEach(tarjeta => {
     if (!tarjeta.isConnected) return;
+    // Distancia al borde más próximo (0 si el centro cae dentro). No se mide al centro
+    // de la tarjeta porque ese punto se mueve cuando la tarjeta se abre o se cierra.
     const rect = tarjeta.getBoundingClientRect();
-    const distancia = Math.abs(centroPantalla - (rect.top + rect.height / 2));
+    const distancia = Math.max(rect.top - centroPantalla, centroPantalla - rect.bottom, 0);
     if (distancia < menorDistancia) {
       menorDistancia = distancia;
       masCercana = tarjeta;
@@ -338,6 +344,12 @@ function cargarUsuarioDesdeSessionStorage(): void {
 
 
 
+// El escenario crece si hace falta, pero no se encoge entre un grupo y el siguiente:
+// así las tarjetas de abajo no saltan mientras el mensaje se repite.
+function conservarAltura(escenario: HTMLElement): void {
+  if (escenario.offsetHeight > 0) escenario.style.minHeight = `${escenario.offsetHeight}px`;
+}
+
 /* Funcion Mostrar Mensajes */
 function mostrarGrupo(messageDetails: DetalleMensaje[], index: number, idMessage: string, messageLinkSong: string, reproduccion: number): void {
   // Otro mensaje tomó el centro de la pantalla: esta reproducción se detiene.
@@ -378,6 +390,7 @@ function mostrarGrupo(messageDetails: DetalleMensaje[], index: number, idMessage
   }
 
   const contenedorMensajes = document.getElementById(`contenedorMensajes-${idMessage}`)!;
+  conservarAltura(contenedorMensajes);
   contenedorMensajes.innerHTML = "";
 
   const contador = document.getElementById(`contadorGrupos-${idMessage}`)!;
@@ -436,6 +449,7 @@ function mostrarGrupo(messageDetails: DetalleMensaje[], index: number, idMessage
         setTimeout(() => {
           msgDiv.style.opacity = "0";
           setTimeout(() => {
+            conservarAltura(contenedorMensajes);
             msgDiv.style.display = "none";
 
             // 👉 Cuando todos los mensajes de este grupo terminan, pasamos al siguiente automáticamente

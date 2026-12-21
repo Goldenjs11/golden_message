@@ -107,6 +107,8 @@
 /* Escenario de revelado dentro de la tarjeta */
 .gm-reveal-stage {
   display: grid;
+  align-content: start;
+  overflow-anchor: none; /* al ocultarse una parte, el navegador no debe mover el scroll */
   gap: 10px;
   min-height: 56px;
   padding: 14px;
