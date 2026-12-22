@@ -41,11 +41,35 @@
 
     <main class="vw-stage">
         <div class="card vw-card ct-card">
+            <div class="gm-access-card d-none" id="bannerPreview">
+                <div class="gm-access-top">
+                    <span class="gm-access-brand"><span class="gm-logo-mark" aria-hidden="true"></span> Golden Message</span>
+                    <span class="gm-access-chip"><i class="fa-solid fa-qrcode"></i></span>
+                </div>
+                <div class="gm-access-mid">
+                    <div class="gm-access-avatar" id="avatarInitial"></div>
+                    <div class="gm-access-name">
+                        <span id="usernameDisplay">&nbsp;</span>
+                        <small>Te comparte un mensaje</small>
+                    </div>
+                </div>
+                <div class="gm-access-bottom">
+                    <div class="gm-access-socials">
+                        <a id="facebookLinkPreview" class="d-none" target="_blank" rel="noopener" aria-label="Facebook">
+                            <i class="fab fa-facebook-f"></i>
+                        </a>
+                        <a id="instagramLinkPreview" class="d-none" target="_blank" rel="noopener" aria-label="Instagram">
+                            <i class="fab fa-instagram"></i>
+                        </a>
+                    </div>
+                    <span class="gm-access-badge" id="messageStatusBadge">Mensaje especial</span>
+                </div>
+            </div>
+
             <div class="vw-title-block">
                 <span class="ct-mark"><i class="fa-solid fa-box-open"></i></span>
                 <span class="gm-eyebrow">Mensajes para ti</span>
                 <h1 id="containerTitle" class="ct-title">Cargando…</h1>
-                <p id="containerFrom" class="ct-from d-none"></p>
                 <p id="containerDescription" class="ct-description d-none"></p>
             </div>
 

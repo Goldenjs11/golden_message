@@ -391,6 +391,75 @@
         return () => capa.remove();
     }
 
+    // ─── Tarjeta de quien envía (.gm-access-card de views_mensajes y views_contenedor) ───
+
+    const DEFAULT_BANNER_BG1 = "#9c7a3c";
+    const DEFAULT_BANNER_BG2 = "#e8d3a2";
+    const DEFAULT_BANNER_TEXT1 = "#ffffff";
+    const DEFAULT_BANNER_TEXT2 = "#ffffff";
+
+    function normalizarUrl(url: string): string {
+        if (!url) return "";
+        if (!/^https?:\/\//i.test(url)) {
+            return "https://" + url;
+        }
+        return url;
+    }
+
+    // El icono de una red social solo se ve si el creador la configuró.
+    function mostrarRedSocial(id: string, url: string | null | undefined): void {
+        const enlace = document.getElementById(id) as HTMLAnchorElement | null;
+        if (!enlace) return;
+        enlace.classList.toggle("d-none", !url);
+        if (url) enlace.href = normalizarUrl(url);
+        else enlace.removeAttribute("href");
+    }
+
+    /** Pinta la tarjeta con los datos del creador y los colores del tema. */
+    function pintarTarjeta(tema: unknown, datosBaner: BannerUsuario | undefined): void {
+        const bannerCard = document.getElementById('bannerPreview');
+        const usernameDisplay = document.getElementById('usernameDisplay');
+        const avatarInitial = document.getElementById('avatarInitial');
+        const statusBadge = document.getElementById('messageStatusBadge');
+
+        if (!usernameDisplay) return;
+
+        const nombre = datosBaner?.username_public || "Anónimo";
+        mostrarRedSocial('facebookLinkPreview', datosBaner?.facebook_link);
+        mostrarRedSocial('instagramLinkPreview', datosBaner?.instagram_link);
+
+        // La tarjeta usa los colores del tema. Con el tema clásico, los que
+        // el usuario eligió en su perfil o, si no eligió, el dorado de siempre.
+        const conTema = normalizarTema(tema) !== TEMA_POR_DEFECTO;
+        const { colores } = obtenerTema(tema);
+        const bg1 = conTema ? colores.fondo1 : datosBaner?.banner_bg1 || DEFAULT_BANNER_BG1;
+        const bg2 = conTema ? colores.fondo2 : datosBaner?.banner_bg2 || DEFAULT_BANNER_BG2;
+        const text1 = conTema ? colores.texto1 : datosBaner?.banner_text1 || DEFAULT_BANNER_TEXT1;
+        const text2 = conTema ? colores.texto2 : datosBaner?.banner_text2 || DEFAULT_BANNER_TEXT2;
+
+        if (bannerCard) {
+            bannerCard.style.background = `linear-gradient(135deg, ${bg1}, ${bg2})`;
+            bannerCard.style.color = conTema ? text1 : "";
+            bannerCard.classList.toggle("gm-access-themed", conTema);
+        }
+
+        // 🎨 Aplicamos el degradado del nombre (texto)
+        usernameDisplay.textContent = nombre;
+        usernameDisplay.style.background = `linear-gradient(45deg, ${text1}, ${text2})`;
+        usernameDisplay.style.setProperty("-webkit-background-clip", "text");
+        usernameDisplay.style.setProperty("-webkit-text-fill-color", "transparent");
+        usernameDisplay.style.backgroundClip = "text";
+
+        if (avatarInitial) {
+            avatarInitial.textContent = nombre.charAt(0).toUpperCase();
+        }
+
+        if (statusBadge) {
+            statusBadge.textContent = datosBaner ? "Mensaje para ti" : "Mensaje anónimo";
+            statusBadge.classList.toggle("is-active", !!datosBaner);
+        }
+    }
+
     // ─── Selector de temas del panel (styles/core/selector-temas.css) ───────
 
     /**
@@ -455,6 +524,7 @@
         animarTexto,
         aplicarTema,
         iniciarAmbiente,
+        pintarTarjeta,
         crearSelectorTemas
     };
 })();

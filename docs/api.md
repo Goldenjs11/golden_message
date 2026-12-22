@@ -167,7 +167,7 @@ Body `{ details: [...] }` con la lista completa: los elementos con `id` se actua
 Lo pide la página al cargarse. Comprueba si el mensaje se puede ver y devuelve su portada **sin sumar vista** y sin las partes.
 
 - `200` `{ success: true, content: { message, banerUser, reactions }, vistasRestantes, redirect }`. `vistasRestantes` es `null` si el mensaje no tiene límite. `banerUser` solo viene si el creador activó `username_public_share`.
-- `403` desactivado (`disponible: false`), todavía no disponible (`disponible_en`, `disponible_en_local`), caducado o sin vistas.
+- `403` desactivado (`disponible: false`), todavía no disponible (`disponible_en`, `disponible_en_local`), caducado o sin vistas. Incluye `portada: { theme, banerUser }` para mostrar la página con su apariencia y quién lo envía, sin título ni contenido.
 - `404` no existe.
 
 ### `POST /api/message/:id` · Pública

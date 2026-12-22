@@ -371,6 +371,18 @@ type AccesoMensaje =
     | { ok: true; message: MessageRow; user: MessageOwnerContact | undefined; accesoConPassword: boolean }
     | { ok: false; status: number; body: Record<string, unknown> };
 
+// Perfil público del creador; undefined si no quiso compartir su nombre.
+const getPublicBanner = async (userId: number, client?: PoolClient): Promise<PublicBanner | undefined> => {
+    const { rows: [banerUser] } = await (client ?? pool).query<PublicBanner>(
+        `SELECT username_public, instagram_link, facebook_link,
+                banner_bg1, banner_bg2, banner_text1, banner_text2
+         FROM goldenmessages.users
+         WHERE id = $1 AND username_public_share = true`,
+        [userId]
+    );
+    return banerUser;
+};
+
 // Comprueba si el mensaje se puede ver. Cuando se bloquea el acceso se avisa al
 // creador si `notificarBloqueo` (al abrir la página), para no avisar dos veces.
 const evaluarAccesoMensaje = async (
@@ -392,9 +404,12 @@ const evaluarAccesoMensaje = async (
     );
     const user = datesUsers[0];
 
-    const bloquear = (status: number, body: Record<string, unknown>): AccesoMensaje => {
+    // `portada` deja vestir la página aunque el mensaje siga cerrado: solo el tema
+    // y quién lo envía, nunca el título ni el contenido.
+    const bloquear = async (status: number, body: Record<string, unknown>): Promise<AccesoMensaje> => {
         if (notificarBloqueo) notifyMessageView(user, message);
-        return { ok: false, status, body };
+        const banerUser = await getPublicBanner(message.user_id, client);
+        return { ok: false, status, body: { ...body, portada: { theme: message.theme, banerUser } } };
     };
 
     // Mensaje desactivado por su creador
@@ -458,13 +473,7 @@ export const getMessage = async (req: Request<IdParams, unknown, { password?: st
         }
         const { message } = acceso;
 
-        const { rows: [banerUser] } = await pool.query<PublicBanner>(
-        `SELECT username_public, instagram_link, facebook_link,
-                banner_bg1, banner_bg2, banner_text1, banner_text2
-        FROM goldenmessages.users
-        WHERE id = $1 AND username_public_share = true`,
-        [message.user_id]
-        );
+        const banerUser = await getPublicBanner(message.user_id);
         const reactions = await getReactionSummary(message.id, getViewerHash(req));
 
         // Las partes (messagedetails) no se envían aquí: llegan al abrir el mensaje.
