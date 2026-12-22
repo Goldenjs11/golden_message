@@ -52,6 +52,12 @@ test('GET /js/login.js sirve el TypeScript del frontend sin tipos', async () => 
   assert.doesNotMatch(response.text, /interface RespuestaLogin|: Promise<PermisoModulo\[\]>/);
 });
 
+test('los scripts se revalidan en cada visita para no mezclar versiones tras un despliegue', async () => {
+  const primera = await request(app).get('/js/admin/contenedores.js').expect(200);
+  assert.equal(primera.headers['cache-control'], 'public, max-age=0');
+  await request(app).get('/js/admin/contenedores.js').set('If-None-Match', primera.headers.etag).expect(304);
+});
+
 test('GET /js/ no sirve archivos fuera de frontend/ts ni los .d.ts', async () => {
   assert.equal((await request(app).get('/js/admin/menu.js')).statusCode, 200);
   assert.equal((await request(app).get('/js/types/global.d.js')).statusCode, 404);

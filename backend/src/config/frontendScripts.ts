@@ -61,6 +61,9 @@ export function servirScriptsFrontend(carpetaTs: string): RequestHandler {
 
       res.type('application/javascript');
       res.setHeader('Last-Modified', new Date(mtimeMs).toUTCString());
+      // Como express.static: el navegador revalida siempre (304 si no cambió). Sin esta
+      // cabecera reutiliza scripts viejos durante horas y los mezcla con la página nueva.
+      res.setHeader('Cache-Control', 'public, max-age=0');
       return res.send(entrada.codigo);
     } catch (error) {
       logger.error({ err: error, archivo }, 'No se pudo preparar el script del frontend');
