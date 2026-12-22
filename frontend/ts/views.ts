@@ -305,17 +305,11 @@ function iniciarContador(fechaDisponibilidad: string): void {
     const contador = porId('contadorDisponibilidad');
     contador.classList.remove('d-none');
 
-    // ✅ Convertimos la fecha de disponibilidad a milisegundos (sin tocar la zona horaria original)
+    // disponible_en es un instante (UTC): sirve igual en cualquier zona horaria.
     const fechaObj = new Date(fechaDisponibilidad).getTime();
 
     const intervalo = setInterval(() => {
-        // ✅ Obtenemos la hora actual en Colombia
-        const ahoraUTC = new Date();
-        const ahoraColombia = ahoraUTC.getTime() - (ahoraUTC.getTimezoneOffset() + 300) * 60000;
-
-
-        // ✅ Calculamos la diferencia en milisegundos
-        const diferencia = fechaObj - ahoraColombia;
+        const diferencia = fechaObj - Date.now();
 
         // ✅ Si la fecha ya pasó
         if (diferencia <= 0) {
