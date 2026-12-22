@@ -4,7 +4,7 @@ import crypto from 'crypto';
 import { enviarMailNotificacionVisualizacionSimple } from '../utils/mail.service.ts';
 import { validateMessagePayload, validateReactionPayload, validateMessageFilters, isSafeSongLink, isValidTheme, isValidAnimation, themeOrNull, animationOrNull, THEME_ERROR, ANIMATION_ERROR } from '../validators/validators.ts';
 import { createMessageService } from '../services/messageService.ts';
-import { isMessageExpired, vistasAgotadas, vistasRestantes } from '../utils/messageAccess.ts';
+import { instanteColombia, isMessageExpired, vistasAgotadas, vistasRestantes } from '../utils/messageAccess.ts';
 import { serializeMessage } from '../utils/serializeMessage.ts';
 import { isValidQrText, QR_TEXT_ERROR } from '../utils/qr.ts';
 import type { Request, Response } from 'express';
@@ -407,20 +407,13 @@ const evaluarAccesoMensaje = async (
     }
 
     // Disponibilidad futura (fecha de inicio en hora de Colombia)
-    if (message.start_date) {
-        const startDate = new Date(
-            new Date(
-                message.start_date instanceof Date
-                    ? message.start_date.toISOString()
-                    : message.start_date.replace(" ", "T") + "Z"
-            ).toLocaleString("en-US", { timeZone: "America/Bogota" })
-        );
-        const ahoraColombia = new Date(
-            new Date().toLocaleString("en-US", { timeZone: "America/Bogota" })
-        ).getTime();
-
-        if (ahoraColombia < startDate.getTime()) {
-            const options: Intl.DateTimeFormatOptions = {
+    const disponibleDesde = instanteColombia(message.start_date);
+    if (disponibleDesde && Date.now() < disponibleDesde.getTime()) {
+        return bloquear(403, {
+            success: false,
+            error: "El mensaje aún no está disponible",
+            disponible_en: disponibleDesde.toISOString(),
+            disponible_en_local: disponibleDesde.toLocaleString('es-CO', {
                 year: 'numeric',
                 month: 'long',
                 day: 'numeric',
@@ -428,14 +421,8 @@ const evaluarAccesoMensaje = async (
                 minute: '2-digit',
                 second: '2-digit',
                 timeZone: 'America/Bogota'
-            };
-            return bloquear(403, {
-                success: false,
-                error: "El mensaje aún no está disponible",
-                disponible_en: startDate.toISOString(),
-                disponible_en_local: startDate.toLocaleString('es-CO', options)
-            });
-        }
+            })
+        });
     }
 
     // Expirado o sin vistas: solo se puede ver con la contraseña del mensaje,
