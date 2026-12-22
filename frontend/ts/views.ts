@@ -18,6 +18,8 @@ interface RespuestaMensaje {
     requierePassword?: boolean;
     disponible?: boolean;
     disponible_en?: string;
+    /** Con el mensaje bloqueado: su tema y quién lo envía, sin título ni contenido. */
+    portada?: { theme: string | null; banerUser?: BannerUsuario };
 }
 
 /** Respuesta de POST /api/message/:hash/abrir: cuenta la vista y trae las partes. */
@@ -44,7 +46,6 @@ const apariencia = window.gmApariencia!;
 let messageDetails: DetalleMensaje[] = [];    // Mensajes completos
 let groupedMessages: DetalleMensaje[][] = [];     // Mensajes agrupados por position
 let currentGroupIndex = 0;    // Índice del grupo actual
-let datosBanerUsuario: BannerUsuario | undefined;
 let messageLinkSong: string | null = null;
 let currentMessageHash: string | null = null;
 let currentReactions: ResumenReacciones | null = null;
@@ -53,11 +54,6 @@ let currentReactions: ResumenReacciones | null = null;
 let passwordMensaje: string | null = null;
 let detallesCargados = false;
 
-
-const DEFAULT_BANNER_BG1 = "#9c7a3c";
-const DEFAULT_BANNER_BG2 = "#e8d3a2";
-const DEFAULT_BANNER_TEXT1 = "#ffffff";
-const DEFAULT_BANNER_TEXT2 = "#ffffff";
 
 const DEFAULT_EMBED_SONG = "https://www.youtube.com/embed/MATmOn-Nk5Y?autoplay=1&mute=0&loop=1&playlist=MATmOn-Nk5Y&controls=1&modestbranding=1&rel=0";
 
@@ -135,6 +131,7 @@ async function abrirDetalles(boton: HTMLButtonElement): Promise<boolean> {
 function mostrarVistasRestantes(vistasRestantes: number | null): void {
     porId('vistasRestantes').textContent = vistasRestantes === null ? "Sin límite" : String(vistasRestantes);
     porId('alertVistas').classList.toggle("d-none", vistasRestantes === null || vistasRestantes > 2);
+    porId('infoAlert').classList.toggle("d-none", vistasRestantes === null);
 }
 
 function cargarMensaje(): void {
@@ -158,6 +155,8 @@ function cargarMensaje(): void {
     fetch(`/api/message/${encodedId}`)
         .then(res => res.json() as Promise<RespuestaMensaje>)
         .then(data => {
+            if (data.portada) aplicarPortada(data.portada.theme, data.portada.banerUser);
+
             if (data.requierePassword) {
                 mostrarModalPassword(messageId);
                 return;
@@ -201,82 +200,6 @@ function mostrarVueltaAlContenedor(hashContenedor: string | null): void {
     enlace.classList.remove('d-none');
 }
 
-function poblaBaner(datosBaner: BannerUsuario | undefined): void {
-    const bannerCard = document.getElementById('bannerPreview');
-    const usernameDisplay = document.getElementById('usernameDisplay');
-    const facebookPreview = document.getElementById('facebookLinkPreview');
-    const instagramPreview = document.getElementById('instagramLinkPreview');
-    const avatarInitial = document.getElementById('avatarInitial');
-    const statusBadge = document.getElementById('messageStatusBadge');
-
-    if (!usernameDisplay || !facebookPreview || !instagramPreview) {
-        return;
-    }
-
-    let nombre = "Anonimo";
-
-    facebookPreview.removeAttribute("href");
-    instagramPreview.removeAttribute("href");
-    facebookPreview.style.display = "none";
-    instagramPreview.style.display = "none";
-
-    // 🎨 Colores por defecto (dorado clásico)
-    let bg1 = DEFAULT_BANNER_BG1;
-    let bg2 = DEFAULT_BANNER_BG2;
-    let text1 = DEFAULT_BANNER_TEXT1;
-    let text2 = DEFAULT_BANNER_TEXT2;
-
-    if (datosBaner) {
-        nombre = datosBaner.username_public || "Anonimo";
-
-        if (datosBaner.facebook_link) {
-            facebookPreview.setAttribute("href", normalizarUrl(datosBaner.facebook_link));
-            facebookPreview.style.display = "inline-flex";
-        }
-
-        if (datosBaner.instagram_link) {
-            instagramPreview.setAttribute("href", normalizarUrl(datosBaner.instagram_link));
-            instagramPreview.style.display = "inline-flex";
-        }
-
-        // ✅ Usamos los colores configurados por el usuario si existen
-        bg1 = datosBaner.banner_bg1 || bg1;
-        bg2 = datosBaner.banner_bg2 || bg2;
-        text1 = datosBaner.banner_text1 || text1;
-        text2 = datosBaner.banner_text2 || text2;
-    }
-
-    // 🎨 Aplicamos el degradado de fondo de la tarjeta
-    if (bannerCard) {
-        bannerCard.style.background = `linear-gradient(135deg, ${bg1}, ${bg2})`;
-    }
-
-    // 🎨 Aplicamos el degradado del nombre (texto)
-    usernameDisplay.textContent = nombre;
-    usernameDisplay.style.background = `linear-gradient(45deg, ${text1}, ${text2})`;
-    usernameDisplay.style.setProperty("-webkit-background-clip", "text");
-    usernameDisplay.style.setProperty("-webkit-text-fill-color", "transparent");
-    usernameDisplay.style.backgroundClip = "text";
-
-    if (avatarInitial) {
-        avatarInitial.textContent = nombre.charAt(0).toUpperCase();
-    }
-
-    if (statusBadge) {
-        statusBadge.textContent = datosBaner ? "Mensaje para ti" : "Mensaje anónimo";
-        statusBadge.classList.toggle("is-active", !!datosBaner);
-    }
-}
-
-function normalizarUrl(url: string): string {
-    if (!url) return "";
-    if (!/^https?:\/\//i.test(url)) {
-        return "https://" + url;
-    }
-    return url;
-}
-
-
 function mensajeNoDisponible(mensaje: string): void {
     const mensajeDiv = porId('MensajeDisponibilidad');
     mensajeDiv.innerHTML = `
@@ -304,6 +227,13 @@ function cerrarMensaje(): void {
 function iniciarContador(fechaDisponibilidad: string): void {
     const contador = porId('contadorDisponibilidad');
     contador.classList.remove('d-none');
+
+    // Todavía no hay vistas ni estado que mostrar: solo cuándo se abre.
+    document.querySelector('.vw-meta')?.classList.add('d-none');
+    porId('infoAlert').classList.add('d-none');
+    porId('btnVerDetalles').textContent = `Se abre el ${new Date(fechaDisponibilidad).toLocaleString('es-CO', {
+        day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'America/Bogota'
+    })}`;
 
     // disponible_en es un instante (UTC): sirve igual en cualquier zona horaria.
     const fechaObj = new Date(fechaDisponibilidad).getTime();
@@ -354,6 +284,12 @@ function agruparPorPosition(mensajes: DetalleMensaje[]): DetalleMensaje[][] {
         .map(pos => grupos[pos]);
 }
 
+// Viste la página con el tema del mensaje y la tarjeta de quien lo envía.
+function aplicarPortada(tema: string | null | undefined, banerUser: BannerUsuario | undefined): void {
+    aplicarTemaMensaje(tema);
+    apariencia.pintarTarjeta(tema, banerUser);
+}
+
 // Tema visual del mensaje: colores de la página y partículas de ambiente.
 function aplicarTemaMensaje(tema: string | null | undefined): void {
     apariencia.aplicarTema(document.body, tema);
@@ -375,27 +311,6 @@ function mostrarGrupo(index: number): void {
     // Si es la primera vez → creamos la estructura base con reproductor
 if (!porId("contenedorMensajes")) {
     container.innerHTML = `
-        <div class="gm-access-card vw-access-compact" id="bannerPreview">
-            <div class="gm-access-mid">
-                <div class="gm-access-avatar" id="avatarInitial">A</div>
-                <div class="gm-access-name">
-                    <span id="usernameDisplay">Anónimo</span>
-                    <small>Te comparte un mensaje</small>
-                </div>
-            </div>
-            <div class="gm-access-bottom">
-                <div class="gm-access-socials">
-                    <a id="facebookLinkPreview" href="https://facebook.com/tuUsuario" target="_blank" rel="noopener" aria-label="Facebook">
-                        <i class="fab fa-facebook-f"></i>
-                    </a>
-                    <a id="instagramLinkPreview" href="https://instagram.com/tuUsuario" target="_blank" rel="noopener" aria-label="Instagram">
-                        <i class="fab fa-instagram"></i>
-                    </a>
-                </div>
-                <span class="gm-access-badge" id="messageStatusBadge">Mensaje especial</span>
-            </div>
-        </div>
-
         <div class="vw-reveal" id="contenedorMensajes"></div>
         <div class="vw-next d-none" id="botonSiguienteContainer">
             <button id="botonSiguiente" class="btn btn-outline-primary">
@@ -427,7 +342,6 @@ if (!porId("contenedorMensajes")) {
 
     let mensajesCompletados = 0;
     let mensajesOcultos = 0;
-    poblaBaner(datosBanerUsuario);
     mensajesOrdenados.forEach((msg, idx) => {
         const msgDiv = document.createElement("div");
         msgDiv.className = "gm-reveal-item opacity-0";
@@ -562,14 +476,12 @@ function mostrarModalPassword(messageId: string): void {
 
 // 🔹 Pinta la portada del mensaje (al cargar o tras desbloquearlo con contraseña)
 function actualizarVistaConMensaje(message: Mensaje, banerUser: BannerUsuario | undefined, vistasRestantes: number | null): void {
-    aplicarTemaMensaje(message.theme);
+    aplicarPortada(message.theme, banerUser);
     messageLinkSong = message.link_song;
-    datosBanerUsuario = banerUser;
 
     porId('messageTitle').textContent = message.title;
     porId('messageStatus').textContent = message.estado ? "Activo" : "Inactivo";
     mostrarVistasRestantes(vistasRestantes);
-    poblaBaner(banerUser);
 
     if (message.qr_code) {
         porId('qrContainer').style.display = 'block';

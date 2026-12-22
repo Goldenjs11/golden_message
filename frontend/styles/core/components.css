@@ -574,6 +574,38 @@
   background: #a8e0b4;
 }
 
+/* Con los colores del tema del mensaje: el fondo puede ser claro, así que los
+   adornos salen del color del texto y no de blancos y negros fijos. */
+.gm-access-themed {
+  border: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+}
+
+.gm-access-themed::before {
+  background: radial-gradient(120% 90% at 100% 0%, rgba(255, 255, 255, 0.14), transparent 55%);
+}
+
+.gm-access-themed .gm-access-avatar,
+.gm-access-themed .gm-access-chip,
+.gm-access-themed .gm-access-badge,
+.gm-access-themed .gm-access-socials a {
+  color: inherit !important;
+  background: color-mix(in srgb, currentColor 12%, transparent);
+}
+
+.gm-access-themed .gm-access-avatar,
+.gm-access-themed .gm-access-chip {
+  border-color: color-mix(in srgb, currentColor 40%, transparent);
+}
+
+.gm-access-themed .gm-access-bottom {
+  border-top-color: color-mix(in srgb, currentColor 25%, transparent);
+}
+
+.gm-access-themed .gm-access-badge::before,
+.gm-access-themed .gm-access-badge.is-active::before {
+  background: currentColor;
+}
+
 /* ---------- Panel de resultado (link + QR) ---------- */
 .gm-result-panel {
   display: grid;

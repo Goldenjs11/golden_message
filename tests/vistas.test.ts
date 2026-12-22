@@ -118,6 +118,26 @@ test('abrir los detalles cuenta la vista y respeta el límite', async () => {
   });
 });
 
+test('un mensaje cerrado muestra su tema y quién lo envía, pero no el contenido', async () => {
+  await conUsuario(async (client, userId) => {
+    const { id, hash } = await crearMensaje(client, userId, { maxViews: null });
+    await client.query(
+      "UPDATE goldenmessages.messages SET theme = 'sakura', start_date = NOW() + INTERVAL '2 days' WHERE id = $1", [id]);
+    await client.query("UPDATE goldenmessages.users SET username_public = 'Golden' WHERE id = $1", [userId]);
+
+    const anonimo = await request(app).get(`/api/message/${hash}`).expect(403);
+    assert.ok(anonimo.body.disponible_en);
+    assert.equal(anonimo.body.portada.theme, 'sakura');
+    assert.equal(anonimo.body.portada.banerUser, undefined, 'sin permiso no se revela el nombre');
+
+    await client.query('UPDATE goldenmessages.users SET username_public_share = true WHERE id = $1', [userId]);
+    const { body } = await request(app).get(`/api/message/${hash}`).expect(403);
+    assert.equal(body.portada.banerUser.username_public, 'Golden');
+    assert.deepEqual(Object.keys(body.portada).sort(), ['banerUser', 'theme']);
+    assert.equal(body.content, undefined);
+  });
+});
+
 test('un mensaje sin límite de vistas se puede abrir las veces que se quiera', async () => {
   await conUsuario(async (client, userId) => {
     const { id, hash } = await crearMensaje(client, userId, { maxViews: null });

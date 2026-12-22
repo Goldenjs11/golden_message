@@ -169,6 +169,7 @@ declare global {
     animarTexto(elemento: HTMLElement, texto: string, animacion: unknown, alTerminar?: () => void): () => void;
     aplicarTema(raiz: HTMLElement, tema: unknown): void;
     iniciarAmbiente(contenedor: HTMLElement, tema: unknown): () => void;
+    pintarTarjeta(tema: unknown, datosBaner: BannerUsuario | undefined): void;
     crearSelectorTemas(
       contenedor: HTMLElement,
       grupo: string,

@@ -260,25 +260,6 @@
 }
 
 /* ---------- Revelado del mensaje ---------- */
-.vw-access-compact {
-  min-height: 0;
-  padding: 18px 20px;
-}
-
-.vw-access-compact .gm-access-mid {
-  margin: 0 0 14px;
-}
-
-.vw-access-compact .gm-access-avatar {
-  width: 44px;
-  height: 44px;
-  font-size: 1.25rem;
-}
-
-.vw-access-compact .gm-access-name > span {
-  font-size: 1.4rem;
-}
-
 .vw-reveal {
   display: grid;
   gap: 14px;
@@ -610,4 +591,15 @@
 
 .vw-back:hover {
   color: var(--gm-gold);
+}
+
+/* Los temas no redefinen --gm-bg-soft: el contador usa sus superficies */
+[data-gm-msg-theme]:not([data-gm-msg-theme="classic"]) .gm-countdown .unidad {
+  background: var(--gm-surface-2);
+}
+
+/* El cielo del atardecer es oscuro arriba, donde el texto del tema no se lee */
+[data-gm-msg-theme="sunset"] .vw-topbar .gm-brand-name,
+[data-gm-msg-theme="sunset"] .vw-back {
+  color: #ffe6d6;
 }

@@ -22,7 +22,7 @@ interface RespuestaContenedor {
 
 (function () {
     const titulo = document.getElementById('containerTitle')!;
-    const de = document.getElementById('containerFrom')!;
+    const tarjeta = document.getElementById('bannerPreview')!;
     const descripcion = document.getElementById('containerDescription')!;
     const aviso = document.getElementById('containerNotice')!;
     const lista = document.getElementById('containerMessages')!;
@@ -84,16 +84,14 @@ interface RespuestaContenedor {
             // Mismo mecanismo que la vista de un mensaje: colores de la página y partículas.
             window.gmApariencia?.aplicarTema(document.body, theme);
             window.gmApariencia?.iniciarAmbiente(document.body, theme);
+            window.gmApariencia?.pintarTarjeta(theme, banerUser);
+            tarjeta.classList.remove('d-none');
             titulo.textContent = title;
             document.title = `${title} · Golden Message`;
 
             if (description) {
                 descripcion.textContent = description;
                 descripcion.classList.remove('d-none');
-            }
-            if (banerUser?.username_public) {
-                de.textContent = `De parte de ${banerUser.username_public}`;
-                de.classList.remove('d-none');
             }
 
             if (messages.length === 0) {
