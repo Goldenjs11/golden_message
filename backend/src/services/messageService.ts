@@ -48,7 +48,7 @@ export async function createMessageService({ title, viewsLimit, expiresAt, statu
      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
      RETURNING *`,
     [reserva.id, title, viewsLimit, expiresAt || null, user_id, status, hashedPassword,
-      link_song, compartido, startDate, themeOrNull(theme), link, qrBase64, hashedLink]
+      link_song || null, compartido, startDate || null, themeOrNull(theme), link, qrBase64, hashedLink]
   );
 
   return { message, link, qrUrl: qrBase64 };

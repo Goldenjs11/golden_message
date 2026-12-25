@@ -20,7 +20,7 @@ import type {
 
 import type { PoolClient } from 'pg';
 import { enTransaccion } from '../config/transaction.ts';
-import { parseViewsLimit, VIEWS_LIMIT_ERROR } from '../validators/validators.ts';
+import { errorEnFechas, parseBooleano, parseViewsLimit, VIEWS_LIMIT_ERROR } from '../validators/validators.ts';
 
 type IdParams = { id: string };
 
@@ -90,6 +90,21 @@ const getMessageByHash = async (hashLinkId: string, client?: PoolClient): Promis
     return rows[0];
 };
 
+// Avisos de un mensaje que no se pudo abrir: como mucho uno cada 15 minutos por mensaje.
+// La página se puede recargar sin límite y cada recarga sería un correo más al creador.
+const PAUSA_AVISO_BLOQUEADO = 15 * 60 * 1000;
+const ultimoAvisoBloqueado = new Map<number, number>();
+
+export const tocaAvisarBloqueado = (messageId: number): boolean => {
+    const ahora = Date.now();
+    if (ahora - (ultimoAvisoBloqueado.get(messageId) ?? -Infinity) < PAUSA_AVISO_BLOQUEADO) return false;
+    for (const [id, momento] of ultimoAvisoBloqueado) {
+        if (ahora - momento >= PAUSA_AVISO_BLOQUEADO) ultimoAvisoBloqueado.delete(id);
+    }
+    ultimoAvisoBloqueado.set(messageId, ahora);
+    return true;
+};
+
 const notifyMessageView = (user: MessageOwnerContact | undefined, message: Pick<MessageRow, 'title'>): void => {
     if (!user?.email) {
         return;
@@ -101,7 +116,10 @@ const notifyMessageView = (user: MessageOwnerContact | undefined, message: Pick<
         user.email,
         fullName,
         message.title || "Mensaje sin título"
-    ).catch((error) => {
+    ).then((resultado) => {
+        // Resend no rechaza la promesa: devuelve el fallo en `error`.
+        if (resultado.error) console.error("Error al enviar correo de notificación:", resultado.error.message);
+    }).catch((error) => {
         console.error("Error al enviar correo de notificación:", (error as Error).message || error);
     });
 };
@@ -166,7 +184,21 @@ export const createMessage = async (req: Request<object, unknown, CreateMessageI
             return res.status(400).json({ status: "Error", message: VIEWS_LIMIT_ERROR });
         }
 
-        const result = await createMessageService({ ...body, viewsLimit });
+        // Sin estado el mensaje queda activo; sin compartido, privado.
+        const estado = parseBooleano(body.status);
+        const compartido = parseBooleano(body.compartido);
+        if (estado === undefined || compartido === undefined) {
+            return res.status(400).json({ status: "Error", message: "status y compartido deben ser true o false" });
+        }
+
+        const errorFechas = errorEnFechas(body.startDate, body.expiresAt);
+        if (errorFechas) {
+            return res.status(400).json({ status: "Error", message: errorFechas });
+        }
+
+        const result = await createMessageService({
+            ...body, title: body.title.trim(), viewsLimit, status: estado ?? true, compartido: compartido ?? false
+        });
 
         return res.json({ message: serializeMessage(result.message), messages: "Mensaje creado correctamente", link: result.link, qrUrl: result.qrUrl });
     } catch (error) {
@@ -178,12 +210,24 @@ export const createMessage = async (req: Request<object, unknown, CreateMessageI
 // Controlador para actualizar mensaje
 export const updateMessage = async (req: Request<IdParams, unknown, UpdateMessageBody>, res: Response) => {
     const { id } = req.params;
-    const { title, expiresAt, status, password, link_song, startDate, compartido, theme } = req.body;
+    const { expiresAt, password, link_song, startDate, theme } = req.body;
+    const title = typeof req.body.title === 'string' ? req.body.title.trim() : '';
 
     try {
         // Validar campos obligatorios (password es opcional y el límite de vistas vacío = sin límite)
-        if (!title || !expiresAt || status === undefined || status === null || status === '') {
-            return res.status(400).json({ error: "title, expiresAt y status son obligatorios" });
+        const estado = parseBooleano(req.body.status);
+        if (title.length < 2 || !expiresAt || typeof estado !== 'boolean') {
+            return res.status(400).json({ error: "title (mínimo 2 caracteres), expiresAt y status son obligatorios" });
+        }
+
+        const compartido = parseBooleano(req.body.compartido);
+        if (compartido === undefined) {
+            return res.status(400).json({ error: "compartido debe ser true o false" });
+        }
+
+        const errorFechas = errorEnFechas(startDate, expiresAt);
+        if (errorFechas) {
+            return res.status(400).json({ error: errorFechas });
         }
 
         const viewsLimit = parseViewsLimit(req.body.viewsLimit);
@@ -198,50 +242,33 @@ export const updateMessage = async (req: Request<IdParams, unknown, UpdateMessag
         if (!isValidTheme(theme)) {
             return res.status(400).json({ error: THEME_ERROR });
         }
-        // Sin theme en el cuerpo (clientes antiguos) se conserva el tema guardado.
-        const nuevoTema = themeOrNull(theme);
 
-        let query: string;
-        let values: unknown[];
+        const nuevaClave = typeof password === 'string' && password.trim() !== ''
+            ? await bcryptjs.hash(password, 10)
+            : null;
 
-        if (password && password.trim() !== "") {
-            // 👉 Si viene password, lo incluimos
-            const hashedPassword = await bcryptjs.hash(password, 10);
-
-            query = `
-                UPDATE goldenmessages.messages 
-                SET title = $1, 
-                    max_views = CASE WHEN $11::boolean THEN $2::int ELSE max_views END,
-                    expires_at = $3, 
-                    estado = $4,
-                    password = $5,
-                    link_song = $6,
-                    start_date = $7,
-                    compartido = $8,
-                    theme = COALESCE($10, theme),
-                    updated_at = NOW()
-                WHERE id = $9
-                RETURNING *;
-            `;
-            values = [title, viewsLimit, expiresAt, status, hashedPassword, link_song, startDate, compartido, id, nuevoTema, req.body.viewsLimit !== undefined];
-        } else {
-            // 👉 Si no viene password, no lo actualizamos
-            query = `
-                UPDATE goldenmessages.messages 
-                SET title = $1, 
-                    max_views = CASE WHEN $10::boolean THEN $2::int ELSE max_views END,
-                    expires_at = $3, 
-                    estado = $4,
-                    link_song = $5,
-                    start_date = $6,
-                    compartido = $7,
-                    theme = COALESCE($9, theme),
-                    updated_at = NOW()
-                WHERE id = $8
-                RETURNING *;
-            `;
-            values = [title, viewsLimit, expiresAt, status, link_song, startDate, compartido, id, nuevoTema, req.body.viewsLimit !== undefined];
-        }
+        // Lo que no viene en el cuerpo (clientes antiguos o cambios parciales) se conserva;
+        // la fecha de inicio, la canción y el límite de vistas sí se pueden vaciar.
+        const query = `
+            UPDATE goldenmessages.messages
+            SET title = $1,
+                expires_at = $2,
+                estado = $3,
+                max_views = CASE WHEN $4::boolean THEN $5::int ELSE max_views END,
+                start_date = CASE WHEN $6::boolean THEN $7::timestamp ELSE start_date END,
+                link_song = CASE WHEN $8::boolean THEN $9 ELSE link_song END,
+                password = COALESCE($10, password),
+                compartido = COALESCE($11::boolean, compartido),
+                theme = COALESCE($12, theme),
+                updated_at = NOW()
+            WHERE id = $13
+            RETURNING *;
+        `;
+        const values = [title, expiresAt, estado,
+            req.body.viewsLimit !== undefined, viewsLimit,
+            startDate !== undefined, startDate || null,
+            link_song !== undefined, link_song || null,
+            nuevaClave, compartido, themeOrNull(theme), id];
 
         const result = await pool.query<MessageRow>(query, values);
 
@@ -277,12 +304,16 @@ export const getAllMessages = async (req: Request<object, unknown, MessagesFilte
             return res.status(400).json({ error: "El idUsuario es obligatorio" });
         }
 
-        // Traemos mensajes base
+        // Propios (todos) y los que otros comparten, solo mientras se podrían abrir por su
+        // enlace: ni antes de su fecha, ni vencidos o sin vistas. Fechas en hora de Colombia.
         const query = `
             SELECT id, title, estado, compartido, created_at, link_song, theme
             FROM goldenmessages.messages
             WHERE user_id = $1
-               OR (compartido = true AND estado = true)
+               OR (compartido = true AND estado = true
+                   AND (start_date IS NULL OR start_date <= NOW() AT TIME ZONE 'America/Bogota')
+                   AND (expires_at IS NULL OR expires_at > NOW() AT TIME ZONE 'America/Bogota')
+                   AND (max_views IS NULL OR views_count < max_views))
             ORDER BY created_at DESC
         `;
         type MessageSummary = Pick<MessageRow, 'id' | 'title' | 'estado' | 'compartido' | 'created_at' | 'link_song' | 'theme'>;
@@ -294,7 +325,7 @@ export const getAllMessages = async (req: Request<object, unknown, MessagesFilte
             const mensajesConDetalles = [];
             for (const msg of messages) {
                 const { rows: detalles } = await pool.query<MessageDetailRow>(
-                    "SELECT * FROM goldenmessages.message_details WHERE message_id = $1 ORDER BY priority",
+                    "SELECT * FROM goldenmessages.message_details WHERE message_id = $1 ORDER BY priority, id",
                     [msg.id]
                 );
                 mensajesConDetalles.push({
@@ -311,8 +342,6 @@ export const getAllMessages = async (req: Request<object, unknown, MessagesFilte
         res.status(500).json({ error: 'Error interno del servidor' });
     }
 };
-
-
 
 
 // Obtener un mensaje por ID
@@ -343,7 +372,7 @@ export const getMessageDetailsById = async (req: Request<IdParams>, res: Respons
         const { id } = req.params;
 
         const result = await pool.query<MessageDetailRow>(
-            'SELECT * FROM goldenmessages.message_details WHERE message_id = $1 order by priority',
+            'SELECT * FROM goldenmessages.message_details WHERE message_id = $1 ORDER BY priority, id',
             [id]
         );
 
@@ -358,7 +387,6 @@ export const getMessageDetailsById = async (req: Request<IdParams>, res: Respons
         res.status(500).json({ error: 'Error interno del servidor' });
     }
 };
-
 
 
 // ─── Vista pública: acceso y conteo de vistas ──────────────────────────────
@@ -407,7 +435,7 @@ const evaluarAccesoMensaje = async (
     // `portada` deja vestir la página aunque el mensaje siga cerrado: solo el tema
     // y quién lo envía, nunca el título ni el contenido.
     const bloquear = async (status: number, body: Record<string, unknown>): Promise<AccesoMensaje> => {
-        if (notificarBloqueo) notifyMessageView(user, message);
+        if (notificarBloqueo && tocaAvisarBloqueado(message.id)) notifyMessageView(user, message);
         const banerUser = await getPublicBanner(message.user_id, client);
         return { ok: false, status, body: { ...body, portada: { theme: message.theme, banerUser } } };
     };
@@ -504,6 +532,14 @@ export const openMessage = async (req: Request<IdParams, unknown, { password?: s
             if (!acceso.ok) return acceso;
 
             const { message, user, accesoConPassword } = acceso;
+            const { rows: messagedetails } = await client.query<MessageDetailRow>(
+                'SELECT * FROM goldenmessages.message_details WHERE message_id = $1 ORDER BY priority, id',
+                [message.id]
+            );
+            // Sin textos no hay nada que ver: no se gasta una vista ni se avisa al creador.
+            if (messagedetails.length === 0) {
+                return { ok: false as const, status: 409, body: { success: false, error: "Este mensaje todavía no tiene contenido" } };
+            }
             if (!accesoConPassword) {
                 await client.query(
                     'UPDATE goldenmessages.messages SET views_count = views_count + 1 WHERE id = $1',
@@ -515,10 +551,6 @@ export const openMessage = async (req: Request<IdParams, unknown, { password?: s
                 `INSERT INTO goldenmessages.message_views (message_id, ip_address, user_agent, viewed_at)
                  VALUES ($1, $2, $3, NOW())`,
                 [message.id, getClientIp(req), req.get('user-agent') || null]
-            );
-            const { rows: messagedetails } = await client.query<MessageDetailRow>(
-                'SELECT * FROM goldenmessages.message_details WHERE message_id = $1',
-                [message.id]
             );
             return { ok: true as const, message, user, messagedetails };
         });
@@ -647,8 +679,9 @@ export const saveMessageReaction = async (req: Request<IdParams, unknown, Reacti
              ON CONFLICT (message_id, viewer_hash)
              DO UPDATE SET
                 reaction_type = EXCLUDED.reaction_type,
-                viewer_name = EXCLUDED.viewer_name,
-                comment = EXCLUDED.comment,
+                -- Cambiar de reacción sin escribir nada conserva el nombre y el comentario.
+                viewer_name = COALESCE(EXCLUDED.viewer_name, message_reactions.viewer_name),
+                comment = COALESCE(EXCLUDED.comment, message_reactions.comment),
                 ip_address = EXCLUDED.ip_address,
                 user_agent = EXCLUDED.user_agent,
                 updated_at = NOW()`,
@@ -707,62 +740,71 @@ const handlePasswordAccess = async (
     password: string | null | undefined,
     message: MessageRow
 ): Promise<PasswordAccessResult> => {
-    if (!password) {
-        return { success: false, status: 403, requierePassword: true, error: "Este mensaje alcanzó el máximo de vistas, ingresa la contraseña para verlo" };
+    if (typeof password !== 'string' || !password) {
+        const motivo = isMessageExpired(message) ? "ya venció" : "alcanzó el máximo de vistas";
+        return { success: false, status: 403, requierePassword: true, error: `Este mensaje ${motivo}, ingresa la contraseña para verlo` };
     }
 
-    const isMatch = await bcryptjs.compare(password, message.password ?? "");
+    // Al pegarla o con el teclado del móvil se cuela a veces un espacio al final.
+    const guardada = message.password ?? "";
+    const isMatch = await bcryptjs.compare(password, guardada)
+        || (password !== password.trim() && await bcryptjs.compare(password.trim(), guardada));
     if (!isMatch) {
         return { success: false, status: 401, error: "Contraseña incorrecta" };
     }
 
     return { success: true };
 };
+
+const esEnteroPositivo = (valor: unknown): boolean =>
+    /^\d{1,6}$/.test(String(valor ?? '').trim()) && Number(valor) > 0;
+
+/** Primer problema de una lista de partes, o null si todas se pueden guardar. */
+const errorEnDetalles = (details: MessageDetailInput[]): string | null => {
+    for (const [i, det] of details.entries()) {
+        const parte = `la tarjeta ${i + 1}`;
+        if (!det || typeof det !== 'object') return `Los datos de ${parte} no son válidos`;
+        if (!isValidAnimation(det.animation)) return ANIMATION_ERROR;
+        if (!esEnteroPositivo(det.display_time)) return `El tiempo de ${parte} debe ser un número entero de segundos mayor que 0`;
+        if (!esEnteroPositivo(det.position)) return `El orden de ${parte} debe ser un número entero mayor que 0`;
+        if (![1, 2, 3].includes(Number(det.priority))) return `El tipo de ${parte} no es válido`;
+    }
+    return null;
+};
+
+const insertarDetalle = async (client: PoolClient, messageId: number | string, det: MessageDetailInput): Promise<Pick<MessageDetailRow, 'id'>> => {
+    const { rows } = await client.query<Pick<MessageDetailRow, 'id'>>(
+        `INSERT INTO goldenmessages.message_details
+           (message_id, detail, position, priority, display_time, font_size, font_family,
+            background_color, background_color2, text_color, text_color2, animation, created_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, NOW())
+         RETURNING id`,
+        [messageId, det.detail, det.position, det.priority, det.display_time, det.font_size, det.font_family,
+            det.background_color, det.background_color2, det.text_color, det.text_color2, animationOrNull(det.animation)]
+    );
+    return rows[0];
+};
+
+// Las partes se guardan una detrás de otra y en una transacción: el orden de sus ids es
+// el orden en pantalla y, si una falla, no queda guardada ninguna (reintentar no duplica).
 export const saveMessageDetails = async (req: Request<object, unknown, { message_id?: number | string; details?: MessageDetailInput[] }>, res: Response) => {
     try {
         const { message_id, details } = req.body;
 
-
-        if (!message_id || !details || !Array.isArray(details) || details.length === 0) {
+        if (!message_id || !Array.isArray(details) || details.length === 0) {
             return res.status(400).json({ success: false, message: "Faltan los detalles o el ID del mensaje" });
         }
 
-        if (details.some((det) => !isValidAnimation(det?.animation))) {
-            return res.status(400).json({ success: false, message: ANIMATION_ERROR });
+        const problema = errorEnDetalles(details);
+        if (problema) {
+            return res.status(400).json({ success: false, message: problema });
         }
 
-        // Insertar cada detalle en la base de datos
-        const inserts = details.map(async (det) => {
-            const query = `
-                INSERT INTO goldenmessages.message_details (
-                    message_id, detail, position, priority,
-                    display_time, font_size, font_family,
-                    background_color, background_color2, text_color, text_color2, animation, created_at
-                )
-                VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,NOW())
-                RETURNING id
-            `;
-
-            const values = [
-                message_id,
-                det.detail,
-                det.position,
-                det.priority,
-                det.display_time,
-                det.font_size,
-                det.font_family,
-                det.background_color,
-                det.background_color2,
-                det.text_color,
-                det.text_color2,
-                animationOrNull(det.animation)
-            ];
-
-            const result = await pool.query<Pick<MessageDetailRow, 'id'>>(query, values);
-            return result.rows[0];
+        const results = await enTransaccion(async (client) => {
+            const guardados: Pick<MessageDetailRow, 'id'>[] = [];
+            for (const det of details) guardados.push(await insertarDetalle(client, message_id, det));
+            return guardados;
         });
-
-        const results = await Promise.all(inserts);
 
         res.status(201).json({
             success: true,
@@ -781,90 +823,58 @@ export const updateDetails = async (req: Request<{ messageId: string }, unknown,
     const { messageId } = req.params;
     const { details } = req.body;
 
-
     if (!Array.isArray(details)) {
         return res.status(400).json({ message: "details debe ser un arreglo" });
     }
 
-    if (details.some((d) => !isValidAnimation(d?.animation))) {
-        return res.status(400).json({ message: ANIMATION_ERROR });
+    const problema = errorEnDetalles(details);
+    if (problema) {
+        return res.status(400).json({ message: problema });
     }
 
     try {
-        // Primero, eliminamos los detalles existentes que ya no están en el array
-        const existingDetails = await pool.query<Pick<MessageDetailRow, 'id'>>(
-            "SELECT id FROM goldenmessages.message_details WHERE message_id = $1",
-            [messageId]
-        );
-
-        const incomingIds = details.filter(d => d.id).map(d => parseInt(String(d.id), 10));
-        const idsDelMensaje = new Set(existingDetails.rows.map(row => row.id));
-
-        // Un id que no pertenece a este mensaje sería un detalle de otro usuario (IDOR).
-        if (incomingIds.some(id => !idsDelMensaje.has(id))) {
-            return res.status(403).json({ message: "Uno o más detalles no pertenecen a este mensaje" });
-        }
-        const idsToDelete = existingDetails.rows
-            .filter(row => !incomingIds.includes(row.id))
-            .map(row => row.id);
-
-        if (idsToDelete.length > 0) {
-            await pool.query(
-                `DELETE FROM goldenmessages.message_details WHERE id = ANY($1::int[])`,
-                [idsToDelete]
+        const guardado = await enTransaccion(async (client) => {
+            // Dos guardados a la vez del mismo mensaje se hacen uno después del otro.
+            await client.query('SELECT 1 FROM goldenmessages.messages WHERE id = $1 FOR UPDATE', [messageId]);
+            const { rows: existentes } = await client.query<Pick<MessageDetailRow, 'id'>>(
+                "SELECT id FROM goldenmessages.message_details WHERE message_id = $1",
+                [messageId]
             );
-        }
 
-        // Ahora actualizamos o insertamos los detalles nuevos
-        for (const d of details) {
-            if (d.id) {
-                // Actualizamos los existentes
-                await pool.query(
-                    `UPDATE goldenmessages.message_details 
+            const incomingIds = details.filter(d => d.id).map(d => parseInt(String(d.id), 10));
+            const idsDelMensaje = new Set(existentes.map(row => row.id));
+
+            // Un id que no pertenece a este mensaje sería un detalle de otro usuario (IDOR).
+            if (incomingIds.some(id => !idsDelMensaje.has(id))) return false;
+
+            // Se borran las partes que ya no vienen en la lista.
+            const idsToDelete = existentes.filter(row => !incomingIds.includes(row.id)).map(row => row.id);
+            if (idsToDelete.length > 0) {
+                await client.query('DELETE FROM goldenmessages.message_details WHERE id = ANY($1::int[])', [idsToDelete]);
+            }
+
+            for (const d of details) {
+                if (!d.id) {
+                    await insertarDetalle(client, messageId, d);
+                    continue;
+                }
+                await client.query(
+                    `UPDATE goldenmessages.message_details
                      SET detail = $1, position = $2, priority = $3, display_time = $4,
-                         font_size = $5, font_family = $6, background_color = $7, background_color2 = $8, text_color = $9 , text_color2 = $10,
-                         animation = $13
-                     WHERE id = $11 AND message_id = $12`,
-                    [
-                        d.detail,
-                        d.position,
-                        d.priority,
-                        d.display_time,
-                        d.font_size,
-                        d.font_family,
-                        d.background_color,
-                        d.background_color2,
-                        d.text_color,
-                        d.text_color2,
-                        d.id,
-                        messageId,
-                        animationOrNull(d.animation)
-                    ]
-                );
-            } else {
-                // Insertamos nuevos
-                await pool.query(
-                    `INSERT INTO goldenmessages.message_details 
-                     (message_id, detail, position, priority, display_time, font_size, font_family, background_color, background_color2, text_color, text_color2, animation)
-                     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9, $10, $11, $12)`,
-                    [
-                        messageId,
-                        d.detail,
-                        d.position,
-                        d.priority,
-                        d.display_time,
-                        d.font_size,
-                        d.font_family,
-                        d.background_color,
-                        d.background_color2,
-                        d.text_color,
-                        d.text_color2,
-                        animationOrNull(d.animation)
-                    ]
+                         font_size = $5, font_family = $6, background_color = $7, background_color2 = $8,
+                         text_color = $9, text_color2 = $10, animation = $11
+                     WHERE id = $12 AND message_id = $13`,
+                    [d.detail, d.position, d.priority, d.display_time, d.font_size, d.font_family,
+                        d.background_color, d.background_color2, d.text_color, d.text_color2,
+                        animationOrNull(d.animation), d.id, messageId]
                 );
             }
-        }
+            return true;
+        });
 
+        if (!guardado) {
+            return res.status(403).json({ message: "Uno o más detalles no pertenecen a este mensaje" });
+        }
         res.status(200).json({ message: "Detalles actualizados correctamente" });
     } catch (error) {
         console.error("Error al actualizar detalles:", error);

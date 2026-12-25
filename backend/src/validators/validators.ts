@@ -1,6 +1,7 @@
 import type { ValidationResult } from '../types/validation.ts';
 import { REACTION_TYPES, MESSAGE_ANIMATIONS, MESSAGE_THEMES } from '../types/db.ts';
 import type { MessageAnimation, MessageTheme } from '../types/db.ts';
+import { instanteColombia } from '../utils/messageAccess.ts';
 
 export type { ValidationResult };
 
@@ -90,7 +91,7 @@ export function validateMessagePayload(payload: MessagePayload | null | undefine
     return { ok: false, errors: ['Payload inválido'] };
   }
 
-  if (!payload.title || payload.title.trim().length < 2) {
+  if (typeof payload.title !== 'string' || payload.title.trim().length < 2) {
     errors.push('title es obligatorio');
   }
 
@@ -113,6 +114,25 @@ export function parseViewsLimit(value: unknown): number | null | undefined {
   }
   const numero = typeof value === 'string' ? Number(value.trim()) : value;
   return typeof numero === 'number' && Number.isInteger(numero) && numero > 0 && numero <= 2147483647 ? numero : undefined;
+}
+
+/** true/false tal cual o como texto (formularios); null si no viene; undefined si no es válido. */
+export function parseBooleano(value: unknown): boolean | null | undefined {
+  if (value === undefined || value === null || value === '') return null;
+  if (value === true || value === 'true') return true;
+  if (value === false || value === 'false') return false;
+  return undefined;
+}
+
+/** Problema de las fechas de un mensaje (ambas opcionales), o null si son correctas. */
+export function errorEnFechas(startDate: unknown, expiresAt: unknown): string | null {
+  const fechas = [startDate, expiresAt].map((valor) => {
+    if (esVacio(valor)) return null;
+    return typeof valor === 'string' ? instanteColombia(valor) ?? undefined : undefined;
+  });
+  if (fechas.includes(undefined)) return 'La fecha de inicio o la de expiración no es válida';
+  const [inicio, fin] = fechas;
+  return inicio && fin && fin <= inicio ? 'La fecha de expiración debe ser posterior a la de inicio' : null;
 }
 
 export function validateReactionPayload(payload: ReactionPayload | null | undefined): ValidationResult {

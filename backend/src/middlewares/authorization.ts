@@ -24,40 +24,31 @@ const ADMIN_ROLE_ID = process.env.ADMIN_ROLE_ID
 
 // Función para revisar la validez del token JWT y obtener información del usuario
 export async function revisarCookie(req: Request): Promise<SessionUser | null> {
+    const cookieJWT = req.headers.cookie?.split("; ").find(cookie => cookie.startsWith("jwt="));
+    if (!cookieJWT) {
+        return null;
+    }
+
+    let decodificada: string | SessionToken;
     try {
-        const cookieHeader = req.headers.cookie;
-
-        if (!cookieHeader) {
-            return null;
-        }
-
-        const cookieJWT = cookieHeader.split("; ").find(cookie => cookie.startsWith("jwt="));
-        if (!cookieJWT) {
-            return null;
-        }
-
-        const token = cookieJWT.slice(4);
-        const decodificada = jsonwebtoken.verify(token, getJwtSecret(), { algorithms: ['HS256'] }) as string | SessionToken;
-        // Solo los tokens de sesión llevan id; el de verificación de correo no sirve aquí.
-        if (!decodificada || typeof decodificada === 'string' || !Number.isInteger(decodificada.id)) {
-            return null;
-        }
-
-        const resultado = await pool.query<SessionUser>(
-            'SELECT id, name, last_name, email, id_role, verificado, username FROM goldenmessages.users WHERE id = $1',
-            [decodificada.id]
-        );
-
-        if (resultado.rows.length === 0) {
-            return null;
-        }
-
-        return resultado.rows[0];
+        decodificada = jsonwebtoken.verify(cookieJWT.slice(4), getJwtSecret(), { algorithms: ['HS256'] }) as string | SessionToken;
     } catch (error) {
         // Un token caducado o manipulado es normal: no volcamos la traza.
         console.warn('Cookie de sesión no válida:', (error as Error).message);
         return null;
     }
+    // Solo los tokens de sesión llevan id; el de verificación de correo no sirve aquí.
+    if (!decodificada || typeof decodificada === 'string' || !Number.isInteger(decodificada.id)) {
+        return null;
+    }
+
+    // Si la base falla, el error sube y responde 500: decir "inicia sesión" haría salir
+    // de la página y perder lo escrito a alguien con la sesión en orden.
+    const resultado = await pool.query<SessionUser>(
+        'SELECT id, name, last_name, email, id_role, verificado, username FROM goldenmessages.users WHERE id = $1',
+        [decodificada.id]
+    );
+    return resultado.rows[0] ?? null;
 }
 
 // Middleware para permitir acceso solo a administradores.

@@ -9,6 +9,7 @@ Plantilla: [`backend/.env.example`](../backend/.env.example). Copia el archivo, 
 | Variable | Obligatoria | Por defecto | Descripción |
 | --- | --- | --- | --- |
 | `PORT` | No | `4000` | Puerto HTTP. |
+| `TRUST_PROXY` | No | `1` | Cuántos proxies hay delante de la app. De ello depende la IP que se atribuye a cada visitante (límites de peticiones y reacciones). Un número menor al real hace que todos parezcan la misma persona; uno mayor permite falsear la IP. |
 | `NODE_ENV` | No | — | Con `production` la cookie de sesión es `secure` y `localhost` deja de ser un origen CORS permitido. |
 | `APP_URL` | **Sí** | — | URL pública de la app. Se usa para el enlace y el QR de cada mensaje (sin ella falla la creación de mensajes) y para el enlace de verificación del correo (ahí, si falta, se usa `https://golden-message.onrender.com`). Si lleva una ruta, el último segmento se descarta al construir el enlace del mensaje. |
 | `LOG_LEVEL` | No | `info` | Nivel de `pino` (`trace`, `debug`, `info`, `warn`, `error`, `fatal`). |

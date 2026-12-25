@@ -5,7 +5,7 @@ import type { Request, Response } from 'express';
 import type { UserRow } from '../types/db.ts';
 
 type UserIdParams = { id: string };
-type Perfil = Pick<UserRow, CampoEditable | 'id' | 'username'>;
+type Perfil = Pick<UserRow, CampoEditable | 'id' | 'username' | 'email'>;
 
 export const getUserById = async (req: Request<UserIdParams>, res: Response) => {
     try {
@@ -34,12 +34,12 @@ export const getUserById = async (req: Request<UserIdParams>, res: Response) => 
 
 // ✅ Campos que un usuario (o admin) puede editar en su perfil.
 // NUNCA deben incluirse campos sensibles: id_role, password_hash, verificado,
-// token_verificacion, id, email único que dé escalada, etc.
+// token_verificacion, id. Tampoco email: cambiarlo sin verificar la nueva dirección
+// permitiría enviar los avisos de la app a cualquier correo ajeno.
 const CAMPOS_EDITABLES = [
   "username_public",
   "name",
   "last_name",
-  "email",
   "telefono",
   "facebook_link",
   "instagram_link",

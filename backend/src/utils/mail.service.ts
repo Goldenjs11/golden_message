@@ -237,7 +237,13 @@ export async function enviarMailGenerico(correo: string, asunto: string, mensaje
     });
 }
 
-function crearMailNotificacionVisualizacionSimple(nombreCreador: string, tituloMensaje: string): string {
+// El título y el nombre los escribe el usuario: sin escapar, se podría meter HTML propio
+// (enlaces incluidos) en un correo enviado desde nuestro dominio.
+const escaparHtml = (texto: string): string => texto
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+
+export function crearMailNotificacionVisualizacionSimple(nombreCreador: string, tituloMensaje: string): string {
     return `
     <!DOCTYPE html>
     <html lang="es">
@@ -281,9 +287,9 @@ function crearMailNotificacionVisualizacionSimple(nombreCreador: string, tituloM
     <body>
       <div class="container">
         <h1>👀 Notificación de visualización</h1>
-        <p>Hola <strong>${nombreCreador}</strong>,</p>
+        <p>Hola <strong>${escaparHtml(nombreCreador)}</strong>,</p>
         <p>Te informamos que <strong>alguien está viendo tu mensaje</strong> titulado:</p>
-        <p><em>"${tituloMensaje}"</em></p>
+        <p><em>"${escaparHtml(tituloMensaje)}"</em></p>
         <p>Si no esperabas visualizaciones, te recomendamos revisar tu configuración de seguridad.</p>
         <div class="footer">
           <p><strong>Calo</strong> – CEO Golden</p>

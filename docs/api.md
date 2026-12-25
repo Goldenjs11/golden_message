@@ -18,7 +18,8 @@ Todas las rutas JSON cuelgan de `/api`. El cuerpo de las peticiones es JSON (`Co
 | --- | --- |
 | `POST /api/login` | 10 cada 15 minutos |
 | `POST /api/register` | 5 por hora |
-| `POST /api/message/:id` (contraseña) y `POST /api/message/:id/abrir` | 20 cada 15 minutos (compartido) |
+| `POST /api/message/:id` y `POST /api/message/:id/abrir` con contraseña | 20 cada 15 minutos (compartido) |
+| `POST /api/message/:id/abrir` sin contraseña | 120 cada 15 minutos |
 | `POST` y `DELETE /api/message/:id/reactions` | 30 por minuto |
 
 Los límites se guardan en memoria por instancia.
@@ -99,11 +100,11 @@ Lista los mensajes propios más los de otros usuarios marcados como `compartido`
 | Campo | Notas |
 | --- | --- |
 | `idUsuario` | Obligatorio |
-| `messageCompleto` | Si es `true`, cada mensaje incluye `details` ordenados por `priority` |
+| `messageCompleto` | Si es `true`, cada mensaje incluye `details` ordenados por `priority` y orden de creación |
 | `estado` | Opcional: `activo`, `inactivo`, `privado` o `compartido` |
 | `startDate`, `endDate` | Opcional, formato `YYYY-MM-DD` |
 
-`200` `{ success: true, messages: [{ id, title, estado, compartido, created_at, link_song, theme, details? }] }`.
+`200` `{ success: true, messages: [{ id, title, estado, compartido, created_at, link_song, theme, details? }] }`: todos los propios y los que otros usuarios comparten, estos solo mientras se podrían abrir por su enlace (activos, ya disponibles, sin vencer y con vistas).
 
 ### `POST /api/messagesone/:id` · Dueño del mensaje
 
@@ -117,7 +118,7 @@ Reacciones y comentarios que ha recibido el mensaje `:id` (id numérico), para e
 
 ### `PUT /api/messagesupdate/:id` · Dueño del mensaje
 
-Body: `title`, `expiresAt`, `status` (obligatorios) y `viewsLimit` (omitido conserva el límite actual, vacío o `null` lo elimina), `password`, `link_song`, `startDate`, `compartido`, `theme`. Si `password` llega vacío se mantiene la contraseña actual, y si `theme` no llega se mantiene el tema actual.
+Body: `title`, `expiresAt`, `status` (obligatorios) y `viewsLimit` (omitido conserva el límite actual, vacío o `null` lo elimina), `password`, `link_song`, `startDate`, `compartido`, `theme`. Lo que no llega se conserva; `startDate` y `link_song` vacíos se borran y `password` vacío mantiene la contraseña actual. `expiresAt` debe ser posterior a `startDate`.
 
 `200` con el mensaje actualizado · `400` faltan campos o `theme` no es válido · `404` no existe.
 
@@ -131,7 +132,7 @@ Añade los bloques de contenido de un mensaje.
   "details": [
     {
       "detail": "Feliz cumpleaños",
-      "position": "center",
+      "position": 1,
       "priority": 1,
       "display_time": 5,
       "font_size": "48px",
@@ -148,7 +149,9 @@ Añade los bloques de contenido de un mensaje.
 
 `animation` es opcional: `typewriter`, `fade`, `slide`, `words`, `bounce` o `glow`. Sin valor se muestra como `typewriter` (máquina de escribir).
 
-`201` `{ success: true, … }` · `400` si falta `message_id`, `details` no es un array con elementos o alguna `animation` no es válida.
+Las tarjetas con la misma `position` salen en la misma pantalla. Se guardan todas o ninguna.
+
+`201` `{ success: true, … }` · `400` si falta `message_id`, `details` no es un array con elementos, `position` o `display_time` no son enteros mayores que 0, `priority` no es 1, 2 o 3, o alguna `animation` no es válida. El `message` dice qué tarjeta corregir.
 
 ### `POST /api/detailsone/:id` · Dueño del mensaje
 
@@ -156,7 +159,7 @@ Detalles del mensaje `:id`. Si no tiene, responde `200` con `{ message: null }`.
 
 ### `PUT /api/updatedetails/:messageId` · Dueño del mensaje
 
-Body `{ details: [...] }` con la lista completa: los elementos con `id` se actualizan, los que no lo tienen se insertan y los detalles existentes que no aparecen en la lista se borran. Acepta `animation` igual que `POST /api/details` (`400` si no es válida).
+Body `{ details: [...] }` con la lista completa: los elementos con `id` se actualizan, los que no lo tienen se insertan y los detalles existentes que no aparecen en la lista se borran. Valida igual que `POST /api/details` y también se guarda todo o nada.
 
 ## Mensajes (vista pública)
 
@@ -237,7 +240,7 @@ No consume vistas de ningún mensaje. `200` `{ success, content: { title, descri
 
 ### `PUT /api/user/:id` · Dueño
 
-Envía solo los campos que cambian. Campos editables: `username_public` (obligatorio en cada petición), `name`, `last_name`, `email`, `telefono`, `facebook_link`, `instagram_link`, `username_public_share`, `banner_bg1`, `banner_bg2`, `banner_text1`, `banner_text2`. Cualquier otro campo (por ejemplo `id_role` o `password_hash`) se ignora.
+Envía solo los campos que cambian. Campos editables: `username_public` (obligatorio en cada petición), `name`, `last_name`, `telefono`, `facebook_link`, `instagram_link`, `username_public_share`, `banner_bg1`, `banner_bg2`, `banner_text1`, `banner_text2`. Cualquier otro campo (por ejemplo `email`, `id_role` o `password_hash`) se ignora.
 
 `200` `{ message, user }` · `400` `{ error, errors: [...] }` si la validación falla.
 
