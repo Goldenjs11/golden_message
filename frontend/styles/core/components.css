@@ -574,6 +574,21 @@
   background: #a8e0b4;
 }
 
+/* Mientras llegan los datos: solo el hueco, sin el dorado ni textos de ejemplo */
+.gm-access-card.is-pending {
+  background: var(--gm-surface-2);
+  box-shadow: none;
+}
+
+.gm-access-card.is-pending::before,
+.gm-access-card.is-pending::after {
+  content: none;
+}
+
+.gm-access-card.is-pending > * {
+  visibility: hidden;
+}
+
 /* Con los colores del tema del mensaje: el fondo puede ser claro, así que los
    adornos salen del color del texto y no de blancos y negros fijos. */
 .gm-access-themed {

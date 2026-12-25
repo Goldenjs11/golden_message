@@ -441,6 +441,7 @@
             bannerCard.style.background = `linear-gradient(135deg, ${bg1}, ${bg2})`;
             bannerCard.style.color = conTema ? text1 : "";
             bannerCard.classList.toggle("gm-access-themed", conTema);
+            bannerCard.classList.remove("is-pending");
         }
 
         // 🎨 Aplicamos el degradado del nombre (texto)
