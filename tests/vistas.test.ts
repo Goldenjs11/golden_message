@@ -138,6 +138,30 @@ test('un mensaje cerrado muestra su tema y quién lo envía, pero no el contenid
   });
 });
 
+test('la página del mensaje y la del contenedor salen con su tema puesto', async () => {
+  await conUsuario(async (client, userId) => {
+    const { id, hash } = await crearMensaje(client, userId, { maxViews: null });
+    const pagina = async (ruta: string) => (await request(app).get(ruta).expect(200).expect('Content-Type', /html/)).text;
+    const tema = /<body [^>]*data-gm-msg-theme="([^"]*)"/;
+
+    assert.doesNotMatch(await pagina(`/views_message?id_messagge=${hash}`), tema);
+    await client.query("UPDATE goldenmessages.messages SET theme = 'sakura' WHERE id = $1", [id]);
+    assert.equal(tema.exec(await pagina(`/views_message?id_messagge=${hash}`))?.[1], 'sakura');
+
+    const hashContenedor = randomUUID();
+    await client.query(
+      `INSERT INTO goldenmessages.message_containers (user_id, title, theme, hash_link_id, link, qr_code)
+       VALUES ($1, 'Prueba', 'vaporwave', $2, 'x', 'x')`, [userId, hashContenedor]);
+    assert.equal(tema.exec(await pagina(`/contenedor?id=${hashContenedor}`))?.[1], 'vaporwave');
+
+    // Enlaces sin id, desconocidos o repetidos: la página se sirve sin tema.
+    for (const consulta of ['', '?id_messagge=no-existe', '?id_messagge=a&id_messagge=b']) {
+      assert.doesNotMatch(await pagina(`/views_message${consulta}`), tema);
+    }
+    assert.deepEqual(await vistasDe(client, id), { views_count: 0, registradas: 0 });
+  });
+});
+
 test('un mensaje sin límite de vistas se puede abrir las veces que se quiera', async () => {
   await conUsuario(async (client, userId) => {
     const { id, hash } = await crearMensaje(client, userId, { maxViews: null });

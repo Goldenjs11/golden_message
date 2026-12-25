@@ -201,6 +201,9 @@ function mostrarVueltaAlContenedor(hashContenedor: string | null): void {
 }
 
 function mensajeNoDisponible(mensaje: string): void {
+    // Sin datos de quien envía no hay tarjeta que mostrar.
+    document.querySelector('.gm-access-card.is-pending')?.classList.add('d-none');
+
     const mensajeDiv = porId('MensajeDisponibilidad');
     mensajeDiv.innerHTML = `
         <i class="fa-regular fa-hourglass-half"></i>

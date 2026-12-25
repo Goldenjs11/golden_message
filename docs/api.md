@@ -256,8 +256,8 @@ Devuelven HTML, no JSON.
 | `GET /` | Pública (presentación) |
 | `GET /login`, `GET /register` | Pública |
 | `GET /verificar/:token` | Pública. Verifica la cuenta y redirige a `/login?verified=1` o `?verified=0` |
-| `GET /views_message?id_messagge=<hash>` | Pública. Visor del mensaje (con `&contenedor=<hash>` muestra «Volver a los mensajes») |
-| `GET /contenedor?id=<hash>` | Pública. Lista de mensajes de un contenedor |
+| `GET /views_message?id_messagge=<hash>` | Pública. Visor del mensaje (con `&contenedor=<hash>` muestra «Volver a los mensajes»). El HTML sale con el tema ya puesto en `<body>` |
+| `GET /contenedor?id=<hash>` | Pública. Lista de mensajes de un contenedor. También sale con su tema puesto |
 | `GET /admin` | Sesión de cuenta verificada |
 | `GET /admin/gestionmensajes` | Sesión + permiso «Gestión de Mensajes» |
 | `GET /admin/creacionmensajes` | Sesión + permiso «Crear Mensaje» |

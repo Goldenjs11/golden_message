@@ -4,6 +4,7 @@ import path from "path";
 import { fileURLToPath } from "url";
 import messageRoutes from "./routes/message.routes.ts";
 import { verificarCuenta, logout } from "./controllers/authentication.controller.ts";
+import { paginaMensaje, paginaContenedor } from "./controllers/paginas.controller.ts";
 import { methods as authorization } from "./middlewares/authorization.ts";
 import { notFoundHandler, errorHandler } from "./middlewares/errorHandler.ts";
 import pool from "./config/db.ts";
@@ -112,13 +113,8 @@ app.get("/admin/contenedores",authorization.soloSesion, authorization.verificarP
 app.get("/admin/detallemensajes",authorization.soloSesion, (req, res) => {    
   res.sendFile(path.join(__dirname, "../../frontend/pages/admin", "detalle mensajes.html"));
 });
-app.get("/views_message", (req, res) => {    
-  res.sendFile(path.join(__dirname, "../../frontend/pages", "views_mensajes.html"));
-});
-
-app.get("/contenedor", (req, res) => {
-  res.sendFile(path.join(__dirname, "../../frontend/pages", "views_contenedor.html"));
-});
+app.get("/views_message", paginaMensaje);
+app.get("/contenedor", paginaContenedor);
 
 app.use(notFoundHandler);
 app.use(errorHandler);
