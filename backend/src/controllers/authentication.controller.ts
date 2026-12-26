@@ -38,6 +38,15 @@ const jwtSignOptions = (): SignOptions => ({
 
 dotenv.config();
 
+const tokenVigente = (token: string | null): boolean => {
+    try {
+        jsonwebtoken.verify(token ?? '', getJwtSecret());
+        return true;
+    } catch {
+        return false;
+    }
+};
+
 /**
  * Registro de usuario
  */
@@ -51,21 +60,31 @@ export async function register(req: Request<object, unknown, RegisterBody>, res:
         }
 
         // validateRegistration ya garantizó que email, user y password existen.
-        const correo = email as string;
-        const usuario = user as string;
+        const correo = (email as string).trim().toLowerCase();
+        const usuario = (user as string).trim();
         const clave = password as string;
 
         // Verificar si el correo o el nombre de usuario ya existen
-        const users = await pool.query<Pick<UserRow, 'email' | 'username'>>(
-            'SELECT email, username FROM goldenmessages.users WHERE email = $1 OR username = $2',
+        const { rows: existentes } = await pool.query<UserRow>(
+            'SELECT * FROM goldenmessages.users WHERE LOWER(TRIM(email)) = $1 OR LOWER(TRIM(username)) = LOWER($2)',
             [correo, usuario]
         );
-        if (users.rows.length > 0) {
-            const existente = users.rows[0];
-            const message = existente.email === correo
+        // Un registro con este correo que nunca se confirmó no bloquea la cuenta para siempre.
+        const pendiente = existentes.find((u) => u.email.trim().toLowerCase() === correo && !u.verificado);
+        const ocupado = existentes.find((u) => u !== pendiente);
+        if (ocupado) {
+            const message = ocupado.email.trim().toLowerCase() === correo
                 ? "El correo ya está registrado"
                 : "El nombre de usuario ya está registrado";
             return res.status(409).send({ status: "Error", message });
+        }
+        // Mientras su enlace siga vigente, solo lo repite quien conoce la contraseña: si no,
+        // otra persona podría cambiar los datos de una cuenta que está por confirmarse.
+        if (pendiente && tokenVigente(pendiente.token_verificacion) && !(await bcryptjs.compare(clave, pendiente.password_hash))) {
+            return res.status(409).send({
+                status: "Error",
+                message: "Este correo ya tiene un registro sin confirmar. Revisa tu bandeja de entrada o inténtalo más tarde."
+            });
         }
 
         // Hashear la contraseña
@@ -81,14 +100,26 @@ export async function register(req: Request<object, unknown, RegisterBody>, res:
             return res.status(500).send({ status: "Error", message: "Error enviando email de verificación" });
         }
 
-        // Insertar el nuevo usuario (id_role = 2 → usuario normal; 1 es administrador)
-        await pool.query(`
-            INSERT INTO goldenmessages.users (email, username, password_hash, verificado, token_verificacion, telefono, name, last_name, id_role) 
-            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 2) RETURNING id
-        `, [correo, usuario, hashedPassword, false, tokenVerificacion, telefono, name, lastname]);
+        const datos = [correo, usuario, hashedPassword, tokenVerificacion, telefono, name?.trim(), lastname?.trim()];
+        if (pendiente) {
+            await pool.query(`
+                UPDATE goldenmessages.users
+                SET email = $1, username = $2, password_hash = $3, token_verificacion = $4, telefono = $5, name = $6, last_name = $7
+                WHERE id = $8 AND verificado = false
+            `, [...datos, pendiente.id]);
+        } else {
+            // Insertar el nuevo usuario (id_role = 2 → usuario normal; 1 es administrador)
+            await pool.query(`
+                INSERT INTO goldenmessages.users (email, username, password_hash, verificado, token_verificacion, telefono, name, last_name, id_role)
+                VALUES ($1, $2, $3, false, $4, $5, $6, $7, 2)
+            `, datos);
+        }
 
         res.send({ status: "ok", message: "Usuario registrado correctamente. Por favor, revisa tu correo para confirmar tu cuenta.", redirect: "/" });
     } catch (error) {
+        if ((error as { code?: string }).code === '23505') { // otro registro igual llegó a la vez
+            return res.status(409).send({ status: "Error", message: "El correo o el nombre de usuario ya está registrado" });
+        }
         console.error("Error en register:", error);
         res.status(500).send({ status: "Error", message: "Error interno del servidor" });
     }
@@ -106,8 +137,13 @@ export async function login(req: Request<object, unknown, LoginBody>, res: Respo
             return res.status(400).send({ status: "Error", message: validation.errors.join('. ') });
         }
 
-        // Buscar usuario
-        const resultado = await pool.query<UserRow>('SELECT * FROM goldenmessages.users WHERE username = $1', [username]);
+        // Buscar usuario. El móvil suele poner mayúscula inicial o un espacio al final: se
+        // acepta sin distinguir mayúsculas, con prioridad para el que coincide exactamente.
+        const resultado = await pool.query<UserRow>(
+            `SELECT * FROM goldenmessages.users WHERE LOWER(TRIM(username)) = LOWER($1)
+             ORDER BY username = $1 DESC, id LIMIT 1`,
+            [username!.trim()]
+        );
         const usuario = resultado.rows[0];
 
                 // Verificar credenciales
@@ -221,8 +257,12 @@ export async function verificarCuenta(req: Request<{ token?: string }>, res: Res
         );
 
         if (usuarios.length === 0) {
-            console.log("No se encontró un usuario con ese token.");
-            return res.redirect('/login?verified=0');
+            // Segundo clic en el mismo enlace: si la cuenta ya se verificó, todo está en orden.
+            const { rows } = await pool.query<Pick<UserRow, 'id'>>(
+                'SELECT id FROM goldenmessages.users WHERE username = $1 AND verificado = true',
+                [decodificada.user]
+            );
+            return res.redirect(`/login?verified=${rows.length > 0 ? 1 : 0}`);
         }
 
         const usuario = usuarios[0];

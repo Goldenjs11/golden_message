@@ -1,6 +1,6 @@
 import type { Request, Response } from 'express';
 import { esAdmin } from '../middlewares/authorization.ts';
-import { validateContainerPayload } from '../validators/validators.ts';
+import { ID_MAXIMO, validateContainerPayload } from '../validators/validators.ts';
 import type { ContainerPayload } from '../validators/validators.ts';
 import {
     ContainerError,
@@ -24,7 +24,7 @@ function responderError(res: Response, error: unknown, contexto: string) {
 
 function idDeParam(req: Request<IdParams>): number | null {
     const id = Number(req.params.id);
-    return Number.isSafeInteger(id) && id > 0 ? id : null;
+    return Number.isInteger(id) && id > 0 && id <= ID_MAXIMO ? id : null;
 }
 
 // GET /api/containers → contenedores del usuario y sus mensajes disponibles.

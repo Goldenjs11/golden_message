@@ -6,7 +6,6 @@ interface RespuestaCrearMensaje {
     messages?: string;
     link?: string;
     qrUrl?: string;
-    error?: string;
 }
 
 /** Respuesta de PUT /api/messagesupdate/:id. */
@@ -15,7 +14,6 @@ interface RespuestaActualizarMensaje {
     message?: string;
     messages?: string;
     data?: Partial<Mensaje>;
-    error?: string;
 }
 
 type TipoAviso = 'success' | 'error' | 'info' | 'warning';
@@ -58,6 +56,8 @@ const qrImage = document.getElementById('qrImage') as HTMLImageElement;
 const genQrBtn = document.getElementById('generar-qr')!;
 const contActualizar = document.getElementById('actionButtons')!;
 let idMensaje: string | null = null;
+// Al editar: hasta que carga el mensaje no se puede guardar (se sobrescribiría con blancos).
+let mensajeCargado = false;
 const btnCrearDetalles = document.getElementById('btn-crear-detalles')!;
 let idMensajeEditar: number | null = null;
 const resultDivEdit = document.getElementById('result-edit')!;
@@ -84,26 +84,32 @@ document.addEventListener('DOMContentLoaded', () => {
     inicializarBotonesCopiar();
 });
 
-// 📌 Captura y formatea el enlace de YouTube
+// 📌 Enlace de YouTube → vídeo
 
-function obtenerYoutubeEmbed(): string {
-    const youtubeInput = document.getElementById("youtubeLink") as HTMLInputElement | null;
-    const url = youtubeInput ? youtubeInput.value.trim() : "";
-    if (!url) return "";
-
-    // Expresión regular para extraer el ID del video
-    const youtubeRegex = /(?:youtube\.com\/(?:[^/]+\/.+\/|(?:v|e(?:mbed)?)\/|.*[?&]v=)|youtu\.be\/)([^"&?/ ]{11})/;
-    const match = url.match(youtubeRegex);
-
-    if (match && match[1]) {
-        const videoId = match[1];
-        // Devuelve la URL completa del embed con autoplay, loop, playlist y otros parámetros
-        return `https://www.youtube.com/embed/${videoId}?autoplay=1&mute=0&loop=1&playlist=${videoId}&controls=1&modestbranding=1&rel=0`;
+/** Id del vídeo de cualquier enlace de YouTube (watch, youtu.be, shorts, live, music, móvil…). */
+function idDeYoutube(enlace: string): string | null {
+    let url: URL;
+    try {
+        url = new URL(/^https?:\/\//i.test(enlace) ? enlace : `https://${enlace}`);
+    } catch {
+        return null;
     }
-
-    return "";
+    const dominio = url.hostname.replace(/^(www|m|music)\./, '');
+    let id: string | null | undefined;
+    if (dominio === 'youtu.be') id = url.pathname.split('/')[1];
+    else if (dominio === 'youtube.com' || dominio === 'youtube-nocookie.com') {
+        id = url.searchParams.get('v') ?? /^\/(?:embed|shorts|live|v|e)\/([^/]+)/.exec(url.pathname)?.[1];
+    }
+    return id && /^[\w-]{11}$/.test(id) ? id : null;
 }
 
+const embedDeYoutube = (id: string): string =>
+    `https://www.youtube.com/embed/${id}?autoplay=1&mute=0&loop=1&playlist=${id}&controls=1&modestbranding=1&rel=0`;
+
+function obtenerYoutubeEmbed(): string {
+    const id = idDeYoutube(valor("youtubeLink").trim());
+    return id ? embedDeYoutube(id) : "";
+}
 
 async function verificarEditarMenssage(): Promise<void> {
     const urlParams = new URLSearchParams(window.location.search);
@@ -113,6 +119,7 @@ async function verificarEditarMenssage(): Promise<void> {
         document.getElementById('qrTextGroup')!.hidden = true;
         document.getElementById('pageEyebrow')!.textContent = 'Edición';
         document.getElementById('pageTitle')!.textContent = 'Editar mensaje';
+        genQrBtn.classList.add("d-none");
 
         try {
             const response = await fetch(`/api/messagesone/${idMensaje}`, {
@@ -120,25 +127,27 @@ async function verificarEditarMenssage(): Promise<void> {
                 headers: { 'Content-Type': 'application/json' }
             });
 
-            if (!response.ok) throw new Error(`Error HTTP: ${response.status}`);
-
             const data: { message?: Mensaje } = await response.json();
-            // Sin mensaje se pasa un objeto vacío: los campos quedan en blanco.
-            const message: Partial<Mensaje> = data.message || {};
+            if (!response.ok || !data.message) {
+                mostrarMensaje("error", response.status === 403 || response.status === 404
+                    ? "Este mensaje no existe o no es tuyo."
+                    : window.gmTextoError!(response.status, null, "No se pudo cargar el mensaje. Recarga la página para intentarlo de nuevo."), true);
+                return;
+            }
 
-            cargarDatosEditarMenssage(message);
+            cargarDatosEditarMenssage(data.message);
             cargarReaccionesRecibidas(idMensaje);
-
-            genQrBtn.classList.add("d-none");
+            mensajeCargado = true;
             contActualizar.classList.remove("d-none");
 
         } catch (error) {
             console.error("Error al cargar los datos:", error);
+            mostrarMensaje("error", "No se pudo cargar el mensaje. Recarga la página para intentarlo de nuevo.", true);
         }
     }
 }
 
-function cargarDatosEditarMenssage(message: Partial<Mensaje>): void {
+function cargarDatosEditarMenssage(message: Mensaje): void {
     campoEntrada('title').value = message.title || '';
     campoEntrada('viewsLimit').value = String(message.max_views ?? ''); // vacío = sin límite
     campoEntrada('startDate').value = message.start_date ? new Date(message.start_date).toISOString().slice(0, 16) : '';
@@ -148,6 +157,12 @@ function cargarDatosEditarMenssage(message: Partial<Mensaje>): void {
     campoEntrada('youtubeLink').value = message.link_song || '';
     seleccionarTema(message.theme);
 
+    // Al editar, vacíos significan «mantener la contraseña» y «sin fecha de inicio».
+    const password = campoEntrada('password') as HTMLInputElement;
+    password.required = false;
+    password.placeholder = 'Déjala vacía para mantener la actual';
+    campoEntrada('startDate').required = false;
+
     messageLinkEdit.href = message.link ?? '';
     messageLinkEdit.textContent = message.link ?? '';
     qrImageEdit.src = message.qr_code ?? '';
@@ -156,19 +171,11 @@ function cargarDatosEditarMenssage(message: Partial<Mensaje>): void {
 
     btnActualizarDetalles.addEventListener('click', (e) => {
         e.preventDefault();
-        editarDetalles(message.id ?? '');
+        editarDetalles(message.id);
     });
 
-    const btnActualizarMensaje = document.getElementById("btn-update-message");
-    if (btnActualizarMensaje) {
-        btnActualizarMensaje.addEventListener("click", actualizarMensaje);
-    }
-
-        // ⬇️ Si hay un link de YouTube, mostramos el reproductor automáticamente
-    if (message.link_song) {
-        mostrarReproductorYoutubeInicial(message.link_song);
-    }
-
+    // ⬇️ Si hay un link de YouTube, mostramos el reproductor automáticamente
+    actualizarReproductorYoutube();
 }
 
 // 📌 Reacciones y comentarios que ha recibido el mensaje (solo visible al editar)
@@ -258,13 +265,8 @@ function editarDetalles(id: number | string): void {
 }
 
 // 📌 ACTUALIZAR MENSAJE
-async function actualizarMensaje(e: Event): Promise<void> {
-    e.preventDefault();
-
-    if (!idMensaje) {
-        alert("No se puede actualizar el mensaje porque no se encontró un ID válido.");
-        return;
-    }
+async function actualizarMensaje(): Promise<void> {
+    if (!mensajeCargado) return;
 
     const title = valor('title');
     const viewsLimit = valor('viewsLimit');
@@ -275,12 +277,8 @@ async function actualizarMensaje(e: Event): Promise<void> {
     const password = valor('password');
     const youtubeLink = obtenerYoutubeEmbed();
 
-    if (!title || !expiresAt || !startDate) {
-        alert("Por favor completa todos los campos obligatorios.");
-        return;
-    }
-
-    const botonActualizar = e.currentTarget as HTMLButtonElement | null;
+    const botonActualizar = document.getElementById("btn-update-message") as HTMLButtonElement;
+    if (botonActualizar.disabled) return;
     window.gmMotion?.cargando(botonActualizar, true, 'Guardando cambios…');
     try {
         const response = await fetch(`/api/messagesupdate/${idMensaje}`, {
@@ -312,18 +310,21 @@ async function actualizarMensaje(e: Event): Promise<void> {
             window.gmMotion?.celebrar('¡Cambios guardados!', 'El mensaje ya muestra la nueva versión.');
             window.gmMotion?.revelar(resultDivEdit);
         } else {
-            mostrarMensaje("error", info.error || "Error al actualizar el mensaje");
+            mostrarMensaje("error", window.gmTextoError!(response.status, info, "No se pudo actualizar el mensaje"));
         }
 
     } catch (error) {
-        mostrarMensaje("error", String(error || "Error al actualizar el mensaje"));
+        console.error("Error al actualizar el mensaje:", error);
+        mostrarMensaje("error", "No se pudo conectar con el servidor. Inténtalo de nuevo.");
     } finally {
         window.gmMotion?.cargando(botonActualizar, false);
     }
 }
 
-// Función para mostrar mensajes dinámicos
-function mostrarMensaje(tipo: TipoAviso, mensaje: string): void {
+let ocultarAviso: ReturnType<typeof setTimeout> | undefined;
+
+// Función para mostrar mensajes dinámicos (`fijo`: no se oculta solo)
+function mostrarMensaje(tipo: TipoAviso, mensaje: string, fijo = false): void {
     const divMensajes = document.querySelector<HTMLElement>('.mensajes')!;
 
     // Definir clases según el tipo de mensaje
@@ -368,10 +369,9 @@ function mostrarMensaje(tipo: TipoAviso, mensaje: string): void {
         divMensajes.classList.add('d-none');
     });
 
-    // Ocultar mensaje automáticamente después de 4 segundos
-    setTimeout(() => {
-        divMensajes.classList.add('d-none');
-    }, 4000);
+    // Ocultar mensaje automáticamente; los errores duran más para poder leerlos
+    clearTimeout(ocultarAviso);
+    if (!fijo) ocultarAviso = setTimeout(() => divMensajes.classList.add('d-none'), tipo === 'error' ? 9000 : 4000);
 }
 
 function inicializarBotonesCopiar(): void {
@@ -433,6 +433,17 @@ function mostrarEstadoCopiado(boton: HTMLElement): void {
 form.addEventListener('submit', async (e) => {
     e.preventDefault();
 
+    // El mismo formulario sirve para editar: Enter guarda los cambios, no crea otro mensaje.
+    if (idMensaje) {
+        await actualizarMensaje();
+        return;
+    }
+    // Ya se creó: el siguiente paso son los detalles.
+    if (idMensajeEditar) {
+        redirigirCrearDetalles();
+        return;
+    }
+
     const title = valor('title');
     const viewsLimit = valor('viewsLimit');
     const startDate = valor('startDate');
@@ -477,7 +488,7 @@ form.addEventListener('submit', async (e) => {
         motion?.celebrar('¡Mensaje sellado!', 'Tu enlace y tu QR ya están listos.');
         motion?.revelar(resultDiv);
     } else {
-        mostrarMensaje("error", data.error || "Error al crear el mensaje");
+        mostrarMensaje("error", window.gmTextoError!(res.status, data, "No se pudo crear el mensaje"));
     }
 });
 
@@ -502,52 +513,24 @@ function cargarUsuarioDesdeSessionStorage(): void {
     }
 }
 
-// 📌 Inicializa el reproductor de YouTube en tiempo real
+// 📌 Reproductor de YouTube en tiempo real
 function inicializarReproductorYoutube(): void {
-    const youtubeInput = document.getElementById("youtubeLink") as HTMLInputElement;
-    const reproductorContainer = document.getElementById("reproductorYoutubeContainer")!;
-    const youtubePlayer = document.getElementById("youtubePlayer") as HTMLIFrameElement;
-
-    reproductorContainer.style.display = "none";
-
-    youtubeInput.addEventListener("input", () => {
-        const url = youtubeInput.value.trim();
-        if (!url) {
-            reproductorContainer.style.display = "none";
-            youtubePlayer.src = "";
-            return;
-        }
-
-        const youtubeRegex = /(?:youtube\.com\/(?:[^/]+\/.+\/|(?:v|e(?:mbed)?)\/|.*[?&]v=)|youtu\.be\/)([^"&?/ ]{11})/;
-        const match = url.match(youtubeRegex);
-
-        if (match && match[1]) {
-            const videoId = match[1];
-            youtubePlayer.src = `https://www.youtube.com/embed/${videoId}?autoplay=1&mute=0&loop=1&playlist=${videoId}&controls=1&modestbranding=1&rel=0`;
-            reproductorContainer.style.display = "block";
-        } else {
-            reproductorContainer.style.display = "none";
-            youtubePlayer.src = "";
-        }
-    });
+    campoEntrada("youtubeLink").addEventListener("input", actualizarReproductorYoutube);
+    actualizarReproductorYoutube();
 }
 
-function mostrarReproductorYoutubeInicial(link: string): void {
-    const reproductorContainer = document.getElementById("reproductorYoutubeContainer")!;
-    const youtubePlayer = document.getElementById("youtubePlayer") as HTMLIFrameElement;
+// Muestra el vídeo del enlace escrito. Un enlace que no se reconoce no se pierde en
+// silencio: el campo queda marcado y el formulario no se envía.
+function actualizarReproductorYoutube(): void {
+    const campo = campoEntrada("youtubeLink") as HTMLInputElement;
+    const reproductor = document.getElementById("youtubePlayer") as HTMLIFrameElement;
+    const enlace = campo.value.trim();
+    const id = idDeYoutube(enlace);
 
-    // Expresión regular para capturar el ID del video
-    const youtubeRegex = /(?:youtube\.com\/(?:[^/]+\/.+\/|(?:v|e(?:mbed)?)\/|.*[?&]v=)|youtu\.be\/)([^"&?/ ]{11})/;
-    const match = link.match(youtubeRegex);
-
-    if (match && match[1]) {
-        const videoId = match[1];
-        youtubePlayer.src = `https://www.youtube.com/embed/${videoId}?autoplay=1&mute=0&loop=1&playlist=${videoId}&controls=1&modestbranding=1&rel=0`;
-        reproductorContainer.style.display = "block";
-    } else {
-        reproductorContainer.style.display = "none";
-        youtubePlayer.src = "";
-    }
+    campo.setCustomValidity(enlace && !id ? "Pega el enlace de un vídeo de YouTube, por ejemplo https://youtu.be/…" : "");
+    document.getElementById("reproductorYoutubeContainer")!.style.display = id ? "block" : "none";
+    if (id) reproductor.src = embedDeYoutube(id);
+    else reproductor.removeAttribute("src");
 }
 
 

@@ -1060,6 +1060,67 @@
     linear-gradient(180deg, #f8f4ff 0%, #ddd0f7 100%);
 }
 
+/* ---------- Ajustes comunes a los temas ----------
+   Los tokens que un tema no define se heredarían del modo claro u oscuro de la
+   app, que no tiene que ver con el tema: campos oscuros en temas claros, etc. */
+[data-gm-msg-theme]:not([data-gm-msg-theme="classic"]) {
+  --gm-bg-soft: var(--gm-surface-2);
+  --gm-gold-softer: var(--gm-gold-soft);
+  --gm-text-subtle: var(--gm-text-muted);
+  --gm-danger: #ffb3aa;
+  --gm-warning: #f0c065;
+  --gm-close-filter: invert(1) grayscale(100%) brightness(200%);
+}
+
+/* Temas de fondo claro */
+[data-gm-msg-theme]:is(
+  [data-gm-msg-theme="birthday"],
+  [data-gm-msg-theme="elegant"],
+  [data-gm-msg-theme="nature"],
+  [data-gm-msg-theme="winter"],
+  [data-gm-msg-theme="sunset"],
+  [data-gm-msg-theme="glass"],
+  [data-gm-msg-theme="brutalist"],
+  [data-gm-msg-theme="minimal"],
+  [data-gm-msg-theme="vintage"],
+  [data-gm-msg-theme="autumn"],
+  [data-gm-msg-theme="sakura"],
+  [data-gm-msg-theme="tropical"],
+  [data-gm-msg-theme="wedding"],
+  [data-gm-msg-theme="baby"],
+  [data-gm-msg-theme="friendship"],
+  [data-gm-msg-theme="coffee"],
+  [data-gm-msg-theme="candy"],
+  [data-gm-msg-theme="rainy"],
+  [data-gm-msg-theme="comic"],
+  [data-gm-msg-theme="pride"],
+  [data-gm-msg-theme="mint"],
+  [data-gm-msg-theme="lavender"]
+) {
+  --gm-danger: #a3281c;
+  --gm-warning: #7a4f00;
+  --gm-close-filter: none;
+  --gm-shadow: 0 18px 40px -24px rgba(0, 0, 0, 0.28);
+  --gm-shadow-lg: 0 32px 70px -34px rgba(0, 0, 0, 0.38);
+}
+
+[data-gm-msg-theme]:not([data-gm-msg-theme="classic"]) .btn-close {
+  filter: var(--gm-close-filter);
+}
+
+[data-gm-msg-theme="glass"] .modal {
+  --bs-modal-bg: #f3f0ff;
+}
+
+/* Acentos con contraste suficiente para texto pequeño (WCAG AA) */
+[data-gm-msg-theme="romantic"] { --gm-text-on-gold: #2a0716; }
+[data-gm-msg-theme="tropical"] { --gm-gold: #c8321c; --gm-gold-hover: #b02a16; }
+[data-gm-msg-theme="friendship"] { --gm-gold: #9b6406; --gm-gold-hover: #855504; }
+[data-gm-msg-theme="baby"] { --gm-gold: #2d6fc3; --gm-gold-hover: #255da5; --gm-text-muted: #4f6b8d; }
+[data-gm-msg-theme="wedding"] { --gm-gold: #85693f; --gm-gold-hover: #705834; }
+[data-gm-msg-theme="mint"] { --gm-gold: #0e7b5c; --gm-gold-hover: #0b674d; }
+[data-gm-msg-theme="christmas"] { --gm-gold: #ff7f86; --gm-gold-hover: #ff9ba0; }
+
 /* Fondo de página para los temas (la raíz del tema es el <body> en la vista pública) */
 body[data-gm-msg-theme]:not([data-gm-msg-theme="classic"]) {
   background-color: var(--gm-bg);

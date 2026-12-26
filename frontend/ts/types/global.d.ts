@@ -84,7 +84,10 @@ declare global {
 
   // Bootstrap 5 llega por CDN (bootstrap.bundle.min.js): solo lo que se usa.
   const bootstrap: {
-    Modal: new (elemento: Element | string, opciones?: Record<string, unknown>) => { show(): void; hide(): void };
+    Modal: {
+      new (elemento: Element | string, opciones?: Record<string, unknown>): { show(): void; hide(): void };
+      getOrCreateInstance(elemento: Element): { show(): void; hide(): void };
+    };
     Alert: { getOrCreateInstance(elemento: Element): { close(): void } };
   };
 
@@ -94,6 +97,7 @@ declare global {
     isMuted(): boolean;
     setVolume(volumen: number): void;
     playVideo(): void;
+    pauseVideo(): void;
     getPlayerState(): number;
   }
 
@@ -166,6 +170,8 @@ declare global {
     normalizarAnimacion(valor: unknown): IdAnimacion;
     normalizarTema(valor: unknown): IdTema;
     obtenerTema(valor: unknown): TemaMensaje;
+    ponerTexto(elemento: HTMLElement, texto: string): void;
+    letrasDe(texto: string): string[];
     animarTexto(elemento: HTMLElement, texto: string, animacion: unknown, alTerminar?: () => void): () => void;
     aplicarTema(raiz: HTMLElement, tema: unknown): void;
     iniciarAmbiente(contenedor: HTMLElement, tema: unknown): () => void;
@@ -189,6 +195,8 @@ declare global {
   interface Window {
     gmApariencia?: GmApariencia;
     gmMotion?: GmMotion;
+    /** Texto para el usuario ante una respuesta fallida de la API (ts/core/shell.ts). */
+    gmTextoError?: (estado: number, datos: unknown, porDefecto: string) => string;
     gmTheme?: { aplicarTema(tema: string): void; alternarTema(): void };
     onYouTubeIframeAPIReady?: () => void;
     YT?: YTNamespace;

@@ -172,9 +172,9 @@
                                 </div>
                             </div>
                             <label for="youtubeLink" class="form-label">Enlace de YouTube <span class="text-muted">(opcional)</span></label>
-                            <input type="url" class="form-control" id="youtubeLink"
-                                placeholder="https://www.youtube.com/watch?v=XXXXXXX"
-                                pattern="https?://(www\.)?(youtube\.com|youtu\.be)/.+">
+                            <input type="text" inputmode="url" class="form-control" id="youtubeLink"
+                                autocapitalize="none" autocorrect="off" spellcheck="false"
+                                placeholder="https://www.youtube.com/watch?v=XXXXXXX">
                             <div class="form-text">Pega un enlace válido de YouTube para previsualizarlo.</div>
 
                             <div id="reproductorYoutubeContainer" class="gm-player" style="display: none;">
@@ -197,7 +197,7 @@
                             </button>
 
                             <div class="gm-form-actions-row d-none" id="actionButtons">
-                                <button id="btn-update-message" type="button" class="btn btn-primary btn-lg">
+                                <button id="btn-update-message" type="submit" class="btn btn-primary btn-lg">
                                     <i class="fa-solid fa-check"></i> Actualizar mensaje
                                 </button>
                                 <button id="btn-actualizar-detalles" type="button" class="btn btn-outline-primary btn-lg">

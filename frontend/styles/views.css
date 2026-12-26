@@ -145,6 +145,15 @@
   letter-spacing: 0.04em;
 }
 
+/* Deshabilitado también informa («Se abre el…»): debe poder leerse */
+.vw-open-btn:disabled {
+  --bs-btn-disabled-opacity: 1;
+  --bs-btn-disabled-color: var(--gm-text);
+  --bs-btn-disabled-bg: var(--gm-surface-3);
+  --bs-btn-disabled-border-color: var(--gm-border-strong);
+  box-shadow: none;
+}
+
 /* ---------- Aviso de disponibilidad ---------- */
 .vw-notice {
   display: flex;
@@ -262,6 +271,7 @@
 /* ---------- Revelado del mensaje ---------- */
 .vw-reveal {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 14px;
   min-height: 180px;
   align-content: center;
@@ -273,6 +283,12 @@
   border: 1px solid rgba(255, 255, 255, 0.06);
   box-shadow: var(--gm-shadow);
   line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+/* Conserva los saltos de línea que escribió quien envía el mensaje */
+.mensaje-texto {
+  white-space: pre-line;
 }
 
 .vw-next {
@@ -333,9 +349,11 @@
 
 .vw-player-ayuda {
   margin: 0;
+  padding: 10px 14px;
+  border-radius: var(--gm-radius);
+  background: var(--gm-surface);
   font-size: 0.9rem;
   text-align: center;
-  opacity: 0.9;
 }
 
 /* Si el navegador bloquea el sonido, el botón flota abajo para que se vea
@@ -423,6 +441,17 @@
 .reaction-textarea {
   min-height: 90px;
   resize: vertical;
+}
+
+.reaction-status {
+  margin: 0;
+  text-align: center;
+  font-size: var(--gm-text-sm);
+  color: var(--gm-text-muted);
+}
+
+.reaction-status.is-error {
+  color: var(--gm-danger);
 }
 
 .reaction-input::placeholder,
@@ -593,13 +622,12 @@
   color: var(--gm-gold);
 }
 
-/* Los temas no redefinen --gm-bg-soft: el contador usa sus superficies */
-[data-gm-msg-theme]:not([data-gm-msg-theme="classic"]) .gm-countdown .unidad {
-  background: var(--gm-surface-2);
-}
-
 /* El cielo del atardecer es oscuro arriba, donde el texto del tema no se lee */
 [data-gm-msg-theme="sunset"] .vw-topbar .gm-brand-name,
 [data-gm-msg-theme="sunset"] .vw-back {
   color: #ffe6d6;
+}
+
+[data-gm-msg-theme="rainy"] .vw-back {
+  color: var(--gm-text);
 }

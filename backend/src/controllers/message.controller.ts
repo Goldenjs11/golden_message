@@ -307,17 +307,24 @@ export const getAllMessages = async (req: Request<object, unknown, MessagesFilte
         // Propios (todos) y los que otros comparten, solo mientras se podrían abrir por su
         // enlace: ni antes de su fecha, ni vencidos o sin vistas. Fechas en hora de Colombia.
         const query = `
-            SELECT id, title, estado, compartido, created_at, link_song, theme
-            FROM goldenmessages.messages
-            WHERE user_id = $1
-               OR (compartido = true AND estado = true
-                   AND (start_date IS NULL OR start_date <= NOW() AT TIME ZONE 'America/Bogota')
-                   AND (expires_at IS NULL OR expires_at > NOW() AT TIME ZONE 'America/Bogota')
-                   AND (max_views IS NULL OR views_count < max_views))
-            ORDER BY created_at DESC
+            SELECT m.id, m.title, m.estado, m.compartido, m.created_at, m.link_song, m.theme,
+                   m.user_id = $1 AS propio,
+                   CASE WHEN m.user_id <> $1 AND u.username_public_share THEN u.username_public END AS autor,
+                   CASE WHEN m.user_id = $1 AND $2 THEN m.link END AS link,
+                   CASE WHEN m.user_id = $1 AND $2 THEN m.qr_code END AS qr_code
+            FROM goldenmessages.messages m
+            JOIN goldenmessages.users u ON u.id = m.user_id
+            WHERE m.user_id = $1
+               OR (m.compartido = true AND m.estado = true
+                   AND (m.start_date IS NULL OR m.start_date <= NOW() AT TIME ZONE 'America/Bogota')
+                   AND (m.expires_at IS NULL OR m.expires_at > NOW() AT TIME ZONE 'America/Bogota')
+                   AND (m.max_views IS NULL OR m.views_count < m.max_views))
+            ORDER BY m.created_at DESC
         `;
-        type MessageSummary = Pick<MessageRow, 'id' | 'title' | 'estado' | 'compartido' | 'created_at' | 'link_song' | 'theme'>;
-        const result = await pool.query<MessageSummary>(query, [idUsuario]);
+        // El enlace y el QR (solo de los propios) se piden con messageCompleto: pesan bastante.
+        type MessageSummary = Pick<MessageRow, 'id' | 'title' | 'estado' | 'compartido' | 'created_at' | 'link_song' | 'theme' | 'link' | 'qr_code'>
+            & { propio: boolean; autor: string | null };
+        const result = await pool.query<MessageSummary>(query, [idUsuario, messageCompleto === true]);
         let messages: (MessageSummary & { details?: MessageDetailRow[] })[] = result.rows;
 
         // Si piden mensajes completos → anexar detalles de cada uno

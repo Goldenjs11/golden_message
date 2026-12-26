@@ -593,6 +593,7 @@
    adornos salen del color del texto y no de blancos y negros fijos. */
 .gm-access-themed {
   border: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+  box-shadow: 0 20px 40px -30px rgba(0, 0, 0, 0.45);
 }
 
 .gm-access-themed::before {
@@ -828,4 +829,10 @@
   flex: 1;
   height: 1px;
   background: linear-gradient(90deg, transparent, var(--gm-border-strong), transparent);
+}
+
+/* Emojis dentro de un texto en degradado: sin esto solo se ve su silueta */
+.gm-emoji {
+  -webkit-text-fill-color: currentColor;
+  color: #000;
 }

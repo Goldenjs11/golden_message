@@ -114,10 +114,6 @@
                                 <label class="form-label" for="filter-end-date">Hasta</label>
                                 <input type="date" id="filter-end-date" class="form-control form-control-sm">
                             </div>
-                            <div class="gm-filter-group">
-                                <label class="form-label" for="filter-usuario">Usuario</label>
-                                <input type="text" id="filter-usuario" class="form-control form-control-sm" placeholder="Filtrar por usuario">
-                            </div>
                             <div class="gm-filter-group gm-filter-apply">
                                 <button class="btn btn-primary btn-sm" id="btn-aplicar-filtros">
                                     <i class="fa-solid fa-check"></i> Aplicar
@@ -144,8 +140,8 @@
 
                         <div class="gm-empty d-none" id="gm-empty">
                             <i class="fa-regular fa-envelope-open"></i>
-                            <h3>Aún no tienes mensajes</h3>
-                            <p>Crea tu primer mensaje para generar su enlace y código QR.</p>
+                            <h3 id="gm-empty-title">Aún no tienes mensajes</h3>
+                            <p id="gm-empty-text">Crea tu primer mensaje para generar su enlace y código QR.</p>
                             <button class="btn btn-primary" id="btn-agregar-empty">
                                 <i class="fa-solid fa-plus"></i> Crear mensaje
                             </button>

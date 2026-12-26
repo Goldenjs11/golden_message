@@ -40,12 +40,9 @@
                     <div>
                         <span class="gm-eyebrow">Mi espacio</span>
                         <h1>Bienvenido de nuevo</h1>
-                        <p>Revisa los mensajes que has creado y los que tus amigos te compartieron.</p>
+                        <p>Revisa los mensajes que has creado y los que otras personas comparten.</p>
                     </div>
                     <div class="gm-page-actions">
-                        <button class="btn btn-outline-secondary" type="button" onclick="abrirAgregarAmigo()">
-                            <i class="fa-solid fa-user-plus"></i> Amigo
-                        </button>
                         <button class="btn btn-primary" type="button" onclick="nuevoMensaje()">
                             <i class="fa-solid fa-plus"></i> Nuevo mensaje
                         </button>
@@ -57,28 +54,28 @@
                     <!-- Mensajes -->
                     <section class="ms-feed">
                         <div class="ms-feed-head">
-                            <div class="ms-filters" role="tablist" aria-label="Filtrar mensajes">
-                                <button type="button" class="ms-filter is-active" data-filter="todos">Todos</button>
-                                <button type="button" class="ms-filter" data-filter="mios">Mis mensajes</button>
-                                <button type="button" class="ms-filter" data-filter="amigos">De mis amigos</button>
+                            <div class="ms-filters" role="group" aria-label="Filtrar mensajes">
+                                <button type="button" class="ms-filter is-active" data-filter="todos" aria-pressed="true">Todos</button>
+                                <button type="button" class="ms-filter" data-filter="mios" aria-pressed="false">Mis mensajes</button>
+                                <button type="button" class="ms-filter" data-filter="otros" aria-pressed="false">De otras personas</button>
                             </div>
                         </div>
 
                         <div class="ms-list" id="messagesList">
-                            <!-- mensajes -->
+                            <div class="gm-empty"><p>Cargando tus mensajes…</p></div>
                         </div>
                     </section>
 
                     <!-- Panel lateral -->
                     <aside class="ms-aside">
-                        <section class="gm-card ms-viewer-card">
+                        <section class="gm-card ms-viewer-card" id="viewerCard">
                             <div class="ms-viewer-title">
                                 <div>
                                     <span class="gm-label">Previsualización</span>
                                     <h3 id="viewerTitle">Selecciona un mensaje</h3>
-                                    <small id="viewerSubtitle">Vista en tiempo real</small>
+                                    <small id="viewerSubtitle"></small>
                                 </div>
-                                <button class="btn btn-sm btn-outline-primary" id="btnShare" type="button">
+                                <button class="btn btn-sm btn-outline-primary" id="btnShare" type="button" disabled>
                                     <i class="fa-solid fa-share-nodes"></i> Compartir
                                 </button>
                             </div>
@@ -87,62 +84,21 @@
                                 <div class="ms-viewer-empty">Elige un mensaje para ver su contenido aquí.</div>
                             </div>
 
-                            <div class="ms-qr">
-                                <img id="qrImage"
-                                    src="https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=https://example.com"
-                                    alt="Código QR del mensaje">
+                            <div class="ms-qr d-none" id="viewerQr">
+                                <img id="qrImage" alt="Código QR del mensaje">
                                 <div>
                                     <strong>QR del mensaje</strong>
                                     <small>Escanéalo o compártelo</small>
-                                    <div class="ms-banner-mini" id="bannerMini">
-                                        <div>Anónimo</div>
-                                        <i class="fa-solid fa-link"></i>
-                                    </div>
+                                    <a class="ms-viewer-link" id="viewerLink" target="_blank" rel="noopener">
+                                        <i class="fa-solid fa-link"></i> Abrir enlace
+                                    </a>
                                 </div>
-                            </div>
-                        </section>
-
-                        <section class="gm-card ms-contacts-card">
-                            <div class="ms-contacts-head">
-                                <h3>Amigos</h3>
-                                <span class="gm-badge gm-badge-compartido" id="solicitudesPendientesTag" style="display:none;">Solicitudes</span>
-                            </div>
-
-                            <div class="gm-search">
-                                <i class="fa-solid fa-magnifying-glass"></i>
-                                <input placeholder="Buscar amigo o mensaje…" aria-label="Buscar amigo o mensaje" />
-                            </div>
-
-                            <div class="ms-contacts" id="contactsList">
-                                <!-- amigos inyectados por JS -->
                             </div>
                         </section>
                     </aside>
                 </div>
             </div>
         </main>
-    </div>
-
-    <!-- Modal agregar amigo -->
-    <div class="modal fade" id="modalAgregarAmigo" tabindex="-1" aria-labelledby="modalAgregarAmigoLabel" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title" id="modalAgregarAmigoLabel">Agregar amigo</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
-                </div>
-                <div class="modal-body">
-                    <div class="gm-search mb-3">
-                        <i class="fa-solid fa-magnifying-glass"></i>
-                        <input type="text" id="inputBuscarAmigo" placeholder="Buscar por usuario…">
-                    </div>
-                    <div id="resultadosBusquedaAmigo"></div>
-                    <hr>
-                    <span class="gm-label">Solicitudes pendientes</span>
-                    <div id="listaSolicitudesPendientes"></div>
-                </div>
-            </div>
-        </div>
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>

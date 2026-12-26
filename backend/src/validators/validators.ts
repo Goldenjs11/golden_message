@@ -51,15 +51,15 @@ export function validateRegistration(payload: RegistrationPayload | null | undef
     return { ok: false, errors: ['Payload inválido'] };
   }
 
-  if (!payload.email || !payload.email.includes('@')) {
+  if (typeof payload.email !== 'string' || !/^[^\s@]+@[^\s@]+$/.test(payload.email.trim())) {
     errors.push('email es obligatorio y debe tener un formato válido');
   }
 
-  if (!payload.user || payload.user.trim().length < 3) {
+  if (typeof payload.user !== 'string' || payload.user.trim().length < 3) {
     errors.push('user es obligatorio y debe tener al menos 3 caracteres');
   }
 
-  if (!payload.password || payload.password.length < 6) {
+  if (typeof payload.password !== 'string' || payload.password.length < 6) {
     errors.push('password es obligatorio y debe tener al menos 6 caracteres');
   }
 
@@ -73,11 +73,11 @@ export function validateLogin(payload: LoginPayload | null | undefined): Validat
     return { ok: false, errors: ['Payload inválido'] };
   }
 
-  if (!payload.username || payload.username.trim().length < 3) {
+  if (typeof payload.username !== 'string' || payload.username.trim().length < 3) {
     errors.push('username es obligatorio');
   }
 
-  if (!payload.password || payload.password.length < 6) {
+  if (typeof payload.password !== 'string' || payload.password.length < 6) {
     errors.push('password es obligatorio y debe tener al menos 6 caracteres');
   }
 
@@ -154,6 +154,9 @@ export function validateReactionPayload(payload: ReactionPayload | null | undefi
   return errors.length > 0 ? { ok: false, errors } : { ok: true, errors: [] };
 }
 
+const CAMPOS_COLOR_PERFIL = ['banner_bg1', 'banner_bg2', 'banner_text1', 'banner_text2'] as const;
+const CAMPOS_TEXTO_PERFIL = ['username_public', 'name', 'last_name', 'telefono', 'facebook_link', 'instagram_link', ...CAMPOS_COLOR_PERFIL] as const;
+
 export function validateProfileUpdatePayload(payload: ProfileUpdatePayload | null | undefined): ValidationResult {
   const errors: string[] = [];
 
@@ -161,9 +164,22 @@ export function validateProfileUpdatePayload(payload: ProfileUpdatePayload | nul
     return { ok: false, errors: ['Payload inválido'] };
   }
 
+  const noTexto = CAMPOS_TEXTO_PERFIL.filter((campo) => !esVacio(payload[campo]) && typeof payload[campo] !== 'string');
+  if (noTexto.length > 0) {
+    return { ok: false, errors: noTexto.map((campo) => `${campo} debe ser texto`) };
+  }
+
   const profileName = (payload.username_public || '').trim();
   if (!profileName) {
     errors.push('username_public es obligatorio');
+  } else if (profileName.length > 80) {
+    errors.push('username_public no debe superar 80 caracteres');
+  }
+
+  for (const campo of CAMPOS_COLOR_PERFIL) {
+    if (!esVacio(payload[campo]) && !/^#[0-9a-f]{6}$/i.test(payload[campo] as string)) {
+      errors.push(`${campo} debe ser un color como #9c7a3c`);
+    }
   }
 
   const name = (payload.name || '').trim();
@@ -259,6 +275,9 @@ export function animationOrNull(value: unknown): MessageAnimation | null {
 export const THEME_ERROR = `theme debe ser uno de ${MESSAGE_THEMES.join(', ')}`;
 export const ANIMATION_ERROR = `animation debe ser uno de ${MESSAGE_ANIMATIONS.join(', ')}`;
 
+/** Mayor id posible en PostgreSQL (INTEGER): uno mayor haría fallar la consulta. */
+export const ID_MAXIMO = 2147483647;
+
 export const CONTAINER_TITLE_MAX = 150;
 export const CONTAINER_DESCRIPTION_MAX = 500;
 export const CONTAINER_MAX_MESSAGES = 50;
@@ -328,7 +347,7 @@ export function validateContainerPayload(payload: ContainerPayload | null | unde
     errors.push('message_ids debe ser una lista con al menos un mensaje');
   } else if (ids.length > CONTAINER_MAX_MESSAGES) {
     errors.push(`Un contenedor admite como máximo ${CONTAINER_MAX_MESSAGES} mensajes`);
-  } else if (!ids.every((id) => Number.isSafeInteger(id) && (id as number) > 0)) {
+  } else if (!ids.every((id) => Number.isInteger(id) && id > 0 && id <= ID_MAXIMO)) {
     errors.push('message_ids solo admite ids de mensaje');
   } else if (new Set(ids).size !== ids.length) {
     errors.push('message_ids no puede repetir mensajes');

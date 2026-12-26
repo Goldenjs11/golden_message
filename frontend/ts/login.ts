@@ -29,7 +29,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     if (verified === "0") {
-        mensajeError.textContent = "No se pudo verificar tu cuenta. Solicita un nuevo enlace o revisa tu correo.";
+        mensajeError.textContent = "El enlace de verificación venció o ya se usó. Prueba a iniciar sesión; si tu cuenta sigue sin verificar, regístrate de nuevo con el mismo correo y te enviaremos otro enlace.";
         mensajeError.classList.remove("d-none");
     }
 
@@ -38,8 +38,12 @@ document.addEventListener("DOMContentLoaded", () => {
             e.preventDefault();
             ocultarMensajes();
             const campos = loginForm.elements;
-            const username = (campos.namedItem("username") as HTMLInputElement).value;
+            const username = (campos.namedItem("username") as HTMLInputElement).value.trim();
             const password = (campos.namedItem("password") as HTMLInputElement).value;
+
+            const boton = loginForm.querySelector<HTMLButtonElement>("button[type='submit']")!;
+            if (boton.disabled) return;
+            boton.disabled = true;
 
             try {
                 const res = await fetch("/api/login", {
@@ -71,15 +75,17 @@ document.addEventListener("DOMContentLoaded", () => {
                     if (permisos.length > 0) {
                         window.location.href = resJson.redirect;
                     } else {
-                        mensajeErrorPermiso.innerHTML = "No tienes permisos suficientes";
+                        mensajeErrorPermiso.textContent = "No tienes permisos suficientes";
                         mensajeErrorPermiso.classList.remove("d-none");
                     }
                 }
 
             } catch (error) {
                 console.error("Error en el login:", error);
-                mensajeError.textContent = "Error interno: " + (error as Error).message;
+                mensajeError.textContent = "No se pudo conectar con el servidor. Inténtalo de nuevo.";
                 mensajeError.classList.remove("d-none");
+            } finally {
+                boton.disabled = false;
             }
         });
     }
@@ -102,13 +108,13 @@ async function obtenerPermisos(): Promise<PermisoModulo[]> {
             sessionStorage.setItem('permisos', JSON.stringify(data.permisos));
             return data.permisos ?? [];
         } else {
-            mensajeErrorPermiso.innerHTML = data.message || "Error al obtener permisos";
+            mensajeErrorPermiso.textContent = data.message || "Error al obtener permisos";
             mensajeErrorPermiso.classList.remove("d-none");
             return [];
         }
     } catch (error) {
         console.error('Error al obtener permisos:', error);
-        mensajeErrorPermiso.innerHTML = "Error interno: " + (error as Error).message;
+        mensajeErrorPermiso.textContent = "No se pudieron cargar tus permisos. Inténtalo de nuevo.";
         mensajeErrorPermiso.classList.remove("d-none");
         return [];
     }

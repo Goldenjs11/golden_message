@@ -132,18 +132,18 @@
     <div class="modal fade" id="modalPassword" tabindex="-1" aria-labelledby="modalPasswordLabel" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content">
-                <div class="modal-body vw-lock">
+                <form class="modal-body vw-lock" id="formPassword" novalidate>
                     <button type="button" class="btn-close vw-lock-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
                     <span class="vw-lock-mark"><i class="fa-solid fa-lock"></i></span>
                     <h5 class="modal-title" id="modalPasswordLabel">Acceso protegido</h5>
-                    <p>Este mensaje alcanzó su número máximo de visualizaciones. Ingresa la contraseña para volver a verlo.</p>
-                    <input type="password" id="inputPassword" class="form-control" placeholder="Contraseña" required>
-                    <div id="errorPassword" class="vw-lock-error d-none">Contraseña incorrecta</div>
+                    <p id="motivoPassword">Ingresa la contraseña para ver este mensaje.</p>
+                    <input type="password" id="inputPassword" class="form-control" placeholder="Contraseña" aria-label="Contraseña" autocomplete="off" required>
+                    <div id="errorPassword" class="vw-lock-error d-none" role="alert"></div>
                     <div class="vw-lock-actions">
                         <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
-                        <button id="btnCheckPassword" class="btn btn-primary">Desbloquear</button>
+                        <button type="submit" id="btnCheckPassword" class="btn btn-primary">Desbloquear</button>
                     </div>
-                </div>
+                </form>
             </div>
         </div>
     </div>
