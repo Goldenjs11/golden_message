@@ -31,7 +31,7 @@
         {
             id: "birthday", nombre: "Cumpleaños", descripcion: "Colores vivos y lluvia de confeti.",
             ambiente: "confetti",
-            colores: { fondo1: "#fff4d6", fondo2: "#ffd6e8", texto1: "#5b2a86", texto2: "#d6336c", fuente: "Verdana" }
+            colores: { fondo1: "#fff4d6", fondo2: "#ffd6e8", texto1: "#5b2a86", texto2: "#b92559", fuente: "Verdana" }
         },
         {
             id: "elegant", nombre: "Elegante", descripcion: "Marfil, tinta y destellos sutiles.",
@@ -46,7 +46,7 @@
         {
             id: "nature", nombre: "Naturaleza", descripcion: "Verdes suaves con pétalos que caen.",
             ambiente: "petals",
-            colores: { fondo1: "#eef6e8", fondo2: "#d5ead0", texto1: "#24502f", texto2: "#4f8a3c", fuente: "Georgia" }
+            colores: { fondo1: "#eef6e8", fondo2: "#d5ead0", texto1: "#24502f", texto2: "#407031", fuente: "Georgia" }
         },
         {
             id: "christmas", nombre: "Navidad", descripcion: "Verde pino, rojo y nieve cayendo.",
@@ -56,7 +56,7 @@
         {
             id: "winter", nombre: "Invierno", descripcion: "Azules helados y copos de nieve.",
             ambiente: "snow",
-            colores: { fondo1: "#eaf4fb", fondo2: "#cfe5f5", texto1: "#123a5a", texto2: "#3b7fb0", fuente: "Trebuchet MS" }
+            colores: { fondo1: "#eaf4fb", fondo2: "#cfe5f5", texto1: "#123a5a", texto2: "#306890", fuente: "Trebuchet MS" }
         },
         {
             id: "ocean", nombre: "Océano", descripcion: "Profundidad turquesa con burbujas que suben.",
@@ -111,17 +111,17 @@
         {
             id: "autumn", nombre: "Otoño", descripcion: "Ocres y cobres con hojas que caen.",
             ambiente: "leaves",
-            colores: { fondo1: "#fff1e0", fondo2: "#ffd9b0", texto1: "#5a2a0c", texto2: "#b5541b", fuente: "Georgia" }
+            colores: { fondo1: "#fff1e0", fondo2: "#ffd9b0", texto1: "#5a2a0c", texto2: "#9e4918", fuente: "Georgia" }
         },
         {
             id: "sakura", nombre: "Sakura", descripcion: "Rosa pastel japonés con flores de cerezo.",
             ambiente: "petals",
-            colores: { fondo1: "#fff0f5", fondo2: "#ffd6e5", texto1: "#7a2048", texto2: "#c2477a", fuente: "Palatino Linotype" }
+            colores: { fondo1: "#fff0f5", fondo2: "#ffd6e5", texto1: "#7a2048", texto2: "#aa3868", fuente: "Palatino Linotype" }
         },
         {
             id: "tropical", nombre: "Tropical", descripcion: "Turquesa, lima y coral de playa caribeña.",
             ambiente: "bokeh",
-            colores: { fondo1: "#00b4a6", fondo2: "#26d0a8", texto1: "#ffffff", texto2: "#fff5a5", fuente: "Verdana" }
+            colores: { fondo1: "#00b4a6", fondo2: "#26d0a8", texto1: "#04302d", texto2: "#4f1505", fuente: "Verdana" }
         },
         {
             id: "halloween", nombre: "Halloween", descripcion: "Noche negra, naranja calabaza y chispas.",
@@ -141,17 +141,17 @@
         {
             id: "wedding", nombre: "Boda", descripcion: "Blanco champán, perlas y pétalos blancos.",
             ambiente: "petals",
-            colores: { fondo1: "#fffdf8", fondo2: "#f6efe3", texto1: "#5b4a3a", texto2: "#b08d57", fuente: "Palatino Linotype" }
+            colores: { fondo1: "#fffdf8", fondo2: "#f6efe3", texto1: "#5b4a3a", texto2: "#82673d", fuente: "Palatino Linotype" }
         },
         {
             id: "baby", nombre: "Bebé", descripcion: "Celeste y rosa pastel con burbujas suaves.",
             ambiente: "bubbles",
-            colores: { fondo1: "#e3f2ff", fondo2: "#ffe4f0", texto1: "#3d5a80", texto2: "#d1679b", fuente: "Comic Sans MS" }
+            colores: { fondo1: "#e3f2ff", fondo2: "#ffe4f0", texto1: "#3d5a80", texto2: "#b73776", fuente: "Comic Sans MS" }
         },
         {
             id: "friendship", nombre: "Amistad", descripcion: "Amarillo sol y globos de colores.",
             ambiente: "balloons",
-            colores: { fondo1: "#fff8d6", fondo2: "#ffe9a8", texto1: "#5a3e00", texto2: "#e07a00", fuente: "Verdana" }
+            colores: { fondo1: "#fff8d6", fondo2: "#ffe9a8", texto1: "#5a3e00", texto2: "#9e5600", fuente: "Verdana" }
         },
         {
             id: "music", nombre: "Musical", descripcion: "Escenario oscuro con notas que flotan.",
@@ -186,7 +186,7 @@
         {
             id: "rainy", nombre: "Lluvia", descripcion: "Gris azulado y gotas, ideal para extrañar.",
             ambiente: "rain",
-            colores: { fondo1: "#dfe6ee", fondo2: "#c3cfdc", texto1: "#22313f", texto2: "#4f6d8a", fuente: "Trebuchet MS" }
+            colores: { fondo1: "#dfe6ee", fondo2: "#c3cfdc", texto1: "#22313f", texto2: "#405870", fuente: "Trebuchet MS" }
         },
         {
             id: "comic", nombre: "Cómic", descripcion: "Viñeta de cómic con puntos y contorno negro.",
@@ -206,12 +206,12 @@
         {
             id: "mint", nombre: "Menta fresca", descripcion: "Verde menta y aqua, limpio y ligero.",
             ambiente: "bubbles",
-            colores: { fondo1: "#e8fff6", fondo2: "#c9f5e4", texto1: "#0b4f3c", texto2: "#13a37a", fuente: "Tahoma" }
+            colores: { fondo1: "#e8fff6", fondo2: "#c9f5e4", texto1: "#0b4f3c", texto2: "#0e7759", fuente: "Tahoma" }
         },
         {
             id: "lavender", nombre: "Lavanda", descripcion: "Campos de lavanda, lila suave y relajante.",
             ambiente: "petals",
-            colores: { fondo1: "#f3ecff", fondo2: "#e2d4fb", texto1: "#3f2a6b", texto2: "#7c5cbf", fuente: "Georgia" }
+            colores: { fondo1: "#f3ecff", fondo2: "#e2d4fb", texto1: "#3f2a6b", texto2: "#6c48b7", fuente: "Georgia" }
         }
     ];
 
@@ -246,6 +246,36 @@
             && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     }
 
+    // Emojis (con banderas, tonos de piel y secuencias unidas) y teclas como 1️⃣.
+    const EMOJI = /((?:\p{Regional_Indicator}{2}|[0-9#*]\uFE0F\u20E3|\p{Emoji_Presentation}|\p{Extended_Pictographic}\uFE0F)(?:\p{Emoji_Modifier}|\uFE0F|\u200D\p{Extended_Pictographic}\uFE0F?)*)/u;
+
+    /**
+     * Escribe `texto` en `elemento`. Los emojis van en su propio <span>: con el texto
+     * en degradado (relleno transparente) solo se vería su silueta.
+     */
+    function ponerTexto(elemento: HTMLElement, texto: string): void {
+        const trozos = texto.split(EMOJI);
+        if (trozos.length === 1) {
+            elemento.textContent = texto;
+            return;
+        }
+        // split con un grupo alterna texto (posiciones pares) y emoji (impares).
+        elemento.replaceChildren(...trozos.map((trozo, i) => {
+            if (i % 2 === 0) return document.createTextNode(trozo);
+            const emoji = document.createElement("span");
+            emoji.className = "gm-emoji";
+            emoji.textContent = trozo;
+            return emoji;
+        }));
+    }
+
+    /** Letras tal como se ven: un emoji compuesto o una letra con tilde cuentan como una. */
+    function letrasDe(texto: string): string[] {
+        return typeof Intl.Segmenter === "function"
+            ? Array.from(new Intl.Segmenter("es", { granularity: "grapheme" }).segment(texto), (s) => s.segment)
+            : Array.from(texto);
+    }
+
     /**
      * Muestra `texto` dentro de `elemento` con la animación indicada y llama a
      * `alTerminar` cuando el texto queda completo. Devuelve una función que
@@ -261,17 +291,23 @@
         elemento.textContent = "";
 
         if (prefiereMenosMovimiento()) {
-            elemento.textContent = texto;
-            programar(() => alTerminar?.(), 0);
+            ponerTexto(elemento, texto);
+            // El texto sale de golpe, pero termina cuando lo haría animado: así queda
+            // en pantalla el mismo tiempo de lectura.
+            const duracion = efecto === "typewriter" ? letrasDe(texto).length * VELOCIDAD_LETRA
+                : efecto === "words" ? texto.trim().split(/\s+/).length * VELOCIDAD_PALABRA
+                : DURACION_EFECTO_CSS;
+            programar(() => alTerminar?.(), duracion);
             return cancelar;
         }
 
         if (efecto === "typewriter") {
+            const letras = letrasDe(texto);
             let i = 0;
             const escribir = () => {
-                if (i < texto.length) {
-                    elemento.textContent += texto.charAt(i);
+                if (i < letras.length) {
                     i++;
+                    ponerTexto(elemento, letras.slice(0, i).join(""));
                     programar(escribir, VELOCIDAD_LETRA);
                 } else {
                     alTerminar?.();
@@ -288,7 +324,7 @@
             let i = 0;
             const siguiente = () => {
                 if (i < partes.length) {
-                    elemento.textContent += partes[i];
+                    ponerTexto(elemento, partes.slice(0, i + 1).join(""));
                     const eraEspacio = /^\s+$/.test(partes[i]);
                     i++;
                     programar(siguiente, eraEspacio ? 0 : VELOCIDAD_PALABRA);
@@ -301,7 +337,7 @@
         }
 
         // fade, slide, bounce y glow son animaciones CSS sobre el bloque.
-        elemento.textContent = texto;
+        ponerTexto(elemento, texto);
         // Forzamos un reflow para que la animación se reinicie si se repite.
         void elemento.offsetWidth;
         elemento.classList.add(`gm-anim-${efecto}`);
@@ -445,14 +481,14 @@
         }
 
         // 🎨 Aplicamos el degradado del nombre (texto)
-        usernameDisplay.textContent = nombre;
+        ponerTexto(usernameDisplay, nombre);
         usernameDisplay.style.background = `linear-gradient(45deg, ${text1}, ${text2})`;
         usernameDisplay.style.setProperty("-webkit-background-clip", "text");
         usernameDisplay.style.setProperty("-webkit-text-fill-color", "transparent");
         usernameDisplay.style.backgroundClip = "text";
 
         if (avatarInitial) {
-            avatarInitial.textContent = nombre.charAt(0).toUpperCase();
+            avatarInitial.textContent = letrasDe(nombre)[0].toUpperCase();
         }
 
         if (statusBadge) {

@@ -35,7 +35,11 @@ interface ElementoFalso {
 function cargarApariencia(windowFalso: Record<string, unknown> = {}): GmApariencia {
   const archivo = new URL('../frontend/ts/core/apariencia.ts', import.meta.url);
   const codigo = quitarTipos(readFileSync(archivo, 'utf8'), archivo.pathname);
-  const contexto = vm.createContext({ window: windowFalso, setTimeout, clearTimeout });
+  const documento = {
+    createElement: () => ({ className: '', textContent: '' }),
+    createTextNode: (texto: string) => ({ textContent: texto })
+  };
+  const contexto = vm.createContext({ window: windowFalso, document: documento, setTimeout, clearTimeout });
   new vm.Script(codigo).runInContext(contexto);
   return windowFalso.gmApariencia as GmApariencia;
 }
@@ -135,8 +139,26 @@ test('animarTexto muestra el texto completo de inmediato si el usuario prefiere 
   let terminado = false;
   apariencia.animarTexto(elemento, 'Sin prisa', 'typewriter', () => { terminado = true; });
   assert.equal(elemento.textContent, 'Sin prisa');
-  t.mock.timers.tick(0);
+  // Termina cuando lo haría animado (35 ms por letra): si no, el texto se ocultaría antes.
+  t.mock.timers.tick(35 * 9 - 1);
+  assert.equal(terminado, false);
+  t.mock.timers.tick(1);
   assert.equal(terminado, true);
+});
+
+test('animarTexto no parte los emojis y los separa del texto en degradado', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const apariencia = cargarApariencia();
+  const vistos: string[] = [];
+  const elemento = { ...elementoFalso(), replaceChildren(...nodos: { textContent: string; className?: string }[]) {
+    vistos.push(...nodos.filter((n) => n.className === 'gm-emoji').map((n) => n.textContent));
+    this.textContent = nodos.map((n) => n.textContent).join('');
+  } };
+
+  apariencia.animarTexto(elemento, 'Sí 👩🏽‍🚀🇨🇴 1️⃣', 'typewriter');
+  for (let i = 0; i < 10; i++) t.mock.timers.tick(35);
+  assert.equal(elemento.textContent, 'Sí 👩🏽‍🚀🇨🇴 1️⃣');
+  assert.deepEqual([...new Set(vistos)], ['👩🏽‍🚀', '🇨🇴', '1️⃣']);
 });
 
 test('isValidTheme e isValidAnimation aceptan el catálogo y "sin elegir", y rechazan el resto', () => {

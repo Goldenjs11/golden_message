@@ -84,7 +84,10 @@ declare global {
 
   // Bootstrap 5 llega por CDN (bootstrap.bundle.min.js): solo lo que se usa.
   const bootstrap: {
-    Modal: new (elemento: Element | string, opciones?: Record<string, unknown>) => { show(): void; hide(): void };
+    Modal: {
+      new (elemento: Element | string, opciones?: Record<string, unknown>): { show(): void; hide(): void };
+      getOrCreateInstance(elemento: Element): { show(): void; hide(): void };
+    };
     Alert: { getOrCreateInstance(elemento: Element): { close(): void } };
   };
 
@@ -94,6 +97,7 @@ declare global {
     isMuted(): boolean;
     setVolume(volumen: number): void;
     playVideo(): void;
+    pauseVideo(): void;
     getPlayerState(): number;
   }
 

@@ -74,14 +74,19 @@ function safeYoutubeEmbed(url: unknown, fallback: string): string {
   return typeof url === "string" && valido.test(url.trim()) ? url.trim() : fallback;
 }
 
-function configurarBotonDetalles(estaListo = false): void {
+// El botón principal dice siempre en qué está la página; sin acción queda deshabilitado.
+function mostrarBoton(texto: string, alTocar: ((boton: HTMLButtonElement) => void) | null): void {
     const boton = document.getElementById("btnVerDetalles") as HTMLButtonElement | null;
     if (!boton) return;
 
-    boton.disabled = !estaListo;
-    boton.textContent = estaListo ? "Abrir mensaje" : "Cargando mensaje…";
-    boton.onclick = estaListo
-        ? async () => {
+    boton.textContent = texto;
+    boton.disabled = !alTocar;
+    boton.onclick = alTocar ? () => alTocar(boton) : null;
+}
+
+function configurarBotonDetalles(estaListo = false): void {
+    mostrarBoton(estaListo ? "Abrir mensaje" : "Cargando mensaje…", estaListo
+        ? async boton => {
             // La música se arranca aquí, dentro del mismo toque del usuario:
             // iPhone/iPad solo permiten sonido si play() ocurre durante un gesto.
             iniciarMusica();
@@ -89,7 +94,7 @@ function configurarBotonDetalles(estaListo = false): void {
             currentGroupIndex = 0;
             mostrarGrupo(currentGroupIndex);
         }
-        : null;
+        : null);
 
     if (estaListo) prepararReproductor();
 }
@@ -98,6 +103,7 @@ function configurarBotonDetalles(estaListo = false): void {
 // las partes. Abrir la página solo muestra la portada.
 async function abrirDetalles(boton: HTMLButtonElement): Promise<boolean> {
     boton.disabled = true;
+    boton.textContent = "Abriendo…";
     try {
         const response = await fetch(`/api/message/${encodeURIComponent(currentMessageHash ?? '')}/abrir`, {
             method: "POST",
@@ -105,26 +111,31 @@ async function abrirDetalles(boton: HTMLButtonElement): Promise<boolean> {
             body: JSON.stringify(passwordMensaje ? { password: passwordMensaje } : {})
         });
         const data = await response.json() as RespuestaAbrirMensaje;
+        if (response.ok && data.success) {
+            messageDetails = data.messagedetails ?? [];
+            groupedMessages = agruparPorPosition(messageDetails);
+            detallesCargados = true;
+            mostrarVistasRestantes(data.vistasRestantes ?? null);
+            return true;
+        }
+
+        detenerMusica();
         if (data.requierePassword && currentMessageHash) {
             // Se agotó entre que se cargó la página y se abrió: pedir la contraseña.
-            mostrarModalPassword(currentMessageHash);
+            pedirPassword(currentMessageHash, data.error);
             return false;
         }
-        if (!response.ok || !data.success) {
-            mensajeNoDisponible(data.error || "El mensaje no está disponible en este momento.");
-            return false;
-        }
-        messageDetails = data.messagedetails ?? [];
-        groupedMessages = agruparPorPosition(messageDetails);
-        detallesCargados = true;
-        mostrarVistasRestantes(data.vistasRestantes ?? null);
-        return true;
+        mensajeNoDisponible(data.error || "El mensaje no está disponible en este momento.");
+        // Cerrado o sin contenido: insistir no sirve. Con otros fallos se puede reintentar.
+        if ([403, 404, 409].includes(response.status)) mostrarBoton("Mensaje no disponible", null);
+        else configurarBotonDetalles(true);
+        return false;
     } catch (err) {
         console.error(err);
-        mensajeNoDisponible("Error al abrir el mensaje");
+        detenerMusica();
+        mensajeNoDisponible("No se pudo abrir el mensaje. Revisa tu conexión e inténtalo de nuevo.");
+        configurarBotonDetalles(true);
         return false;
-    } finally {
-        boton.disabled = false;
     }
 }
 
@@ -143,7 +154,8 @@ function cargarMensaje(): void {
 
 
     if (!messageId) {
-        mensajeNoDisponible("Falta el ID del mensaje en la URL");
+        mensajeNoDisponible("El enlace está incompleto. Vuelve a escanear el QR o pide el enlace de nuevo.");
+        mostrarBoton("Mensaje no disponible", null);
         return;
     }
 
@@ -152,24 +164,20 @@ function cargarMensaje(): void {
 
 
     // 🚨 Aquí hacemos la petición al backend
+    let reintentable = false;
     fetch(`/api/message/${encodedId}`)
         .then(res => {
             anotarHoraServidor(res);
+            reintentable = res.status === 429 || res.status >= 500;
             return res.json() as Promise<RespuestaMensaje>;
         })
         .then(data => {
             if (data.portada) aplicarPortada(data.portada.theme, data.portada.banerUser);
 
             if (data.requierePassword) {
-                mostrarModalPassword(messageId);
+                pedirPassword(messageId, data.error);
                 return;
             }
-
-            if (data.disponible === false) {
-                mensajeNoDisponible(data.error || "El mensaje no está disponible en este momento.");
-                return;
-            }
-
 
             if (data.error) {
                 // Si el error es de mensaje aún no disponible
@@ -177,6 +185,8 @@ function cargarMensaje(): void {
                     iniciarContador(data.disponible_en);
                 } else {
                     mensajeNoDisponible(data.error);
+                    if (reintentable) mostrarBoton("Volver a intentar", () => location.reload());
+                    else mostrarBoton("Mensaje no disponible", null);
                 }
                 return;
             }
@@ -190,8 +200,8 @@ function cargarMensaje(): void {
         })
         .catch(err => {
             console.error(err);
-            mensajeNoDisponible("Error al cargar el mensaje");
-            configurarBotonDetalles(false);
+            mensajeNoDisponible("No se pudo cargar el mensaje. Revisa tu conexión e inténtalo de nuevo.");
+            mostrarBoton("Volver a intentar", () => location.reload());
         });
 }
 
@@ -206,6 +216,8 @@ function mostrarVueltaAlContenedor(hashContenedor: string | null): void {
 function mensajeNoDisponible(mensaje: string): void {
     // Sin datos de quien envía no hay tarjeta que mostrar.
     document.querySelector('.gm-access-card.is-pending')?.classList.add('d-none');
+    // Ni vistas y estado que contar si el mensaje no llegó a cargarse.
+    if (!currentReactions) document.querySelector('.vw-meta')?.classList.add('d-none');
 
     const mensajeDiv = porId('MensajeDisponibilidad');
     mensajeDiv.innerHTML = `
@@ -247,12 +259,15 @@ function iniciarContador(fechaDisponibilidad: string): void {
     // Todavía no hay vistas ni estado que mostrar: solo cuándo se abre.
     document.querySelector('.vw-meta')?.classList.add('d-none');
     porId('infoAlert').classList.add('d-none');
-    porId('btnVerDetalles').textContent = `Se abre el ${new Date(fechaDisponibilidad).toLocaleString('es-CO', {
-        day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'America/Bogota'
-    })}`;
+    // En la hora de quien lo mira: puede estar en otro país.
+    const apertura = new Date(fechaDisponibilidad);
+    const horaColombia = apertura.getTimezoneOffset() === 300;
+    mostrarBoton(`Se abre el ${apertura.toLocaleString('es-CO', {
+        day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit'
+    })}${horaColombia ? '' : ' (tu hora)'}`, null);
 
     // disponible_en es un instante (UTC): sirve igual en cualquier zona horaria.
-    const fechaObj = new Date(fechaDisponibilidad).getTime();
+    const fechaObj = apertura.getTime();
 
     const intervalo = setInterval(() => {
         const diferencia = fechaObj - (Date.now() + desfaseReloj);
@@ -345,17 +360,12 @@ if (!porId("contenedorMensajes")) {
     const botonContainer = porId("botonSiguienteContainer");
     const botonSiguiente = porId("botonSiguiente");
     const contador = porId("contadorGrupos");
+    // Oculto hasta que termine esta parte: un doble toque se saltaría la siguiente.
+    botonContainer.classList.add("d-none");
     contador.textContent = `Parte ${index + 1} de ${groupedMessages.length}`;
 
-    // Ordenar mensajes por prioridad
-    const titulo = grupo.find(msg => msg.priority === 1);
-    const mensajesPrincipales = grupo.filter(msg => msg.priority === 2);
-    const pie = grupo.find(msg => msg.priority === 3);
-
-    const mensajesOrdenados: DetalleMensaje[] = [];
-    if (titulo) mensajesOrdenados.push(titulo);
-    mensajesOrdenados.push(...mensajesPrincipales);
-    if (pie) mensajesOrdenados.push(pie);
+    // Encabezados, contenidos y cierres, cada tipo en el orden en que se crearon
+    const mensajesOrdenados = [...grupo].sort((a, b) => Number(a.priority) - Number(b.priority));
 
     let mensajesCompletados = 0;
     let mensajesOcultos = 0;
@@ -393,16 +403,14 @@ if (!porId("contenedorMensajes")) {
 
         // Animación de entrada elegida para esta parte (máquina de escribir por defecto)
         setTimeout(() => {
+            if (!msgDiv.isConnected) return; // ya se pasó a otra parte
             msgDiv.classList.remove("opacity-0");
             apariencia.animarTexto(textoElemento, msg.detail ?? "", msg.animation, () => {
+                if (!msgDiv.isConnected) return;
                 mensajesCompletados++;
 
-                if (mensajesCompletados === mensajesOrdenados.length) {
-                    if (!esUltimoGrupo) {
-                        botonContainer.classList.remove("d-none");
-                    } else {
-                        botonContainer.classList.add("d-none");
-                    }
+                if (mensajesCompletados === mensajesOrdenados.length && !esUltimoGrupo) {
+                    botonContainer.classList.remove("d-none");
                 }
 
                 setTimeout(() => {
@@ -411,7 +419,7 @@ if (!porId("contenedorMensajes")) {
                         msgDiv.style.display = "none";
                         mensajesOcultos++;
 
-                        if (esUltimoGrupo && mensajesOcultos === mensajesOrdenados.length) {
+                        if (esUltimoGrupo && msgDiv.isConnected && mensajesOcultos === mensajesOrdenados.length) {
                             mostrarPantallaFinal();
                         }
                     }, 500);
@@ -448,46 +456,62 @@ function mostrarPantallaFinal(): void {
 
 
 
+// Con el diálogo cerrado, el botón principal permite volver a abrirlo.
+function pedirPassword(messageId: string, motivo: string | undefined): void {
+    porId('motivoPassword').textContent = motivo ? `${motivo}.` : "Ingresa la contraseña para ver este mensaje.";
+    mostrarBoton("Escribir la contraseña", () => mostrarModalPassword(messageId));
+    mostrarModalPassword(messageId);
+}
+
 // 🔹 Mostramos modal y solicitamos contraseña
 function mostrarModalPassword(messageId: string): void {
-    const modal = new bootstrap.Modal(porId('modalPassword'));
+    const elemento = porId('modalPassword');
+    const modal = bootstrap.Modal.getOrCreateInstance(elemento);
+    const campo = porId<HTMLInputElement>('inputPassword');
+    const boton = porId<HTMLButtonElement>('btnCheckPassword');
+    const error = porId('errorPassword');
+    const mostrarError = (texto: string): void => {
+        error.textContent = texto;
+        error.classList.toggle("d-none", !texto);
+    };
+
+    mostrarError("");
+    elemento.addEventListener('shown.bs.modal', () => campo.focus(), { once: true });
     modal.show();
 
-    const btnCheck = porId('btnCheckPassword');
-    btnCheck.onclick = () => {
-        const password = porId<HTMLInputElement>('inputPassword').value;
+    porId<HTMLFormElement>('formPassword').onsubmit = async evento => {
+        evento.preventDefault();
+        if (boton.disabled) return;
+        const password = campo.value;
 
         if (!password.trim()) {
-            porId('errorPassword').textContent = "La contraseña es obligatoria";
-            porId('errorPassword').classList.remove("d-none");
+            mostrarError("La contraseña es obligatoria");
             return;
         }
-        const encodedId = encodeURIComponent(messageId);
 
-        // ✅ Ahora enviamos la contraseña y pedimos los datos completos al backend
-        fetch(`/api/message/${encodedId}`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ password })
-        })
-            .then(res => res.json() as Promise<RespuestaMensaje>)
-            .then(result => {
-                if (result.success && result.content) {
-                    modal.hide();
-                    currentMessageHash = messageId;
-                    passwordMensaje = password;
-                    currentReactions = normalizarReacciones(result.content.reactions);
-                    actualizarVistaConMensaje(result.content.message, result.content.banerUser, result.vistasRestantes ?? null);
-                } else {
-                    porId('errorPassword').textContent = result.error || "Contraseña incorrecta";
-                    porId('errorPassword').classList.remove("d-none");
-                }
-            })
-            .catch(err => {
-                console.error(err);
-                porId('errorPassword').textContent = "Error al verificar contraseña";
-                porId('errorPassword').classList.remove("d-none");
+        boton.disabled = true;
+        try {
+            const res = await fetch(`/api/message/${encodeURIComponent(messageId)}`, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ password })
             });
+            const result = await res.json() as RespuestaMensaje;
+            if (!result.success || !result.content) {
+                mostrarError(result.error || "Contraseña incorrecta");
+                return;
+            }
+            modal.hide();
+            currentMessageHash = messageId;
+            passwordMensaje = password;
+            currentReactions = normalizarReacciones(result.content.reactions);
+            actualizarVistaConMensaje(result.content.message, result.content.banerUser, result.vistasRestantes ?? null);
+        } catch (err) {
+            console.error(err);
+            mostrarError("No se pudo comprobar la contraseña. Inténtalo de nuevo.");
+        } finally {
+            boton.disabled = false;
+        }
     };
 }
 
@@ -524,6 +548,7 @@ let ytPlayer: YTPlayer | null = null;
 let ytPlayerListo = false;
 let ytApiPromesa: Promise<YTNamespace> | null = null;
 let musicaSolicitada = false;
+let ytApiFallo = false;
 let musicaVigilancia: ReturnType<typeof setTimeout> | undefined;
 
 function idVideoYoutube(embedUrl: string): string | null {
@@ -628,7 +653,19 @@ function prepararReproductor(): void {
                 }
             });
         })
-        .catch(error => console.error(error));
+        .catch(error => {
+            console.error(error);
+            ytApiFallo = true;
+            if (musicaSolicitada) mostrarErrorMusica(0);
+        });
+}
+
+// El mensaje no se pudo abrir: que no quede sonando la canción.
+function detenerMusica(): void {
+    musicaSolicitada = false;
+    clearTimeout(musicaVigilancia);
+    if (ytPlayer && ytPlayerListo) ytPlayer.pauseVideo();
+    contenedorReproductor().classList.add("vw-player-oculto");
 }
 
 function iniciarMusica(): void {
@@ -638,6 +675,10 @@ function iniciarMusica(): void {
 }
 
 function reproducirMusica(): void {
+    if (ytApiFallo) {
+        mostrarErrorMusica(0);
+        return;
+    }
     if (!ytPlayer || !ytPlayerListo) {
         // Aún cargando: onReady lo intentará y la vigilancia ofrecerá el botón.
         vigilarMusica();
@@ -689,6 +730,7 @@ function ocultarBotonActivarMusica(): void {
 // Códigos de error de la API de iframes de YouTube.
 // 101/150/153: el dueño del vídeo no permite verlo fuera de YouTube
 // (a veces solo en móviles). 100: el vídeo no existe o es privado.
+// 0 (propio): no se pudo cargar el reproductor (red o bloqueador de anuncios).
 function mostrarErrorMusica(codigo: number): void {
     console.error(`El reproductor de YouTube devolvió el error ${codigo}`);
     clearTimeout(musicaVigilancia);
@@ -705,6 +747,7 @@ function mostrarErrorMusica(codigo: number): void {
     const videoId = idVideoYoutube(safeYoutubeEmbed(messageLinkSong, DEFAULT_EMBED_SONG));
     const motivo = codigo === 100
         ? "La canción de este mensaje ya no está disponible en YouTube."
+        : codigo === 0 ? "No se pudo cargar el reproductor de la canción."
         : "La canción de este mensaje no se puede reproducir aquí en este dispositivo.";
     aviso.textContent = motivo + " ";
     if (videoId) {
@@ -762,6 +805,13 @@ function pintarReacciones(reactionsDiv: HTMLElement): void {
     });
 }
 
+function mostrarEstadoReaccion(texto: string, esError = false): void {
+    const estado = document.getElementById("reactionStatus");
+    if (!estado) return;
+    estado.textContent = texto;
+    estado.classList.toggle("is-error", esError);
+}
+
 // Nombre y comentario que ya se guardaron con la reacción.
 let textoGuardado = "";
 
@@ -798,12 +848,15 @@ async function guardarReaccion(reactionType: TipoReaccion, button: HTMLButtonEle
             throw new Error(data.error || "No se pudo guardar la reaccion");
         }
 
-        if (!quitar) textoGuardado = texto;
+        textoGuardado = quitar ? "" : texto;
+        mostrarEstadoReaccion(quitar ? "Quitaste tu reacción."
+            : comment ? "¡Gracias! Se guardaron tu reacción y tu comentario."
+            : "¡Gracias! Se guardó tu reacción.");
         currentReactions = normalizarReacciones(data.reactions);
         pintarReacciones(reactionsDiv);
     } catch (error) {
         console.error(error);
-        mensajeNoDisponible((error as Error).message || "Error al guardar la reaccion");
+        mostrarEstadoReaccion("No se pudo guardar tu reacción. Inténtalo de nuevo.", true);
     } finally {
         button.disabled = false;
     }
@@ -859,8 +912,13 @@ function agregarReacciones(container: HTMLElement): void {
         reactionsDiv.appendChild(button);
     });
 
-    container.appendChild(reactionForm);
-    container.appendChild(reactionsDiv);
+    const estado = document.createElement("p");
+    estado.id = "reactionStatus";
+    estado.className = "reaction-status";
+    estado.setAttribute("role", "status");
+    estado.textContent = "Toca una reacción para enviarla junto con tu comentario.";
+
+    container.append(reactionForm, reactionsDiv, estado);
     pintarReacciones(reactionsDiv);
 
     cargarReacciones()
