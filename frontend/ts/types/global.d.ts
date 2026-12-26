@@ -193,6 +193,8 @@ declare global {
   interface Window {
     gmApariencia?: GmApariencia;
     gmMotion?: GmMotion;
+    /** Texto para el usuario ante una respuesta fallida de la API (ts/core/shell.ts). */
+    gmTextoError?: (estado: number, datos: unknown, porDefecto: string) => string;
     gmTheme?: { aplicarTema(tema: string): void; alternarTema(): void };
     onYouTubeIframeAPIReady?: () => void;
     YT?: YTNamespace;

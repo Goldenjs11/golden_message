@@ -2,12 +2,19 @@
 // permitidos (sessionStorage.permisos), cuenta, tema y cierre de sesión.
 // Uso: <div class="gm-app" id="gm-app"><main class="gm-main">…</main></div>
 (function () {
+    // Según la ruta, la API explica el fallo en `error` o en `message`.
+    window.gmTextoError = (estado, datos, porDefecto) => {
+        if (estado === 401) return "Tu sesión caducó. Inicia sesión en otra pestaña y vuelve a intentarlo aquí: no perderás lo escrito.";
+        const { error, message } = (datos ?? {}) as { error?: string; message?: string };
+        return error || message || porDefecto;
+    };
+
     const app = document.getElementById("gm-app");
     if (!app) return;
 
     const infoUsuario = leerSesion<InfoUsuario>("infoUsuario");
     if (!infoUsuario) {
-        window.location.href = "/login";
+        void recuperarSesion();
         return;
     }
     // Copia ya comprobada: las funciones de abajo no heredan el estrechamiento de tipo.
@@ -17,6 +24,24 @@
     const rutaActual = normalizarRuta(app.dataset.active || window.location.pathname);
 
     app.prepend(crearSidebar(), crearTopbar());
+
+    // Una pestaña nueva no hereda sessionStorage, pero la cookie de sesión puede seguir
+    // siendo válida: se piden otra vez los datos y se recarga la página.
+    async function recuperarSesion(): Promise<void> {
+        try {
+            const respuesta = await fetch("/api/permisos", { credentials: "include" });
+            const datos = await respuesta.json() as { usuario?: InfoUsuario; permisos?: PermisoModulo[] };
+            if (respuesta.ok && datos.usuario?.id) {
+                sessionStorage.setItem("infoUsuario", JSON.stringify(datos.usuario));
+                sessionStorage.setItem("permisos", JSON.stringify(datos.permisos ?? []));
+                window.location.reload();
+                return;
+            }
+        } catch (error) {
+            console.error("No se pudo recuperar la sesión:", error);
+        }
+        window.location.href = "/login";
+    }
 
     function leerSesion<T>(clave: string): T | null {
         try {

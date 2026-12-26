@@ -1,4 +1,5 @@
 import pool from '../config/db.ts';
+import { serializeUserPublic } from '../utils/serializeUserPublic.ts';
 import jsonwebtoken from 'jsonwebtoken';
 import dotenv from 'dotenv';
 import type { NextFunction, Request, RequestHandler, Response } from 'express';
@@ -241,28 +242,27 @@ export async function obtenerPermisos(req: Request, res: Response): Promise<void
     }
 
     try {
-        // Obtener permisos del rol y del usuario
-// Obtener permisos del rol y del usuario
-    const permisosResultado = await pool.query<PermisoRow>(`
-        SELECT 
-            pa.id, 
-            m.nombre,
-            m.contenido,
-            m.icono,
-            m.color,
-            m.ruta,
-            m.boton, 
-            pa.estado
-        FROM goldenmessages.permisos_asignados pa
-        LEFT JOIN goldenmessages.permisos_modulos m ON pa.id_permiso_modulo = m.id
-        WHERE (pa.id_role = $1 AND pa.id_usuario IS NULL) 
-        OR (pa.id_usuario = $2 AND pa.id_role IS NULL)
-    `, [usuario.id_role, usuario.id]);
+        // Permisos del rol y del usuario: uno por módulo. El propio del usuario manda sobre
+        // el de su rol y los denegados no se envían, igual que en verificarPermiso.
+        const permisosResultado = await pool.query<PermisoRow>(`
+            SELECT * FROM (
+                SELECT DISTINCT ON (m.id)
+                    pa.id, m.nombre, m.contenido, m.icono, m.color, m.ruta, m.boton, pa.estado
+                FROM goldenmessages.permisos_asignados pa
+                JOIN goldenmessages.permisos_modulos m ON pa.id_permiso_modulo = m.id
+                WHERE (pa.id_role = $1 AND pa.id_usuario IS NULL)
+                   OR (pa.id_usuario = $2 AND pa.id_role IS NULL)
+                ORDER BY m.id, pa.id_usuario DESC NULLS LAST, pa.id
+            ) permisos
+            WHERE estado IS DISTINCT FROM false
+            ORDER BY id
+        `, [usuario.id_role, usuario.id]);
 
         // Devolver los permisos en la respuesta
         res.json({
             status: "ok",
-            permisos: permisosResultado.rows 
+            usuario: serializeUserPublic(usuario),
+            permisos: permisosResultado.rows
         });
     } catch (error) {
         console.error('Error al obtener permisos:', error);

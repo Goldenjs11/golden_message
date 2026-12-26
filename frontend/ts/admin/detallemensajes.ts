@@ -19,8 +19,8 @@ interface DetalleFormulario {
 /** Datos con los que se pinta una tarjeta (de la API, del formulario o por defecto). */
 type DatosTarjeta = { [K in keyof DetalleFormulario]?: string | number | null };
 
-let detailIndex = 1;
-let idMensaje: string | null = null;
+// Solo sirve para dar un id único a los campos de cada tarjeta.
+let siguienteTarjeta = 1;
 
 const DEFAULT_DETAIL: DetalleFormulario = {
     id: "",
@@ -50,8 +50,8 @@ const addDetailBtn = document.getElementById("addDetail")!;
 const createQuickDetailsBtn = document.getElementById("createQuickDetails")!;
 const quickDetailsInput = document.getElementById("quickDetails") as HTMLTextAreaElement;
 const detailsCounter = document.getElementById("detailsCounter");
-const btnCrearDetalles = document.getElementById("submitDetails")!;
-const btnActualizarDetalles = document.getElementById("updateDetails")!;
+const formularioDetalles = document.getElementById("detailsForm") as HTMLFormElement;
+const btnGuardarDetalles = document.getElementById("submitDetails") as HTMLButtonElement;
 const animationAllSelect = document.getElementById("animationAll") as HTMLSelectElement;
 const applyAnimationAllBtn = document.getElementById("applyAnimationAll")!;
 const applyThemeColorsBtn = document.getElementById("applyThemeColors")!;
@@ -59,16 +59,20 @@ const themeNameLabel = document.getElementById("themeName")!;
 
 document.addEventListener("DOMContentLoaded", () => {
     animationAllSelect.innerHTML = animationOptions(apariencia.ANIMACION_POR_DEFECTO);
-    verificarEditarMenssage();
-    crearDetallesMenssage();
+    cargarDetallesGuardados();
     updateDetailsCounter();
     cargarTemaDelMensaje();
 });
 
+/** Mensaje cuyos detalles se editan (`idnuevo` cuando se llega justo después de crearlo). */
+function idDelMensaje(): string | null {
+    const parametros = new URLSearchParams(window.location.search);
+    return parametros.get("id") || parametros.get("idnuevo");
+}
+
 // Lee el tema del mensaje para proponer sus colores en los detalles nuevos.
 async function cargarTemaDelMensaje(): Promise<void> {
-    const urlParams = new URLSearchParams(window.location.search);
-    const id = urlParams.get("id") || urlParams.get("idnuevo");
+    const id = idDelMensaje();
     if (!id) return;
 
     try {
@@ -93,51 +97,41 @@ async function cargarTemaDelMensaje(): Promise<void> {
     themeNameLabel.textContent = temaMensaje.nombre;
 }
 
-function crearDetallesMenssage(): void {
-    const urlParams = new URLSearchParams(window.location.search);
-    const idMensajeNuevo = urlParams.get("idnuevo");
-    if (!idMensajeNuevo) return;
-
-    inputIdMessage.value = idMensajeNuevo;
-}
-
-async function verificarEditarMenssage(): Promise<void> {
-    const urlParams = new URLSearchParams(window.location.search);
-    idMensaje = urlParams.get("id");
-
-    if (!idMensaje) return;
-
-    inputIdMessage.value = idMensaje;
+// Al guardar se envía la lista completa y lo que falte se borra: si no se pudo leer lo
+// que ya había, el botón queda bloqueado para no perderlo.
+async function cargarDetallesGuardados(): Promise<void> {
+    btnGuardarDetalles.disabled = true;
+    const id = idDelMensaje();
+    if (!id) {
+        showToast("Falta el mensaje. Entra desde «Gestión de mensajes».", "error");
+        return;
+    }
+    inputIdMessage.value = id;
 
     try {
-        const response = await fetch(`/api/detailsone/${idMensaje}`, {
+        const response = await fetch(`/api/detailsone/${encodeURIComponent(id)}`, {
             method: "POST",
             headers: { "Content-Type": "application/json" }
         });
-
-        if (!response.ok) throw new Error(`Error HTTP: ${response.status}`);
-
         const data: { message: DetalleMensaje[] | null } = await response.json();
-
-        if (!data.message || Object.keys(data.message).length === 0) {
+        if (!response.ok) {
+            showToast(response.status === 403 || response.status === 404
+                ? "Este mensaje no existe o no es tuyo."
+                : window.gmTextoError!(response.status, null, "No se pudieron cargar los detalles. Recarga la página."), "error");
             return;
         }
 
-        btnCrearDetalles.classList.add("d-none");
-        btnActualizarDetalles.classList.remove("d-none");
-        btnActualizarDetalles.addEventListener("click", updateDetails);
-
-        cargarDetallesMenssage(data.message);
+        if (data.message?.length) cargarDetallesMenssage(data.message);
+        btnGuardarDetalles.disabled = false;
     } catch (error) {
         console.error("Error al cargar los datos:", error);
+        showToast("No se pudieron cargar los detalles. Recarga la página.", "error");
     }
 }
 
-function cargarDetallesMenssage(details: DetalleMensaje[] | DetalleMensaje): void {
+function cargarDetallesMenssage(detalles: DetalleMensaje[]): void {
     detailsContainer.innerHTML = "";
-    detailIndex = 1;
 
-    const detalles = Array.isArray(details) ? details : [details];
     detalles
         .sort((a, b) => {
             const positionA = Number(a.position) || 0;
@@ -154,25 +148,29 @@ function cargarDetallesMenssage(details: DetalleMensaje[] | DetalleMensaje): voi
 }
 
 function addDetailCard(detail: Partial<DetalleMensaje> | Partial<DetalleFormulario> = {}): void {
-    const currentIndex = detailIndex;
     const data: DatosTarjeta = {
         ...DEFAULT_DETAIL,
         ...detail,
-        position: detail.position || currentIndex
+        position: detail.position || siguientePosicion()
     };
 
-    detailsContainer.insertAdjacentHTML("beforeend", createDetailHTML(data, currentIndex));
-    detailIndex++;
-    updateDetailsCounter();
+    detailsContainer.insertAdjacentHTML("beforeend", createDetailHTML(data, siguienteTarjeta));
+    siguienteTarjeta++;
+    renumberDetails();
+}
+
+// Los detalles nuevos salen después de todos los que hay.
+function siguientePosicion(): number {
+    return Math.max(0, ...getDetailCards().map((card) => Number(valorEnTarjeta(card, "input[name='position[]']")) || 0)) + 1;
 }
 
 function createDetailHTML(detail: DatosTarjeta, index: number): string {
     const detailText = escapeHtml(detail.detail || "");
 
     return `
-        <div class="detail-card" data-index="${index}">
+        <div class="detail-card">
             <div class="detail-card-main">
-                <div class="detail-number">${index}</div>
+                <div class="detail-number"></div>
                 <div class="detail-text-field">
                     <label class="form-label fw-semibold">Texto del detalle</label>
                     <textarea class="form-control" name="detail[]" rows="2" placeholder="Escribe el detalle..." required>${detailText}</textarea>
@@ -293,7 +291,7 @@ function escapeHtml(value: unknown): string {
 }
 
 function getDetailCards(): HTMLElement[] {
-    return Array.from(document.querySelectorAll<HTMLElement>(".detail-card"));
+    return Array.from(document.querySelectorAll<HTMLElement>(".detail-card:not(.gm-leaving)"));
 }
 
 // Lee el valor de un campo de la tarjeta (input, select o textarea).
@@ -301,42 +299,52 @@ function valorEnTarjeta(card: HTMLElement, selector: string): string {
     return card.querySelector<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>(selector)!.value;
 }
 
-function collectDetails(includeIds = false): DetalleFormulario[] {
-    return getDetailCards().map((card, index) => {
-        const detail: DetalleFormulario = {
-            detail: valorEnTarjeta(card, "textarea[name='detail[]']").trim(),
-            position: valorEnTarjeta(card, "input[name='position[]']") || index + 1,
-            priority: valorEnTarjeta(card, "select[name='priority[]']"),
-            display_time: valorEnTarjeta(card, "input[name='display_time[]']"),
-            font_size: valorEnTarjeta(card, "input[name='font_size[]']"),
-            font_family: valorEnTarjeta(card, "select[name='font_family[]']"),
-            background_color: valorEnTarjeta(card, "input[name='background_color[]']"),
-            background_color2: valorEnTarjeta(card, "input[name='background_color2[]']"),
-            text_color: valorEnTarjeta(card, "input[name='text_color[]']"),
-            text_color2: valorEnTarjeta(card, "input[name='text_color2[]']"),
-            animation: valorEnTarjeta(card, "select[name='animation[]']")
-        };
-
-        if (includeIds) {
-            detail.id = valorEnTarjeta(card, "input[name='detailid[]']") || null;
-        }
-
-        return detail;
-    });
+function collectDetails(): DetalleFormulario[] {
+    return getDetailCards().map((card) => ({
+        id: valorEnTarjeta(card, "input[name='detailid[]']") || null,
+        detail: valorEnTarjeta(card, "textarea[name='detail[]']").trim(),
+        position: valorEnTarjeta(card, "input[name='position[]']"),
+        priority: valorEnTarjeta(card, "select[name='priority[]']"),
+        display_time: valorEnTarjeta(card, "input[name='display_time[]']"),
+        font_size: valorEnTarjeta(card, "input[name='font_size[]']"),
+        font_family: valorEnTarjeta(card, "select[name='font_family[]']"),
+        background_color: valorEnTarjeta(card, "input[name='background_color[]']"),
+        background_color2: valorEnTarjeta(card, "input[name='background_color2[]']"),
+        text_color: valorEnTarjeta(card, "input[name='text_color[]']"),
+        text_color2: valorEnTarjeta(card, "input[name='text_color2[]']"),
+        animation: valorEnTarjeta(card, "select[name='animation[]']")
+    }));
 }
 
-function validateDetails(details: DetalleFormulario[], actionText: string): boolean {
-    if (details.length === 0) {
-        showToast(`Debes agregar al menos un detalle antes de ${actionText}.`, "warning");
+// Comprueba los campos y lleva al primero que falla, aunque esté en «Opciones avanzadas».
+function validateDetails(): boolean {
+    const cards = getDetailCards();
+    if (cards.length === 0) {
+        showToast("Debes agregar al menos un detalle antes de guardar.", "warning");
         return false;
     }
 
-    if (details.some((detail) => !detail.detail)) {
-        showToast("Todos los detalles deben tener texto.", "warning");
+    for (const [i, card] of cards.entries()) {
+        const texto = card.querySelector<HTMLTextAreaElement>("textarea[name='detail[]']")!;
+        const numeros = [...card.querySelectorAll<HTMLInputElement>("input[type='number']")];
+        const campo = !texto.value.trim() ? texto : numeros.find((n) => !n.value || !n.checkValidity());
+        if (!campo) continue;
+
+        if (campo !== texto) alternarOpciones(card, true);
+        campo.focus();
+        const nombre = campo.parentElement?.querySelector("label")?.textContent ?? "";
+        showToast(campo === texto
+            ? `Escribe el texto del detalle ${i + 1}.`
+            : `Revisa «${nombre}» en el detalle ${i + 1}: debe ser un número entero válido.`, "warning");
         return false;
     }
 
     return true;
+}
+
+function alternarOpciones(card: HTMLElement, abrir: boolean): void {
+    card.querySelector(".advanced-options")!.classList.toggle("d-none", !abrir);
+    card.querySelector(".advanced-toggle")!.setAttribute("aria-expanded", String(abrir));
 }
 
 function updateDetailsCounter(): void {
@@ -349,15 +357,12 @@ function updateDetailsCounter(): void {
         : `${total} detalle${total === 1 ? "" : "s"} listo${total === 1 ? "" : "s"} para guardar.`;
 }
 
+// El número es solo el orden en la lista. La posición (pantalla en la que sale) no se
+// toca: varios detalles pueden compartirla.
 function renumberDetails(): void {
     getDetailCards().forEach((card, index) => {
-        const newIndex = index + 1;
-        card.dataset.index = String(newIndex);
-        card.querySelector(".detail-number")!.textContent = String(newIndex);
-        card.querySelector<HTMLInputElement>("input[name='position[]']")!.value = String(newIndex);
+        card.querySelector(".detail-number")!.textContent = String(index + 1);
     });
-
-    detailIndex = getDetailCards().length + 1;
     updateDetailsCounter();
 }
 
@@ -365,20 +370,25 @@ addDetailBtn.addEventListener("click", () => {
     addDetailCard();
 });
 
-createQuickDetailsBtn.addEventListener("click", () => {
+// Convierte cada línea de la escritura rápida en un detalle y devuelve cuántas había.
+function agregarDetallesRapidos(): number {
     const lines = quickDetailsInput.value
         .split(/\r?\n/)
         .map((line) => line.trim())
         .filter(Boolean);
 
-    if (lines.length === 0) {
+    lines.forEach((detail) => addDetailCard({ detail }));
+    quickDetailsInput.value = "";
+    return lines.length;
+}
+
+createQuickDetailsBtn.addEventListener("click", () => {
+    const total = agregarDetallesRapidos();
+    if (total === 0) {
         showToast("Escribe al menos un detalle en la caja de texto.", "warning");
         return;
     }
-
-    lines.forEach((detail) => addDetailCard({ detail }));
-    quickDetailsInput.value = "";
-    showToast(`${lines.length} detalle${lines.length === 1 ? "" : "s"} agregado${lines.length === 1 ? "" : "s"}.`, "success");
+    showToast(`${total} detalle${total === 1 ? "" : "s"} agregado${total === 1 ? "" : "s"}.`, "success");
 });
 
 detailsContainer.addEventListener("click", (e) => {
@@ -403,94 +413,49 @@ detailsContainer.addEventListener("click", (e) => {
     }
 
     if (advancedButton) {
-        const options = advancedButton.nextElementSibling!;
-        const isOpen = !options.classList.contains("d-none");
-
-        options.classList.toggle("d-none", isOpen);
-        advancedButton.setAttribute("aria-expanded", String(!isOpen));
+        alternarOpciones(advancedButton.closest<HTMLElement>(".detail-card")!, advancedButton.getAttribute("aria-expanded") !== "true");
     }
 });
 
-btnCrearDetalles.addEventListener("click", async (e) => {
+formularioDetalles.addEventListener("submit", (e) => {
     e.preventDefault();
-
-    const boton = btnCrearDetalles as HTMLButtonElement;
-    if (boton.disabled) return;
-    const details = collectDetails(false);
-    if (!validateDetails(details, "enviar")) return;
-    window.gmMotion?.cargando(boton, true, "Guardando detalles…");
-
-    const bodyData = {
-        message_id: inputIdMessage.value,
-        details
-    };
-
-    try {
-        const response = await fetch("/api/details", {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify(bodyData)
-        });
-
-        const result = await response.json();
-
-        if (response.ok) {
-            showToast("Detalles creados correctamente", "success");
-            window.gmMotion?.celebrar("¡Detalles guardados!", "Tu mensaje ya tiene todo lo que quieres decir.");
-            detailsContainer.innerHTML = "";
-            detailIndex = 1;
-            updateDetailsCounter();
-        } else {
-            showToast("Error: " + (result.message || "Ocurrio un problema"), "error");
-        }
-    } catch (error) {
-        showToast("Hubo un error al enviar los datos.", "error");
-    } finally {
-        window.gmMotion?.cargando(boton, false);
-    }
+    void guardarDetalles();
 });
 
-async function updateDetails(e: Event): Promise<void> {
-    e.preventDefault();
-
-    const boton = btnActualizarDetalles as HTMLButtonElement;
-    if (boton.disabled) return;
-    const details = collectDetails(true);
-    if (!validateDetails(details, "actualizar")) return;
-    window.gmMotion?.cargando(boton, true, "Guardando cambios…");
+// Siempre envía la lista completa: el servidor actualiza, crea o borra lo necesario,
+// así que guardar dos veces no duplica nada.
+async function guardarDetalles(): Promise<void> {
+    if (btnGuardarDetalles.disabled) return;
+    // Lo escrito en la caja rápida sin pulsar «Crear detalles» también se guarda.
+    agregarDetallesRapidos();
+    if (!validateDetails()) return;
+    window.gmMotion?.cargando(btnGuardarDetalles, true, "Guardando detalles…");
     let recargando = false;
 
-    const bodyData = {
-        message_id: inputIdMessage.value,
-        details
-    };
-
     try {
-        const response = await fetch(`/api/updatedetails/${inputIdMessage.value}`, {
+        const response = await fetch(`/api/updatedetails/${encodeURIComponent(inputIdMessage.value)}`, {
             method: "PUT",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(bodyData)
+            body: JSON.stringify({ details: collectDetails() })
         });
-
-        const result = await response.json();
+        const result: unknown = await response.json();
 
         if (response.ok) {
-            showToast("Detalles actualizados correctamente", "success");
-            window.gmMotion?.celebrar("¡Cambios guardados!", "Recargando los detalles…");
+            showToast("Detalles guardados correctamente", "success");
+            window.gmMotion?.celebrar("¡Detalles guardados!", "Tu mensaje ya tiene todo lo que quieres decir.");
             recargando = true;
             setTimeout(() => {
-                location.reload();
+                window.location.replace(`/admin/detallemensajes?id=${encodeURIComponent(inputIdMessage.value)}`);
             }, 1500);
         } else {
-            showToast("Error: " + (result.message || "Ocurrio un problema"), "error");
+            showToast(window.gmTextoError!(response.status, result, "No se pudieron guardar los detalles"), "error");
         }
     } catch (error) {
-        showToast("Hubo un error al enviar los datos.", "error");
+        console.error("Error al guardar los detalles:", error);
+        showToast("No se pudo conectar con el servidor. Inténtalo de nuevo.", "error");
     } finally {
         // Si la página se va a recargar, el botón sigue bloqueado para no guardar dos veces.
-        if (!recargando) window.gmMotion?.cargando(boton, false);
+        if (!recargando) window.gmMotion?.cargando(btnGuardarDetalles, false);
     }
 }
 

@@ -2,15 +2,12 @@
 /* exported irAPagina, editarFila */ // se llaman desde onclick en el HTML generado
 
 /** Fila del listado (POST /api/messages sin messageCompleto). */
-type MensajeListado = Pick<Mensaje, 'id' | 'title' | 'estado' | 'compartido' | 'created_at' | 'link_song'> & {
-    user_id?: number;
-    user?: string;
-};
+type MensajeListado = Pick<Mensaje, 'id' | 'title' | 'estado' | 'compartido' | 'created_at' | 'link_song'> & { propio: boolean };
 
 let currentPage = 1;
 let entriesPerPage = 10;
-let messages: { success?: boolean; messages?: MensajeListado[] } = {};
-let filteredCatalogoMessages: MensajeListado[] = [];
+// Mensajes propios: los que otros comparten se ven en el inicio y no se pueden editar.
+let misMensajes: MensajeListado[] = [];
 let idUsuarioA: number | null = null;
 
 const tbodyMessages = document.getElementById("tbody-messages");
@@ -18,6 +15,8 @@ const tableSearchInput = document.getElementById('table-search') as HTMLInputEle
 const entriesPerPageSelect = document.getElementById('entries-per-page') as HTMLSelectElement | null;
 const paginationControls = document.getElementById("pagination-controls");
 const gmEmpty = document.getElementById("gm-empty");
+const gmEmptyTitle = document.getElementById("gm-empty-title")!;
+const gmEmptyText = document.getElementById("gm-empty-text")!;
 const gmTableWrap = document.querySelector(".gm-table-wrap table");
 
 const btnAgregar = document.getElementById('btn-agregar');
@@ -33,16 +32,12 @@ const statCompartidos = document.getElementById('stat-compartidos');
 const filterEstado = document.getElementById('filter-estado') as HTMLSelectElement | null;
 const filterStartDate = document.getElementById('filter-start-date') as HTMLInputElement | null;
 const filterEndDate = document.getElementById('filter-end-date') as HTMLInputElement | null;
-const filterUsuario = document.getElementById('filter-usuario') as HTMLInputElement | null;
 const btnAplicarFiltros = document.getElementById('btn-aplicar-filtros');
 
 document.addEventListener("DOMContentLoaded", async () => {
     cargarUsuarioDesdeSessionStorage();
 
-    if (!idUsuarioA) {
-        console.error("No se encontró el ID del usuario en sessionStorage.");
-        return;
-    }
+    if (!idUsuarioA) return; // core/shell.ts recupera la sesión o lleva al ingreso
 
     try {
         const response = await fetch('/api/messages', {
@@ -51,18 +46,19 @@ document.addEventListener("DOMContentLoaded", async () => {
             body: JSON.stringify({idUsuario: idUsuarioA})
         });
 
-        if (!response.ok) throw new Error(`Error HTTP: ${response.status}`);
-
-        messages = await response.json();
-        filteredCatalogoMessages = messages.messages || [];
-
-        actualizarEstadisticas(filteredCatalogoMessages);
-
-        // Cargar la primera página
-        cargarCatalogo();
+        const datos: { messages?: MensajeListado[] } = await response.json();
+        if (response.ok) {
+            misMensajes = (datos.messages || []).filter(m => m.propio);
+            actualizarEstadisticas(misMensajes);
+            // Cargar la primera página
+            cargarCatalogo();
+        } else {
+            mostrarVacio('No se pudieron cargar tus mensajes', window.gmTextoError!(response.status, null, 'Recarga la página para intentarlo de nuevo.'));
+        }
 
     } catch (error) {
         console.error('Error al cargar los datos:', error);
+        mostrarVacio('No se pudieron cargar tus mensajes', 'Revisa tu conexión y recarga la página.');
     }
 
     // Botón Agregar (header y estado vacío)
@@ -77,15 +73,13 @@ document.addEventListener("DOMContentLoaded", async () => {
     // Botón Buscar
     if (btnBuscarForm) {
         btnBuscarForm.addEventListener('click', () => {
-            currentPage = 1;
-            cargarCatalogo(1, tableSearchInput.value);
+            cargarCatalogo();
         });
     }
 
     if (btnAplicarFiltros) {
         btnAplicarFiltros.addEventListener('click', () => {
-            currentPage = 1;
-            cargarCatalogo(1, tableSearchInput.value);
+            cargarCatalogo();
         });
     }
 
@@ -93,8 +87,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (tableSearchInput) {
         tableSearchInput.addEventListener('keydown', (e) => {
             if (e.key === 'Enter') {
-                currentPage = 1;
-                cargarCatalogo(1, tableSearchInput.value);
+                cargarCatalogo();
             }
         });
     }
@@ -106,24 +99,19 @@ document.addEventListener("DOMContentLoaded", async () => {
             if (filterEstado) filterEstado.value = "";
             if (filterStartDate) filterStartDate.value = "";
             if (filterEndDate) filterEndDate.value = "";
-            if (filterUsuario) filterUsuario.value = "";
-            currentPage = 1;
             cargarCatalogo();
         });
     }
 
     // Botón Exportar
     if (btnExportar) {
-        btnExportar.addEventListener('click', () => {
-            console.log("Exportar no implementado aún");
-        });
+        btnExportar.addEventListener('click', exportarCsv);
     }
 
     // Cambio de número de filas por página
     if (entriesPerPageSelect) {
         entriesPerPageSelect.addEventListener('change', () => {
             entriesPerPage = parseInt(entriesPerPageSelect.value);
-            currentPage = 1;
             cargarCatalogo();
         });
     }
@@ -141,7 +129,11 @@ function renderizarTabla(dataToRender: MensajeListado[]): void {
     if (gmTableWrap) gmTableWrap.classList.toggle("d-none", !hayDatos);
     if (gmEmpty) gmEmpty.classList.toggle("d-none", hayDatos);
 
-    if (!hayDatos) return;
+    if (!hayDatos) {
+        if (misMensajes.length > 0) mostrarVacio('Ningún mensaje coincide', 'Cambia la búsqueda o limpia los filtros.');
+        else mostrarVacio('Aún no tienes mensajes', 'Crea tu primer mensaje para generar su enlace y código QR.', true);
+        return;
+    }
 
     dataToRender.forEach(item => {
         const tr = document.createElement("tr");
@@ -177,6 +169,15 @@ function renderizarTabla(dataToRender: MensajeListado[]): void {
 }
 
 
+function mostrarVacio(titulo: string, texto: string, ofrecerCrear = false): void {
+    gmEmptyTitle.textContent = titulo;
+    gmEmptyText.textContent = texto;
+    btnAgregarEmpty?.classList.toggle("d-none", !ofrecerCrear);
+    gmTableWrap?.classList.add("d-none");
+    gmEmpty?.classList.remove("d-none");
+}
+
+
 // 🔹 Calcula y pinta el resumen de estadísticas del header
 function actualizarEstadisticas(data: MensajeListado[]): void {
     if (!statTotal || !statActivos || !statCompartidos) return;
@@ -191,14 +192,13 @@ function actualizarEstadisticas(data: MensajeListado[]): void {
 }
 
 
-// 🔹 Carga datos según la página actual y búsqueda
-function cargarCatalogo(page = 1, search = ""): void {
-    currentPage = page;
+// 🔹 Mensajes que cumplen la búsqueda y los filtros de la pantalla
+function mensajesFiltrados(): MensajeListado[] {
+    const search = tableSearchInput.value.trim().toLowerCase();
 
-    // Filtrar por búsqueda (si hay texto)
-    const datosFiltrados = filteredCatalogoMessages.filter(item => {
+    return misMensajes.filter(item => {
         const title = (item.title || '').toLowerCase();
-        const matchesSearch = title.includes(search.toLowerCase());
+        const matchesSearch = title.includes(search);
 
         const matchesEstado = !filterEstado || !filterEstado.value ||
             (filterEstado.value === 'activo' && Boolean(item.estado)) ||
@@ -212,11 +212,15 @@ function cargarCatalogo(page = 1, search = ""): void {
         const matchesStartDate = !start || !createdAt || createdAt >= start;
         const matchesEndDate = !end || !createdAt || createdAt <= end;
 
-        const matchesUsuario = !filterUsuario || !filterUsuario.value ||
-            String(item.user_id || item.user || '').toLowerCase().includes(filterUsuario.value.toLowerCase());
-
-        return matchesSearch && matchesEstado && matchesStartDate && matchesEndDate && matchesUsuario;
+        return matchesSearch && matchesEstado && matchesStartDate && matchesEndDate;
     });
+}
+
+
+// 🔹 Pinta una página del listado
+function cargarCatalogo(page = 1): void {
+    currentPage = page;
+    const datosFiltrados = mensajesFiltrados();
 
     // Calcular datos para la página
     const start = (page - 1) * entriesPerPage;
@@ -241,7 +245,7 @@ function actualizarPaginacion(totalItems: number): void {
     const liPrev = document.createElement("li");
     liPrev.classList.add("page-item");
     if (currentPage === 1) liPrev.classList.add("disabled");
-    liPrev.innerHTML = `<a class="page-link" href="#" onclick="irAPagina(${currentPage - 1})">&laquo;</a>`;
+    liPrev.innerHTML = `<a class="page-link" href="#" onclick="irAPagina(${currentPage - 1}); return false;">&laquo;</a>`;
     paginationControls.appendChild(liPrev);
 
     // Máximo 5 páginas visibles
@@ -258,7 +262,7 @@ function actualizarPaginacion(totalItems: number): void {
         const li = document.createElement("li");
         li.classList.add("page-item");
         if (i === currentPage) li.classList.add("active");
-        li.innerHTML = `<a class="page-link" href="#" onclick="irAPagina(${i})">${i}</a>`;
+        li.innerHTML = `<a class="page-link" href="#" onclick="irAPagina(${i}); return false;">${i}</a>`;
         paginationControls.appendChild(li);
     }
 
@@ -266,15 +270,36 @@ function actualizarPaginacion(totalItems: number): void {
     const liNext = document.createElement("li");
     liNext.classList.add("page-item");
     if (currentPage === totalPages) liNext.classList.add("disabled");
-    liNext.innerHTML = `<a class="page-link" href="#" onclick="irAPagina(${currentPage + 1})">&raquo;</a>`;
+    liNext.innerHTML = `<a class="page-link" href="#" onclick="irAPagina(${currentPage + 1}); return false;">&raquo;</a>`;
     paginationControls.appendChild(liNext);
 }
 
 
 function irAPagina(page: number): void {
+    if (page < 1 || page > Math.ceil(mensajesFiltrados().length / entriesPerPage)) return;
+    cargarCatalogo(page);
+}
 
-    if (page < 1 || page > Math.ceil(filteredCatalogoMessages.length / entriesPerPage)) return;
-    cargarCatalogo(page); // Ya no pasa el searchQuery directamente
+
+// 🔹 Descarga en CSV los mensajes que se están viendo (con la búsqueda y los filtros)
+function exportarCsv(): void {
+    // Un texto que empieza por = + - @ sería una fórmula para Excel: el apóstrofo lo evita.
+    const celda = (valor: string) => `"${valor.replace(/^[=+\-@]/, "'$&").replace(/"/g, '""')}"`;
+    const filas = mensajesFiltrados().map(m => [
+        m.title || '',
+        m.compartido ? 'Compartido' : 'Privado',
+        m.estado ? 'Activo' : 'Inactivo',
+        m.created_at ? new Date(m.created_at).toLocaleDateString('es-CO') : ''
+    ]);
+    const csv = [['Título', 'Compartido', 'Estado', 'Creado'], ...filas].map(fila => fila.map(celda).join(';')).join('\r\n');
+
+    // La marca inicial (BOM) hace que Excel lea bien las tildes.
+    const url = URL.createObjectURL(new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' }));
+    const enlace = document.createElement('a');
+    enlace.href = url;
+    enlace.download = 'mis-mensajes.csv';
+    enlace.click();
+    URL.revokeObjectURL(url);
 }
 
 

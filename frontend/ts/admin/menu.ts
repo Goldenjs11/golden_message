@@ -2,26 +2,22 @@
 /* exported nuevoMensaje */ // se llama desde onclick en menu.html
 
 /** Mensaje del listado completo (POST /api/messages con messageCompleto). */
-type MensajeMenu = Pick<Mensaje, 'id' | 'title' | 'estado' | 'compartido' | 'created_at' | 'link_song' | 'theme'> & {
+type MensajeMenu = Pick<Mensaje, 'id' | 'title' | 'estado' | 'compartido' | 'created_at' | 'link_song' | 'theme' | 'link' | 'qr_code'> & {
   details?: DetalleMensaje[];
-  // openMessage los lee, pero la API no los envía (se muestran como "undefined").
-  owner?: string;
-  time?: string;
-  preview?: string;
+  propio: boolean;
+  /** Nombre público de quien lo envía, si es de otra persona y lo comparte. */
+  autor: string | null;
 };
 
-interface ContactoDemo {
-  id: number;
-  name: string;
-  subtitle: string;
-}
+type FiltroMenu = 'todos' | 'mios' | 'otros';
 
 // Catálogo de animaciones y temas: lo publica /js/core/apariencia.js, que se carga antes.
 const apariencia = window.gmApariencia!;
 
 let idUsuarioA: number | null = null;
-let messagesd: { success?: boolean; messages?: MensajeMenu[] } = {};
-let filteredCatalogoMessages: MensajeMenu[] = [];
+let mensajes: MensajeMenu[] = [];
+let filtro: FiltroMenu = 'todos';
+let mensajeAbierto: MensajeMenu | null = null;
 
 // Escapa texto antes de interpolarlo en innerHTML (títulos de otros usuarios, etc.).
 function escapeHtml(value: unknown): string {
@@ -41,19 +37,9 @@ function safeYoutubeEmbed(url: unknown, fallback: string): string {
 }
 
 
-
 document.addEventListener("DOMContentLoaded", async () => {
   cargarUsuarioDesdeSessionStorage();
-  const infoUsuario: InfoUsuario | null = JSON.parse(sessionStorage.getItem('infoUsuario') ?? 'null');
-  const permisos: PermisoModulo[] | null = JSON.parse(sessionStorage.getItem('permisos') ?? 'null');
-  if (!infoUsuario) {
-    window.location.href = "/"; // Redirigir al login si no hay info de usuario
-    return;
-  }
-  if (!idUsuarioA) {
-    console.error("No se encontró el ID del usuario en sessionStorage.");
-    return;
-  }
+  if (!idUsuarioA) return; // core/shell.ts recupera la sesión o lleva al ingreso
 
   try {
     const response = await fetch('/api/messages', {
@@ -62,86 +48,63 @@ document.addEventListener("DOMContentLoaded", async () => {
       body: JSON.stringify({ idUsuario: idUsuarioA, messageCompleto: true })
     });
 
-    if (!response.ok) throw new Error(`Error HTTP: ${response.status}`);
-
-    messagesd = await response.json();
-    console.log("🚀 ~ messagesd:", messagesd)
-    filteredCatalogoMessages = messagesd.messages || [];
-
-    // Cargar la primera página
-    renderMessages()
-
+    const datos: { messages?: MensajeMenu[] } = await response.json();
+    if (!response.ok) {
+      mostrarVacio('No se pudieron cargar tus mensajes', window.gmTextoError!(response.status, null, 'Recarga la página para intentarlo de nuevo.'));
+      return;
+    }
+    mensajes = datos.messages || [];
+    renderMessages();
   } catch (error) {
     console.error('Error al cargar los datos:', error);
+    mostrarVacio('No se pudieron cargar tus mensajes', 'Revisa tu conexión y recarga la página.');
   }
-
-
-  if (!permisos || permisos.length === 0) {
-    window.location.href = "/"; // Redirigir al login si no hay permisos
-    return;
-  }
-
-
 });
 
 
-
-// === Datos demo (sustituye por tu API) ===
-const contacts: ContactoDemo[] = [
-  { id: 1, name: 'Carolina', subtitle: 'Le dejó un mensaje de audio' },
-  { id: 2, name: 'Miguel', subtitle: 'Compartió un mensaje privado' },
-  { id: 3, name: 'Paula', subtitle: 'Mensaje programado para hoy' },
-  { id: 4, name: 'Equipo', subtitle: 'Notificación del sistema' },
-];
-
-
-
 // Elementos de menu.html. Si alguno falta, el script falla igual que antes.
-const contactsList = document.getElementById('contactsList')!;
 const messagesList = document.getElementById('messagesList')!;
 const viewer = document.getElementById('viewer')!;
 const viewerTitle = document.getElementById('viewerTitle')!;
 const viewerSubtitle = document.getElementById('viewerSubtitle')!;
+const viewerQr = document.getElementById('viewerQr')!;
+const viewerLink = document.getElementById('viewerLink') as HTMLAnchorElement;
 const qrImage = document.getElementById('qrImage') as HTMLImageElement;
-const bannerMini = document.getElementById('bannerMini')!;
+const btnShare = document.getElementById('btnShare') as HTMLButtonElement;
 
-// ✅ Renderizar lista de contactos
-function renderContacts(): void {
-  contactsList.innerHTML = '';
-  contacts.forEach(c => {
-    const el = document.createElement('div');
-    el.className = 'contact';
-
-    el.innerHTML = `
-      <div class="avatar">${c.name.slice(0, 1).toUpperCase()}</div>
-      <div class="meta">
-        <strong>${c.name}</strong>
-        <small>${c.subtitle}</small>
-      </div>
-      <i class="fa-solid fa-chevron-right arrow"></i>
-    `;
-
-    el.onclick = () => openContact(c);
-    contactsList.appendChild(el);
-  });
+function mostrarVacio(titulo: string, texto: string): void {
+  messagesList.innerHTML = `
+    <div class="gm-empty">
+      <i class="fa-regular fa-envelope-open"></i>
+      <h3>${escapeHtml(titulo)}</h3>
+      <p>${escapeHtml(texto)}</p>
+    </div>
+  `;
 }
+
+document.querySelectorAll<HTMLButtonElement>('.ms-filter').forEach(boton => {
+  boton.addEventListener('click', () => {
+    filtro = boton.dataset.filter as FiltroMenu;
+    document.querySelectorAll('.ms-filter').forEach(b => {
+      b.classList.toggle('is-active', b === boton);
+      b.setAttribute('aria-pressed', String(b === boton));
+    });
+    renderMessages();
+  });
+});
 
 // ✅ Renderizar lista de mensajes desde backend (manteniendo time y compartido)
 function renderMessages(): void {
+  const visibles = mensajes.filter(m => filtro === 'todos' || m.propio === (filtro === 'mios'));
   messagesList.innerHTML = '';
 
-  if (!filteredCatalogoMessages || filteredCatalogoMessages.length === 0) {
-    messagesList.innerHTML = `
-      <div class="gm-empty">
-        <i class="fa-regular fa-envelope-open"></i>
-        <h3>Aún no tienes mensajes</h3>
-        <p>Crea tu primer mensaje y aparecerá aquí.</p>
-      </div>
-    `;
+  if (visibles.length === 0) {
+    if (filtro === 'otros') mostrarVacio('Nada por aquí', 'Todavía nadie ha compartido mensajes.');
+    else mostrarVacio('Aún no tienes mensajes', 'Crea tu primer mensaje y aparecerá aquí.');
+    activarObserver();
     return;
   }
-// Dentro de renderMessages()
-filteredCatalogoMessages.forEach(m => {
+visibles.forEach(m => {
   const fecha = m.created_at ? timeAgo(m.created_at) : 'hoy';
 
   const el = document.createElement('div');
@@ -158,6 +121,7 @@ filteredCatalogoMessages.forEach(m => {
       <span class="gm-badge ${m.compartido ? 'gm-badge-compartido' : 'gm-badge-privado'}">
         ${m.compartido ? 'Compartido' : 'Privado'}
       </span>
+      ${m.propio ? '' : `<small>De ${escapeHtml(m.autor || 'Anónimo')}</small>`}
     </div>
   `;
 
@@ -283,51 +247,62 @@ function timeAgo(dateString: string): string {
 }
 
 
-
-
-// ✅ Abrir contacto
-function openContact(c: ContactoDemo): void {
-  viewerTitle.textContent = c.name;
-  viewerSubtitle.textContent = c.subtitle;
-
-  viewer.innerHTML = `
-    <div class="viewer-info">
-      <p>
-        Aquí podrás ver los mensajes entre tú y 
-        <strong>${c.name}</strong>. 
-        Prueba hacer clic en un mensaje para previsualizarlo.
-      </p>
-    </div>
-  `;
-
-  bannerMini.querySelector('div')!.textContent = c.name;
-  qrImage.src = `https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=https://golden-message.app/m/${c.id}`;
-}
-
-// ✅ Abrir mensaje
+// ✅ Abrir mensaje en el panel lateral: sus textos y, si es propio, su enlace y su QR
 function openMessage(m: MensajeMenu): void {
+  mensajeAbierto = m;
   viewerTitle.textContent = m.title;
-  viewerSubtitle.textContent = `${m.owner} • ${m.time}`;
+  viewerSubtitle.textContent = `${m.propio ? 'Tuyo' : `De ${m.autor || 'Anónimo'}`} · ${timeAgo(m.created_at)}`;
 
-  viewer.innerHTML = `
-    <div class="message-viewer">
-      <h3>${escapeHtml(m.title)}</h3>
-      <p>${escapeHtml(m.preview)}</p>
-      <small>Este es el contenido del mensaje — puedes aplicar animaciones, temporizadores y reglas de acceso.</small>
-    </div>
-  `;
+  const caja = document.createElement('div');
+  caja.className = 'message-viewer';
+  const textos = agruparPorPosition(m.details ?? []).flat().map(d => d.detail ?? '');
+  for (const texto of textos.length > 0 ? textos : ['Este mensaje todavía no tiene textos.']) {
+    const parrafo = document.createElement('p');
+    parrafo.textContent = texto;
+    caja.appendChild(parrafo);
+  }
+  if (m.propio) {
+    const editar = document.createElement('a');
+    editar.href = `/admin/creacionmensajes?id=${m.id}`;
+    editar.textContent = 'Editar mensaje';
+    caja.appendChild(editar);
+  }
+  viewer.replaceChildren(caja);
 
-  qrImage.src = `https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=https://golden-message.app/message/${m.id}`;
+  btnShare.disabled = !m.link;
+  viewerQr.classList.toggle('d-none', !m.link || !m.qr_code);
+  if (m.link && m.qr_code) {
+    qrImage.src = m.qr_code;
+    viewerLink.href = m.link;
+  }
+  // En el móvil el panel queda debajo de la lista.
+  document.getElementById('viewerCard')!.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
+
+const contenidoBotonCompartir = btnShare.innerHTML;
+
+btnShare.addEventListener('click', async () => {
+  if (!mensajeAbierto?.link) return;
+  const { title, link } = mensajeAbierto;
+  try {
+    if (navigator.share) {
+      await navigator.share({ title, url: link });
+      return;
+    }
+    await navigator.clipboard.writeText(link);
+    btnShare.textContent = 'Enlace copiado';
+  } catch (error) {
+    if ((error as Error).name === 'AbortError') return; // cerró el menú de compartir
+    btnShare.textContent = 'No se pudo copiar';
+  }
+  setTimeout(() => { btnShare.innerHTML = contenidoBotonCompartir; }, 2000);
+});
 
 // ✅ Crear nuevo mensaje
 function nuevoMensaje(): void {
   window.location.href = '/admin/creacionmensajes';
 }
 
-
-// Inicializar
-renderContacts(); renderMessages();
 
 // 📌 Cargar usuario desde sessionStorage
 function cargarUsuarioDesdeSessionStorage(): void {
@@ -343,7 +318,6 @@ function cargarUsuarioDesdeSessionStorage(): void {
 }
 
 
-
 // El escenario crece si hace falta, pero no se encoge entre un grupo y el siguiente:
 // así las tarjetas de abajo no saltan mientras el mensaje se repite.
 function conservarAltura(escenario: HTMLElement): void {
@@ -356,6 +330,7 @@ function mostrarGrupo(messageDetails: DetalleMensaje[], index: number, idMessage
   if (reproduccion !== reproduccionActual) return;
 
   const groupedMessages = agruparPorPosition(messageDetails);
+  if (groupedMessages.length === 0) return; // sin textos no hay nada que reproducir
 
   // 👉 Si llegamos al final de los grupos → reiniciamos en 0 después de un pequeño delay
   if (index >= groupedMessages.length) {
@@ -396,17 +371,10 @@ function mostrarGrupo(messageDetails: DetalleMensaje[], index: number, idMessage
   const contador = document.getElementById(`contadorGrupos-${idMessage}`)!;
   contador.textContent = `Mostrando grupo ${index + 1} de ${groupedMessages.length}`;
 
-  // Ordenar mensajes por prioridad
-  const titulo = grupo.find(msg => msg.priority === 1);
-  const mensajesPrincipales = grupo.filter(msg => msg.priority === 2);
-  const pie = grupo.find(msg => msg.priority === 3);
+  // Encabezados, contenidos y cierres, cada tipo en el orden en que se crearon
+  const mensajesOrdenados = [...grupo].sort((a, b) => Number(a.priority) - Number(b.priority));
 
-  const mensajesOrdenados: DetalleMensaje[] = [];
-  if (titulo) mensajesOrdenados.push(titulo);
-  mensajesOrdenados.push(...mensajesPrincipales);
-  if (pie) mensajesOrdenados.push(pie);
-
-  let mensajesCompletados = 0;
+  let mensajesOcultos = 0;
   mensajesOrdenados.forEach((msg, idx) => {
     const msgDiv = document.createElement("div");
     msgDiv.className = "gm-reveal-item opacity-0";
@@ -444,16 +412,15 @@ function mostrarGrupo(messageDetails: DetalleMensaje[], index: number, idMessage
       if (reproduccion !== reproduccionActual) return;
       msgDiv.classList.remove("opacity-0");
       apariencia.animarTexto(textoElemento, msg.detail ?? "", msg.animation, () => {
-        mensajesCompletados++;
-
         setTimeout(() => {
           msgDiv.style.opacity = "0";
           setTimeout(() => {
             conservarAltura(contenedorMensajes);
             msgDiv.style.display = "none";
 
-            // 👉 Cuando todos los mensajes de este grupo terminan, pasamos al siguiente automáticamente
-            if (mensajesCompletados === mensajesOrdenados.length) {
+            // 👉 Cuando se ha ocultado el último de este grupo, pasamos al siguiente (una sola vez)
+            mensajesOcultos++;
+            if (mensajesOcultos === mensajesOrdenados.length) {
               setTimeout(() => {
                 mostrarGrupo(messageDetails, index + 1, idMessage, messageLinkSong, reproduccion);
               }, 500); // medio segundo antes de avanzar
@@ -465,10 +432,6 @@ function mostrarGrupo(messageDetails: DetalleMensaje[], index: number, idMessage
     }, idx * 300);
   });
 }
-
-
-
-
 
 
 function agruparPorPosition(mensajes: DetalleMensaje[]): DetalleMensaje[][] {
