@@ -12,14 +12,19 @@ const router = Router();
 
 // Helpers para extraer el id del dueño / del mensaje en cada verificación de propiedad
 const propietarioDeParam = (req: Request): number => Number(req.params.id);
-const propietarioDelBody = (req: Request): number => Number(req.body.user_id ?? req.body.idUsuario);
+// Cada ruta comprueba exactamente el campo que luego usa su controlador: si se aceptara
+// "uno u otro", bastaría enviar los dos para pasar el control con uno y leer con el otro.
+const propietarioDelMensajeNuevo = (req: Request): number => Number(req.body?.user_id);
+const propietarioDelListado = (req: Request): number => Number(req.body?.idUsuario);
 const messageIdDeParam = (req: Request): number => Number(req.params.id) || Number(req.params.messageId);
-const messageIdDelBody = (req: Request): number => Number(req.body.message_id);
+const messageIdDelBody = (req: Request): number => Number(req.body?.message_id);
 
 // Límites contra fuerza bruta y abuso (por IP).
 const limiteLogin = rateLimit({ windowMs: 15 * 60 * 1000, max: 10, message: 'Demasiados intentos de inicio de sesión. Espera unos minutos.' });
 const limiteRegistro = rateLimit({ windowMs: 60 * 60 * 1000, max: 5, message: 'Demasiados registros desde esta conexión. Inténtalo más tarde.' });
 const limitePasswordMensaje = rateLimit({ windowMs: 15 * 60 * 1000, max: 20, message: 'Demasiados intentos. Espera unos minutos.' });
+// Más holgado: en un evento, muchas personas abren el mismo mensaje desde un solo wifi.
+const limiteAbrir = rateLimit({ windowMs: 15 * 60 * 1000, max: 120, message: 'Demasiados intentos. Espera unos minutos.' });
 const limiteReacciones = rateLimit({ windowMs: 60 * 1000, max: 30 });
 const limiteContenedorPublico = rateLimit({ windowMs: 60 * 1000, max: 60 });
 
@@ -34,12 +39,12 @@ router.get('/permisos', authorization.soloSesion, obtenerPermisos);
 // El público solo accede a GET/POST /message/:id y a las reacciones (vía enlace QR).
 
 // Crear mensaje: debe autenticarse y el usuario_id debe ser propio
-router.post('/message', requireAuth, verificarPropietario(propietarioDelBody), createMessage);
+router.post('/message', requireAuth, verificarPropietario(propietarioDelMensajeNuevo), createMessage);
 // Ruta para actualizar mensaje por ID (solo dueño del mensaje)
 router.put("/messagesupdate/:id", requireAuth, verificarPropietarioMensaje(messageIdDeParam), updateMessage);
 
 // Listar mensajes: el idUsuario debe ser propio
-router.post('/messages', requireAuth, verificarPropietario(propietarioDelBody), getAllMessages);
+router.post('/messages', requireAuth, verificarPropietario(propietarioDelListado), getAllMessages);
 
 // Obtener un mensaje por ID (gestión): solo dueño
 router.post('/messagesone/:id', requireAuth, verificarPropietarioMensaje(messageIdDeParam), getMessageById);
@@ -63,7 +68,7 @@ router.delete('/message/:id/reactions', limiteReacciones, deleteMessageReaction)
 router.get('/message/:id', getMessage);
 router.post('/message/:id', limitePasswordMensaje, getMessage);
 // Abrir los detalles: cuenta la vista y devuelve las partes del mensaje
-router.post('/message/:id/abrir', limitePasswordMensaje, openMessage);
+router.post('/message/:id/abrir', (req, res, next) => (req.body?.password ? limitePasswordMensaje : limiteAbrir)(req, res, next), openMessage);
 
 /* Contenedores: un enlace/QR que agrupa varios mensajes */
 // Gestión: el dueño se toma de la sesión; editar/eliminar comprueba la propiedad en el servicio.

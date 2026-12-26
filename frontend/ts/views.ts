@@ -153,7 +153,10 @@ function cargarMensaje(): void {
 
     // 🚨 Aquí hacemos la petición al backend
     fetch(`/api/message/${encodedId}`)
-        .then(res => res.json() as Promise<RespuestaMensaje>)
+        .then(res => {
+            anotarHoraServidor(res);
+            return res.json() as Promise<RespuestaMensaje>;
+        })
         .then(data => {
             if (data.portada) aplicarPortada(data.portada.theme, data.portada.banerUser);
 
@@ -227,6 +230,16 @@ function cerrarMensaje(): void {
 
 
 
+// Milisegundos que hay que sumar al reloj del teléfono para tener la hora del servidor.
+// Con un teléfono adelantado, el contador llegaría a cero antes de que el servidor abra
+// el mensaje y la página se recargaría una y otra vez.
+let desfaseReloj = 0;
+
+function anotarHoraServidor(respuesta: Response): void {
+    const horaServidor = Date.parse(respuesta.headers.get('Date') ?? '');
+    if (!Number.isNaN(horaServidor)) desfaseReloj = horaServidor - Date.now();
+}
+
 function iniciarContador(fechaDisponibilidad: string): void {
     const contador = porId('contadorDisponibilidad');
     contador.classList.remove('d-none');
@@ -242,13 +255,14 @@ function iniciarContador(fechaDisponibilidad: string): void {
     const fechaObj = new Date(fechaDisponibilidad).getTime();
 
     const intervalo = setInterval(() => {
-        const diferencia = fechaObj - Date.now();
+        const diferencia = fechaObj - (Date.now() + desfaseReloj);
 
         // ✅ Si la fecha ya pasó
         if (diferencia <= 0) {
             clearInterval(intervalo);
             contador.innerHTML = `<p class="gm-countdown-done">El mensaje ya está disponible</p>`;
-            location.reload();
+            // La hora del servidor llega en segundos enteros: un margen evita recargar antes de tiempo.
+            setTimeout(() => location.reload(), 1500);
             return;
         }
 
@@ -441,9 +455,9 @@ function mostrarModalPassword(messageId: string): void {
 
     const btnCheck = porId('btnCheckPassword');
     btnCheck.onclick = () => {
-        const password = porId<HTMLInputElement>('inputPassword').value.trim();
+        const password = porId<HTMLInputElement>('inputPassword').value;
 
-        if (!password) {
+        if (!password.trim()) {
             porId('errorPassword').textContent = "La contraseña es obligatoria";
             porId('errorPassword').classList.remove("d-none");
             return;
@@ -748,21 +762,25 @@ function pintarReacciones(reactionsDiv: HTMLElement): void {
     });
 }
 
+// Nombre y comentario que ya se guardaron con la reacción.
+let textoGuardado = "";
+
 async function guardarReaccion(reactionType: TipoReaccion, button: HTMLButtonElement, reactionsDiv: HTMLElement): Promise<void> {
     if (!currentMessageHash) return;
 
     const encodedId = encodeURIComponent(currentMessageHash);
-    const wasActive = button.classList.contains("active");
-    const method = wasActive ? "DELETE" : "POST";
+    const viewerName = (document.getElementById("reactionViewerName") as HTMLInputElement | null)?.value.trim() || "";
+    const comment = (document.getElementById("reactionComment") as HTMLTextAreaElement | null)?.value.trim() || "";
+    const texto = `${viewerName}\n${comment}`;
+    // Tocar la reacción ya elegida la quita, salvo que haya algo escrito sin guardar.
+    const quitar = button.classList.contains("active") && (texto === "\n" || texto === textoGuardado);
+    const method = quitar ? "DELETE" : "POST";
     const options: RequestInit = {
         method,
         headers: { "Content-Type": "application/json" }
     };
 
-    if (!wasActive) {
-        const viewerName = (document.getElementById("reactionViewerName") as HTMLInputElement | null)?.value || "";
-        const comment = (document.getElementById("reactionComment") as HTMLTextAreaElement | null)?.value || "";
-
+    if (!quitar) {
         options.body = JSON.stringify({
             reactionType,
             viewerName,
@@ -780,6 +798,7 @@ async function guardarReaccion(reactionType: TipoReaccion, button: HTMLButtonEle
             throw new Error(data.error || "No se pudo guardar la reaccion");
         }
 
+        if (!quitar) textoGuardado = texto;
         currentReactions = normalizarReacciones(data.reactions);
         pintarReacciones(reactionsDiv);
     } catch (error) {

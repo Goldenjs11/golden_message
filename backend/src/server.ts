@@ -17,7 +17,9 @@ import { servirScriptsFrontend } from './config/frontendScripts.ts';
 export const app = express();
 const PORT = process.env.PORT || 4000;
 
-app.set("trust proxy", 1);
+// Proxies de confianza delante de la app: de ellos depende la IP de cada visitante
+// (límites de peticiones y reacciones). Con un número mayor al real se podría falsear.
+app.set("trust proxy", Number(process.env.TRUST_PROXY) || 1);
 app.disable("x-powered-by");
 
 // En producción, un JWT_SECRET ausente o corto permite falsificar sesiones.
@@ -120,8 +122,20 @@ app.use(notFoundHandler);
 app.use(errorHandler);
 
 export function iniciarServidor(): void {
-  app.listen(PORT, () => {
+  const servidor = app.listen(PORT, (error) => {
+    if (error) {
+      logger.fatal({ err: error }, `No se pudo escuchar en el puerto ${PORT}`);
+      process.exit(1);
+    }
     logger.info(`Servidor corriendo en http://localhost:${PORT}`);
+  });
+
+  // Al desplegar, el alojamiento envía SIGTERM: se terminan las peticiones en curso
+  // (alguien puede estar guardando) antes de cerrar, con un tope de 10 segundos.
+  process.once('SIGTERM', () => {
+    setTimeout(() => process.exit(0), 10_000).unref();
+    servidor.close(() => { void pool.end().finally(() => process.exit(0)); });
+    servidor.closeIdleConnections();
   });
 }
 

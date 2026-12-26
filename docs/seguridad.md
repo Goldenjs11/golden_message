@@ -14,7 +14,7 @@ Fecha: 19 de diciembre de 2026. Alcance: backend Express (`backend/src`), fronte
 | 6 | `PUT /api/user/:id` devolvía `password_hash` y `token_verificacion` | Media | Corregido |
 | 7 | Un permiso denegado a un usuario concreto quedaba anulado por el permiso de su rol | Media | Corregido |
 | 8 | `POST /api/message/:id` sin contraseña mostraba el mensaje sin gastar vistas | Media | Corregido |
-| 9 | Mensajes `compartido = true` visibles completos para cualquier usuario registrado, saltándose contraseña y límite de vistas | Media | Pendiente: decisión de producto |
+| 9 | Mensajes `compartido = true` visibles completos para cualquier usuario registrado, saltándose contraseña y límite de vistas | Media | Mitigado (25 de diciembre de 2026) |
 | 10 | `CORS_ORIGIN="*"` con `credentials: true` reflejaba cualquier origen | Media | Corregido (se ignora en producción) |
 | 11 | TLS a PostgreSQL sin validar certificado (`rejectUnauthorized: false`) | Media | Mitigado: configurable con `DB_SSL` |
 | 12 | Falta de cabeceras de seguridad, `X-Powered-By` expuesto | Baja | Corregido (sin CSP, ver abajo) |
@@ -23,8 +23,11 @@ Fecha: 19 de diciembre de 2026. Alcance: backend Express (`backend/src`), fronte
 | 15 | JWT sin algoritmo fijado y sin comprobar el tipo de token | Baja | Corregido |
 | 16 | `JWT_SECRET` débil o ausente no se detectaba | Baja | Corregido (el servidor no arranca en producción) |
 | 17 | Configuración de Multer sin límites ni filtro de tipo (código muerto) | Baja | Eliminada, junto con la dependencia |
-| 18 | Cambio de email del perfil sin reverificación | Baja | Pendiente |
+| 18 | Cambio de email del perfil sin reverificación | Baja | Corregido (25 de diciembre de 2026) |
 | 19 | Rutas de amigos sin autenticación (no montadas hoy) | Info | Pendiente |
+| 20 | IDOR: `POST /api/messages` comprobaba `user_id` pero listaba los mensajes de `idUsuario` | Alta | Corregido (25 de diciembre de 2026) |
+| 21 | Un corte con PostgreSQL a mitad de una transacción detenía el servidor | Alta | Corregido (25 de diciembre de 2026) |
+| 22 | Cada recarga de un mensaje cerrado enviaba un correo al creador, con título y nombre sin escapar | Media | Corregido (25 de diciembre de 2026) |
 
 ## Detalle de lo corregido
 
@@ -42,13 +45,19 @@ Fecha: 19 de diciembre de 2026. Alcance: backend Express (`backend/src`), fronte
 
 **10 a 17.** `CORS_ORIGIN="*"` se ignora en producción con un aviso en el log. `DB_SSL=verify|no-verify|disable` (por defecto `no-verify`, igual que antes). Cabeceras `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Cross-Origin-Opener-Policy`, `Permissions-Policy` y HSTS en producción; se desactiva `X-Powered-By`. Cuerpos JSON limitados a 100 KB. Los 5xx responden un mensaje genérico. `jwt.verify` fija `HS256` y exige `id` numérico, con lo que el token de verificación de correo no sirve como sesión. En producción el servidor exige `JWT_SECRET` de al menos 32 caracteres.
 
+**18. Email del perfil.** Ya no se puede cambiar desde la API (en la web el campo estaba bloqueado). Para permitirlo haría falta guardarlo como pendiente y enviar un enlace de verificación.
+
+**20. IDOR al listar.** La ruta aceptaba el dueño en `user_id` o en `idUsuario`: enviando el propio en uno y el ajeno en otro se pasaba el control y se leían los mensajes privados de otra cuenta. Cada ruta comprueba ahora el mismo campo que usa su controlador.
+
+**21. Conexiones caídas.** Las transacciones escuchan el error de su conexión y la descartan; antes, ese error sin escuchar terminaba el proceso.
+
+**22. Avisos por correo.** Como mucho un aviso cada 15 minutos por mensaje cerrado, y el título y el nombre se escapan en el HTML.
+
 ## Pendiente
 
 **5. Dependencias.** `npm audit` reportaba 12 vulnerabilidades (`proxy-addr` y `cross-spawn` críticas; `jws`, `body-parser`, `path-to-regexp`, `multer`, `picomatch`, `brace-expansion` y `tar-fs` altas). La migración a pnpm resolvió las versiones corregidas y `pnpm audit --audit-level=high` sale limpio y es bloqueante en el CI. Quedan 2 moderadas en dependencias de desarrollo. `multer` se ha quitado de `package.json` porque ya no se usa.
 
-**9. Mensajes compartidos.** `POST /api/messages` devuelve los mensajes propios más todos los `compartido = true AND estado = true` de cualquier usuario, y con `messageCompleto` incluye sus detalles. Eso permite a cualquier cuenta leer un mensaje compartido aunque tenga contraseña o haya agotado sus vistas. Si "compartido" debe significar "visible en el feed", la recomendación es devolver solo título y autor, o excluir los mensajes con contraseña.
-
-**18.** El email del perfil se puede cambiar sin confirmar la nueva dirección. Recomendado: guardarlo como pendiente y enviar un enlace de verificación.
+**9. Mensajes compartidos.** `POST /api/messages` devuelve los mensajes propios más los `compartido = true AND estado = true` de otros usuarios, y con `messageCompleto` incluye sus detalles. Desde el 25 de diciembre de 2026 los ajenos solo salen mientras se podrían abrir por su enlace: ni antes de su fecha de inicio, ni vencidos o sin vistas. Verlos en el panel sigue sin gastar vistas. Si "compartido" no debe significar "visible para todas las cuentas", falta decidirlo.
 
 **19.** `routes/friends.routes.ts` no comprueba sesión ni propiedad. Hoy no está montado en `server.ts`; si se monta, debe ir detrás de `requireAuth` y validar que `userId` sea el del usuario autenticado.
 
