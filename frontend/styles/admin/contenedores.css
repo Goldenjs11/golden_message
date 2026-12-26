@@ -15,6 +15,7 @@
 
 .ct-card {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
   align-content: start;
 }
@@ -58,6 +59,7 @@
 }
 
 .ct-card-desc {
+  overflow-wrap: anywhere;
   margin: 4px 0 0;
   font-size: var(--gm-text-sm);
   color: var(--gm-text-muted);
@@ -271,6 +273,7 @@
 
 .ct-pick-list {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 6px;
   max-height: 320px;
   margin: 0;

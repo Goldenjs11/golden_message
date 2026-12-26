@@ -1121,12 +1121,6 @@
 [data-gm-msg-theme="mint"] { --gm-gold: #0e7b5c; --gm-gold-hover: #0b674d; }
 [data-gm-msg-theme="christmas"] { --gm-gold: #ff7f86; --gm-gold-hover: #ff9ba0; }
 
-/* Emojis dentro de un texto en degradado: sin esto solo se ve su silueta */
-.gm-emoji {
-  -webkit-text-fill-color: currentColor;
-  color: #000;
-}
-
 /* Fondo de página para los temas (la raíz del tema es el <body> en la vista pública) */
 body[data-gm-msg-theme]:not([data-gm-msg-theme="classic"]) {
   background-color: var(--gm-bg);

@@ -830,3 +830,9 @@
   height: 1px;
   background: linear-gradient(90deg, transparent, var(--gm-border-strong), transparent);
 }
+
+/* Emojis dentro de un texto en degradado: sin esto solo se ve su silueta */
+.gm-emoji {
+  -webkit-text-fill-color: currentColor;
+  color: #000;
+}

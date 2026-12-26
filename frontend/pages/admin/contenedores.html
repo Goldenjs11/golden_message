@@ -45,7 +45,7 @@
                         <p>Agrupa varios mensajes en un solo enlace y código QR. Quien lo escanee verá la lista y podrá abrir cada mensaje.</p>
                     </div>
                     <div class="gm-page-actions">
-                        <button class="btn btn-primary" id="btn-nuevo" type="button">
+                        <button class="btn btn-primary" id="btn-nuevo" type="button" disabled>
                             <i class="fa-solid fa-plus"></i> Nuevo contenedor
                         </button>
                     </div>
@@ -57,7 +57,7 @@
                     <i class="fa-solid fa-box-open"></i>
                     <h3>Aún no tienes contenedores</h3>
                     <p>Crea uno, elige los mensajes que quieres meter dentro y comparte un único código QR.</p>
-                    <button class="btn btn-primary" id="btn-nuevo-empty" type="button">
+                    <button class="btn btn-primary" id="btn-nuevo-empty" type="button" disabled>
                         <i class="fa-solid fa-plus"></i> Crear contenedor
                     </button>
                 </section>
@@ -138,8 +138,8 @@
                             <p class="ct-pick-empty" id="ct-seleccionados-vacio">Marca mensajes de la lista para agregarlos.</p>
                         </div>
                     </div>
-                    <div class="alert alert-danger d-none mt-3 mb-0" id="ct-error" role="alert"></div>
                 </div>
+                <div class="alert alert-danger d-none mx-3 mt-3 mb-0" id="ct-error" role="alert"></div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancelar</button>
                     <button type="submit" class="btn btn-primary" id="btn-guardar">Guardar</button>

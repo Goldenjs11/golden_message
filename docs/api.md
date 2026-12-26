@@ -50,9 +50,11 @@ Devuelve `503` con `status: "degraded"` y `database: "down"` si PostgreSQL no re
 - `200` `{ status: "ok", message, redirect: "/" }`: se envía el correo de verificación.
 - `400` validación · `409` correo o usuario ya registrados · `500` error enviando el correo.
 
+El correo se guarda en minúsculas y no se distinguen mayúsculas al comprobar si ya existen. Si el correo tiene un registro sin confirmar, se puede repetir para recibir un enlace nuevo: con la misma contraseña mientras el enlace anterior siga vigente, o con cualquier dato cuando ya venció.
+
 ### `POST /api/login` · Pública
 
-Body: `{ "username": "...", "password": "..." }`.
+Body: `{ "username": "...", "password": "..." }`. `username` no distingue mayúsculas.
 
 - `200` fija la cookie `jwt` y responde `{ status: "ok", redirect: "/admin", usuario: { id, name, last_name, email, username, id_role, id_sesion, … } }` (sin hash ni tokens).
 - `400` validación · `401` credenciales incorrectas · `403` cuenta sin verificar.
@@ -63,10 +65,10 @@ Borra la cookie y responde `{ status: "ok", redirect: "/login" }`. También exis
 
 ### `GET /api/permisos` · Sesión de cuenta verificada
 
-Módulos del panel que el usuario tiene asignados (por rol o por usuario).
+Usuario de la sesión y módulos del panel que tiene asignados, uno por módulo. El permiso propio manda sobre el de su rol y los denegados no se envían.
 
 ```json
-{ "status": "ok", "permisos": [{ "id": 1, "nombre": "Crear Mensaje", "ruta": "/admin/creacionmensajes", "boton": "Crear Mensaje", "icono": null, "color": null, "contenido": null, "estado": true }] }
+{ "status": "ok", "usuario": { "id": 7, "username": "ana", "email": "ana@ejemplo.com", "telefono": null }, "permisos": [{ "id": 1, "nombre": "Crear Mensaje", "ruta": "/admin/creacionmensajes", "boton": "Crear Mensaje", "icono": null, "color": null, "contenido": null, "estado": true }] }
 ```
 
 Sin sesión redirige a `/`.
@@ -104,7 +106,7 @@ Lista los mensajes propios más los de otros usuarios marcados como `compartido`
 | `estado` | Opcional: `activo`, `inactivo`, `privado` o `compartido` |
 | `startDate`, `endDate` | Opcional, formato `YYYY-MM-DD` |
 
-`200` `{ success: true, messages: [{ id, title, estado, compartido, created_at, link_song, theme, details? }] }`: todos los propios y los que otros usuarios comparten, estos solo mientras se podrían abrir por su enlace (activos, ya disponibles, sin vencer y con vistas).
+`200` `{ success: true, messages: [{ id, title, estado, compartido, created_at, link_song, theme, propio, autor, link, qr_code, details? }] }`: todos los propios y los que otros usuarios comparten, estos solo mientras se podrían abrir por su enlace (activos, ya disponibles, sin vencer y con vistas). `autor` es el nombre público de quien lo comparte, si lo hizo visible; `link` y `qr_code` solo vienen en los propios y con `messageCompleto`.
 
 ### `POST /api/messagesone/:id` · Dueño del mensaje
 

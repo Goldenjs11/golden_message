@@ -558,6 +558,8 @@
         normalizarAnimacion,
         normalizarTema,
         obtenerTema,
+        ponerTexto,
+        letrasDe,
         animarTexto,
         aplicarTema,
         iniciarAmbiente,

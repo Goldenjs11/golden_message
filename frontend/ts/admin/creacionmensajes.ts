@@ -157,6 +157,12 @@ function cargarDatosEditarMenssage(message: Mensaje): void {
     campoEntrada('youtubeLink').value = message.link_song || '';
     seleccionarTema(message.theme);
 
+    // Al editar, vacíos significan «mantener la contraseña» y «sin fecha de inicio».
+    const password = campoEntrada('password') as HTMLInputElement;
+    password.required = false;
+    password.placeholder = 'Déjala vacía para mantener la actual';
+    campoEntrada('startDate').required = false;
+
     messageLinkEdit.href = message.link ?? '';
     messageLinkEdit.textContent = message.link ?? '';
     qrImageEdit.src = message.qr_code ?? '';

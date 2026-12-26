@@ -232,3 +232,91 @@ test('si la base falla, una sesión válida recibe 500 y no la orden de iniciar 
   const { status } = await request(app).get('/api/containers').set('Cookie', `jwt=${jwt.sign({ id: 1 }, getJwtSecret())}`);
   assert.equal(status, 500);
 });
+
+test('el listado dice cuáles son propios y no entrega el enlace de los ajenos', async () => {
+  await conUsuarios(2, async ([ana, beto]) => {
+    await pool.query("UPDATE goldenmessages.users SET username_public = 'Ana', username_public_share = true WHERE id = $1", [ana.id]);
+    const { id } = await crearMensaje(ana.id, { compartido: true, link: 'https://x.example/1', qr_code: 'data:qr' });
+    const ver = async (usuario: Usuario, messageCompleto?: boolean) => {
+      const { body } = await request(app).post('/api/messages').set('Cookie', usuario.cookie)
+        .send({ idUsuario: usuario.id, messageCompleto }).expect(200);
+      const { propio, autor, link, qr_code } = body.messages.find((m: { id: number }) => m.id === id);
+      return { propio, autor, link, qr_code };
+    };
+    assert.deepEqual(await ver(ana, true), { propio: true, autor: null, link: 'https://x.example/1', qr_code: 'data:qr' });
+    assert.deepEqual(await ver(ana), { propio: true, autor: null, link: null, qr_code: null });
+    assert.deepEqual(await ver(beto, true), { propio: false, autor: 'Ana', link: null, qr_code: null });
+  });
+});
+
+test('los permisos llegan uno por módulo, sin los denegados y con el usuario de la sesión', async () => {
+  await conUsuarios(1, async ([ana]) => {
+    const pedir = async () => (await request(app).get('/api/permisos').set('Cookie', ana.cookie).expect(200)).body;
+    const { rows: [modulo] } = await pool.query<{ id: number; nombre: string }>(
+      `SELECT m.id, m.nombre FROM goldenmessages.permisos_modulos m
+       JOIN goldenmessages.permisos_asignados pa ON pa.id_permiso_modulo = m.id
+       WHERE pa.id_role = 2 AND pa.estado LIMIT 1`);
+    const asignar = (estado: boolean) => pool.query(
+      'INSERT INTO goldenmessages.permisos_asignados (id_permiso_modulo, id_usuario, estado) VALUES ($1, $2, $3)', [modulo.id, ana.id, estado]);
+    const veces = async () => (await pedir()).permisos.filter((p: { nombre: string }) => p.nombre === modulo.nombre).length;
+
+    assert.equal((await pedir()).usuario.id, ana.id);
+    try {
+      await asignar(true);
+      assert.equal(await veces(), 1);
+      await pool.query('DELETE FROM goldenmessages.permisos_asignados WHERE id_usuario = $1', [ana.id]);
+      await asignar(false);
+      assert.equal(await veces(), 0);
+    } finally {
+      await pool.query('DELETE FROM goldenmessages.permisos_asignados WHERE id_usuario = $1', [ana.id]);
+    }
+  });
+});
+
+test('un registro sin confirmar se puede repetir y el enlace usado dos veces sigue siendo válido', async (t) => {
+  const claveAnterior = process.env.RESEND_API_KEY;
+  process.env.RESEND_API_KEY = 're_prueba';
+  process.env.JWT_EXPIRATION ??= '1d';
+  t.mock.method(globalThis, 'fetch', async () => Response.json({ id: 'correo-1' }));
+  const usuario = `U${randomUUID()}`;
+  const correo = `${usuario}@Example.com`;
+  const registrar = (cambios: object = {}) => request(app).post('/api/register')
+    .send({ email: ` ${correo} `, user: `${usuario} `, password: 'secreta1', name: 'Ana', ...cambios });
+  const guardado = async () => (await pool.query(
+    'SELECT id, email, username, verificado, token_verificacion FROM goldenmessages.users WHERE LOWER(email) = LOWER($1)', [correo])).rows;
+  try {
+    await registrar().expect(200);
+    const [primero] = await guardado();
+    assert.equal(primero.email, correo.toLowerCase());
+    assert.equal(primero.username, usuario);
+
+    await registrar({ password: 'de-otra-persona' }).expect(409);
+    // Venció el enlace: el mismo correo puede volver a empezar.
+    await pool.query("UPDATE goldenmessages.users SET token_verificacion = 'vencido' WHERE id = $1", [primero.id]);
+    await registrar({ password: 'nueva-clave' }).expect(200);
+    const filas = await guardado();
+    assert.equal(filas.length, 1);
+    assert.equal(filas[0].id, primero.id);
+
+    const ruta = `/verificar/${filas[0].token_verificacion}`;
+    for (let i = 0; i < 2; i++) await request(app).get(ruta).expect('Location', '/login?verified=1');
+    await registrar().expect(409);
+    // El teclado del móvil cambia mayúsculas y añade espacios.
+    await request(app).post('/api/login').send({ username: `${usuario.toLowerCase()} `, password: 'nueva-clave' }).expect(200);
+  } finally {
+    await pool.query('DELETE FROM goldenmessages.users WHERE LOWER(email) = LOWER($1)', [correo]);
+    if (claveAnterior === undefined) delete process.env.RESEND_API_KEY;
+    else process.env.RESEND_API_KEY = claveAnterior;
+  }
+});
+
+test('el perfil rechaza colores y tipos no válidos', async () => {
+  await conUsuarios(1, async ([ana]) => {
+    const guardar = (cambios: object) => request(app).put(`/api/user/${ana.id}`).set('Cookie', ana.cookie)
+      .send({ username_public: 'Ana', ...cambios });
+    await guardar({ banner_bg1: 'red; background:url(x)' }).expect(400);
+    await guardar({ name: { a: 1 } }).expect(400);
+    await guardar({ username_public: 'x'.repeat(81) }).expect(400);
+    await guardar({ banner_bg1: '#A1b2C3', telefono: '' }).expect(200);
+  });
+});

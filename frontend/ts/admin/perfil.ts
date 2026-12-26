@@ -5,7 +5,6 @@ interface PayloadPerfil {
   username_public: string;
   name: string;
   last_name: string;
-  email: string;
   telefono: string;
   facebook_link: string;
   instagram_link: string;
@@ -19,7 +18,7 @@ interface PayloadPerfil {
 /** PostgreSQL devuelve el indicador como booleano y los campos de texto vacíos como null. */
 type PerfilUsuario = {
   [K in Exclude<keyof PayloadPerfil, 'username_public_share'>]: string | null
-} & { username_public_share: boolean };
+} & { username_public_share: boolean; email: string | null };
 
 const campo = (id: string) => document.getElementById(id) as HTMLInputElement;
 
@@ -49,24 +48,18 @@ document.addEventListener("DOMContentLoaded", async () => {
 });
 
 async function datosUsuario(): Promise<void> {
-  if (!idUsuarioA) {
-    console.error("No se encontró el ID del usuario en sessionStorage.");
-    return;
-  }
+  if (saveButton) saveButton.disabled = true; // hasta tener los datos guardados
+  if (!idUsuarioA) return; // core/shell.ts recupera la sesión o lleva al ingreso
   try {
     const response = await fetch(`/api/user/${idUsuarioA}`);
-
-    if (!response.ok) throw new Error(`Error HTTP: ${response.status}`);
-
-    const data: { user: PerfilUsuario[] | null } = await response.json();
+    const data: { user?: PerfilUsuario[] | null } = await response.json();
     const usuario = data.user?.[0];
 
-    if (usuario) {
-      cargarDatosEditarMenssage(usuario);
-    }
-
+    if (response.ok && usuario) cargarDatosEditarMenssage(usuario);
+    else mostrarAlerta(window.gmTextoError!(response.status, null, "No se pudo cargar tu perfil. Recarga la página."), "danger", 0);
   } catch (error) {
     console.error('Error al cargar los datos:', error);
+    mostrarAlerta("No se pudo cargar tu perfil. Recarga la página.", "danger", 0);
   }
 }
 
@@ -87,29 +80,13 @@ function cargarDatosEditarMenssage(usuario: PerfilUsuario): void {
   bannerText1.value = usuario.banner_text1 || bannerText1.value;
   bannerText2.value = usuario.banner_text2 || bannerText2.value;
 
-  bannerPreview.style.background = `linear-gradient(45deg, ${bannerBg1.value}, ${bannerBg2.value})`;
+  bannerPreview.style.background = `linear-gradient(135deg, ${bannerBg1.value}, ${bannerBg2.value})`;
   usernameDisplay.style.background = `linear-gradient(45deg, ${bannerText1.value}, ${bannerText2.value})`;
   aplicarDegradadoTexto();
 
   // ✅ Mostramos el nombre del usuario en el banner
-  usernameDisplay.textContent = usuario.username_public || "Usuario";
-  // ✅ Actualizamos los enlaces del banner
-  const facebookPreview = document.getElementById('facebookLinkPreview')!;
-  const instagramPreview = document.getElementById('instagramLinkPreview')!;
-
-  if (usuario.facebook_link) {
-    facebookPreview.setAttribute("href", normalizarUrl(usuario.facebook_link));
-    facebookPreview.style.display = "inline-block";
-  } else {
-    facebookPreview.style.display = "none";
-  }
-
-  if (usuario.instagram_link) {
-    instagramPreview.setAttribute("href", normalizarUrl(usuario.instagram_link));
-    instagramPreview.style.display = "inline-block";
-  } else {
-    instagramPreview.style.display = "none";
-  }
+  window.gmApariencia!.ponerTexto(usernameDisplay, usuario.username_public || "Usuario");
+  actualizarRedes();
 
   usuarioOriginal = obtenerPayloadActual();
 
@@ -117,6 +94,17 @@ function cargarDatosEditarMenssage(usuario: PerfilUsuario): void {
   actualizarAvatar();
   actualizarBadge();
   actualizarEstadoCambios();
+}
+
+// ✅ Iconos de redes: se ven solo si hay enlace, como en la tarjeta pública
+function actualizarRedes(): void {
+  for (const [idCampo, idIcono] of [['facebook_link', 'facebookLinkPreview'], ['instagram_link', 'instagramLinkPreview']]) {
+    const enlace = campo(idCampo).value.trim();
+    const icono = document.getElementById(idIcono) as HTMLAnchorElement;
+    icono.classList.toggle("d-none", !enlace);
+    if (enlace) icono.href = normalizarUrl(enlace);
+    else icono.removeAttribute("href");
+  }
 }
 
 function normalizarUrl(url: string): string {
@@ -131,7 +119,7 @@ function normalizarUrl(url: string): string {
 function actualizarAvatar(): void {
   if (!avatarInitial) return;
   const valor = (usernameInput.value || "").trim();
-  avatarInitial.textContent = valor ? valor.charAt(0).toUpperCase() : "U";
+  avatarInitial.textContent = (window.gmApariencia!.letrasDe(valor)[0] ?? "U").toUpperCase();
 }
 
 // ✅ Estado del badge "compartir perfil"
@@ -147,7 +135,6 @@ function obtenerPayloadActual(): PayloadPerfil {
     username_public: campo('username').value.trim(),
     name: campo('name').value.trim(),
     last_name: campo('last_name').value.trim(),
-    email: campo('email').value.trim(),
     telefono: campo('telefono').value.trim(),
     facebook_link: campo('facebook_link').value.trim(),
     instagram_link: campo('instagram_link').value.trim(),
@@ -185,10 +172,12 @@ function actualizarEstadoCambios(): void {
 
 // ✅ Cambiar nombre en vivo cuando el usuario edite el input
 usernameInput.addEventListener("input", () => {
-  usernameDisplay.textContent = usernameInput.value || "Usuario";
+  window.gmApariencia!.ponerTexto(usernameDisplay, usernameInput.value || "Usuario");
   actualizarAvatar();
   actualizarEstadoCambios();
 });
+
+['facebook_link', 'instagram_link'].forEach(id => campo(id).addEventListener('input', actualizarRedes));
 
 shareSelect?.addEventListener("change", () => {
   actualizarBadge();
@@ -211,7 +200,7 @@ for (const selector of ['#name', '#last_name', '#telefono', '#facebook_link', '#
 // ✅ Escuchar cambios en los colores del fondo
 [bannerBg1, bannerBg2].forEach(input => {
   input.addEventListener("input", () => {
-    bannerPreview.style.background = `linear-gradient(45deg, ${bannerBg1.value}, ${bannerBg2.value})`;
+    bannerPreview.style.background = `linear-gradient(135deg, ${bannerBg1.value}, ${bannerBg2.value})`;
   });
 });
 [bannerText1, bannerText2].forEach(input => {
@@ -274,6 +263,7 @@ async function guardarCambios(): Promise<void> {
     return;
   }
 
+  if (saveButton) saveButton.disabled = true;
   try {
     const response = await fetch(`/api/user/${idUsuarioA}`, {
       method: "PUT",
@@ -283,8 +273,7 @@ async function guardarCambios(): Promise<void> {
 
     if (!response.ok) {
       const errorBody: { errors?: string[] } = await response.json().catch(() => ({}));
-      const mensaje = errorBody.errors?.join(' ') || `Error HTTP: ${response.status}`;
-      mostrarAlerta(`${mensaje}`, "warning");
+      mostrarAlerta(errorBody.errors?.join('. ') || window.gmTextoError!(response.status, errorBody, "No se pudo guardar tu perfil. Inténtalo de nuevo."), "warning", 9000);
       return;
     }
 
@@ -293,10 +282,12 @@ async function guardarCambios(): Promise<void> {
 
     // 🔄 Actualizar snapshot original
     usuarioOriginal = { ...usuarioOriginal, ...cambios };
-    actualizarEstadoCambios();
 
   } catch (error) {
-    mostrarAlerta("Error al guardar cambios", "danger");
+    console.error("Error al guardar el perfil:", error);
+    mostrarAlerta("No se pudo conectar con el servidor. Inténtalo de nuevo.", "danger");
+  } finally {
+    actualizarEstadoCambios(); // vuelve a activar el botón si queda algo por guardar
   }
 }
 
@@ -306,22 +297,25 @@ document.getElementById("formPerfil")!.addEventListener("submit", (e) => {
   guardarCambios();
 });
 
-function mostrarAlerta(mensaje: string, tipo = "success", tiempo = 3000): void {
+let ocultarAlerta: ReturnType<typeof setTimeout> | undefined;
+
+/** `tiempo` en milisegundos; 0 la deja fija. */
+function mostrarAlerta(mensaje: string, tipo = "success", tiempo = 4000): void {
   const alertContainer = document.getElementById("alertContainer")!;
+  const alerta = document.createElement("div");
+  alerta.className = `alert alert-${tipo} alert-dismissible fade show`;
+  alerta.setAttribute("role", "alert");
+  // El texto puede venir del servidor: se inserta como texto, nunca como HTML.
+  alerta.textContent = mensaje;
+  const cerrar = document.createElement("button");
+  cerrar.type = "button";
+  cerrar.className = "btn-close";
+  cerrar.setAttribute("data-bs-dismiss", "alert");
+  cerrar.setAttribute("aria-label", "Cerrar");
+  alerta.append(cerrar);
+  alertContainer.replaceChildren(alerta);
 
-  alertContainer.innerHTML = `
-    <div class="alert alert-${tipo} alert-dismissible fade show" role="alert">
-      ${mensaje}
-      <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-    </div>
-  `;
-
-  // ⏳ Eliminar automáticamente después de unos segundos
-  setTimeout(() => {
-    const alerta = alertContainer.querySelector(".alert");
-    if (alerta) {
-      const bsAlert = bootstrap.Alert.getOrCreateInstance(alerta);
-      bsAlert.close();
-    }
-  }, tiempo);
+  // ⏳ Cada aviso reinicia la cuenta: el temporizador del anterior no cierra este.
+  clearTimeout(ocultarAlerta);
+  if (tiempo > 0) ocultarAlerta = setTimeout(() => bootstrap.Alert.getOrCreateInstance(alerta).close(), tiempo);
 }

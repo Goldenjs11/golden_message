@@ -170,6 +170,8 @@ declare global {
     normalizarAnimacion(valor: unknown): IdAnimacion;
     normalizarTema(valor: unknown): IdTema;
     obtenerTema(valor: unknown): TemaMensaje;
+    ponerTexto(elemento: HTMLElement, texto: string): void;
+    letrasDe(texto: string): string[];
     animarTexto(elemento: HTMLElement, texto: string, animacion: unknown, alTerminar?: () => void): () => void;
     aplicarTema(raiz: HTMLElement, tema: unknown): void;
     iniciarAmbiente(contenedor: HTMLElement, tema: unknown): () => void;

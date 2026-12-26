@@ -8,6 +8,7 @@ interface RespuestaRegistro {
 }
 
 const valorCampo = (id: string): string => (document.getElementById(id) as HTMLInputElement).value;
+const textoCampo = (id: string): string => valorCampo(id).trim();
 
 
 
@@ -17,12 +18,13 @@ document.addEventListener("DOMContentLoaded", () => {
     if (form) {
         form.addEventListener("submit", async function(event: SubmitEvent) {
             event.preventDefault(); // Evitamos que el formulario recargue la página
-            
-            const name = valorCampo("name");
-            const lastname = valorCampo("lastname");
-            const email = valorCampo("email");
-            const user = valorCampo("user");
-            const telefono = valorCampo("telefono");
+            mensajeError.classList.add("d-none");
+
+            const name = textoCampo("name");
+            const lastname = textoCampo("lastname");
+            const email = textoCampo("email");
+            const user = textoCampo("user");
+            const telefono = textoCampo("telefono");
             const password = valorCampo("password");
             const confirmPassword = valorCampo("confirmPassword");
 
@@ -32,7 +34,10 @@ document.addEventListener("DOMContentLoaded", () => {
                 return;
             }
 
-  
+            const boton = form.querySelector<HTMLButtonElement>("button[type='submit']")!;
+            if (boton.disabled) return; // un doble toque enviaría dos registros
+            boton.disabled = true;
+
             try {
                 // Enviamos la petición al backend
                 const response = await fetch("/api/register", {
@@ -46,21 +51,20 @@ document.addEventListener("DOMContentLoaded", () => {
                 const result: RespuestaRegistro = await response.json();
 
                 if (result.status === "ok") {
-                    const successModal = new bootstrap.Modal(document.getElementById("successModal")!);
-                    successModal.show();
-
-                    const redirectBtn = document.getElementById("redirectBtn")!;
-                    redirectBtn.addEventListener("click", () => {
+                    bootstrap.Modal.getOrCreateInstance(document.getElementById("successModal")!).show();
+                    document.getElementById("redirectBtn")!.onclick = () => {
                         window.location.href = result.redirect ?? "/";
-                    });
+                    };
                 } else {
                     mensajeError.textContent = result.message || "No se pudo completar el registro";
                     mensajeError.classList.remove("d-none");
                 }
             } catch (error) {
                 console.error("Error en el registro:", error);
-                mensajeError.textContent = "Hubo un problema al registrar el usuario.";
+                mensajeError.textContent = "No se pudo conectar con el servidor. Inténtalo de nuevo.";
                 mensajeError.classList.remove("d-none");
+            } finally {
+                boton.disabled = false;
             }
         });
     }

@@ -36,9 +36,14 @@ interface RespuestaGuardar {
     let editando: Contenedor | null = null;
     let seleccion: number[] = [];
     let aEliminar: Contenedor | null = null;
+    // Cambia cada vez que se abre el formulario: un guardado lento no toca el siguiente.
+    let apertura = 0;
 
     const grid = document.getElementById('ct-grid')!;
     const vacio = document.getElementById('ct-empty')!;
+
+    // Deshabilitados hasta tener la lista de mensajes que se pueden elegir.
+    const botonesNuevo = ['btn-nuevo', 'btn-nuevo-empty'].map((id) => document.getElementById(id) as HTMLButtonElement);
 
     const form = document.getElementById('formContenedor') as HTMLFormElement;
     const tituloModal = document.getElementById('modalContenedorLabel')!;
@@ -192,12 +197,13 @@ interface RespuestaGuardar {
             }
             const datos = await respuesta.json() as RespuestaContenedores;
             if (!datos.success) throw new Error(datos.error || `HTTP ${respuesta.status}`);
+            botonesNuevo.forEach((b) => { b.disabled = false; });
             contenedores = datos.containers ?? [];
             mensajes = datos.messages ?? [];
             pintarListado();
         } catch (error) {
             console.error('Error al cargar los contenedores:', error);
-            mostrarToast('No se pudieron cargar los contenedores.', 'error');
+            mostrarToast('No se pudieron cargar los contenedores. Recarga la página.', 'error');
         }
     }
 
@@ -296,6 +302,8 @@ interface RespuestaGuardar {
     }
 
     function abrirFormulario(c: Contenedor | null): void {
+        apertura++;
+        btnGuardar.disabled = false;
         editando = c;
         tituloModal.textContent = c ? 'Editar contenedor' : 'Nuevo contenedor';
         inputTitulo.value = c?.title ?? '';
@@ -338,6 +346,9 @@ interface RespuestaGuardar {
             message_ids: seleccion
         };
         const esNuevo = !editando;
+        const estaApertura = apertura;
+        const sigueAbierto = () => apertura === estaApertura && document.getElementById('modalContenedor')!.classList.contains('show');
+        errorForm.classList.add('d-none');
         btnGuardar.disabled = true;
         try {
             const respuesta = await fetch(esNuevo ? '/api/containers' : `/api/containers/${editando!.id}`, {
@@ -348,7 +359,9 @@ interface RespuestaGuardar {
             });
             const datos = await respuesta.json() as RespuestaGuardar;
             if (!datos.success || !datos.container) {
-                mostrarErrorForm(datos.error || 'No se pudo guardar el contenedor.');
+                const motivo = window.gmTextoError!(respuesta.status, datos, 'No se pudo guardar el contenedor.');
+                if (sigueAbierto()) mostrarErrorForm(motivo);
+                else mostrarToast(motivo, 'error');
                 return;
             }
 
@@ -357,14 +370,18 @@ interface RespuestaGuardar {
                 ? [guardado, ...contenedores]
                 : contenedores.map((c) => (c.id === guardado.id ? guardado : c));
             pintarListado();
-            modalContenedor.hide();
             mostrarToast(esNuevo ? 'Contenedor creado.' : 'Contenedor actualizado.', 'success');
-            if (esNuevo) abrirQr(guardado);
+            if (sigueAbierto()) {
+                modalContenedor.hide();
+                if (esNuevo) abrirQr(guardado);
+            }
         } catch (error) {
             console.error('Error al guardar el contenedor:', error);
-            mostrarErrorForm('No se pudo guardar el contenedor. Inténtalo de nuevo.');
+            const motivo = 'No se pudo guardar el contenedor. Inténtalo de nuevo.';
+            if (sigueAbierto()) mostrarErrorForm(motivo);
+            else mostrarToast(motivo, 'error');
         } finally {
-            btnGuardar.disabled = false;
+            if (apertura === estaApertura) btnGuardar.disabled = false;
         }
     }
 
@@ -408,9 +425,10 @@ interface RespuestaGuardar {
             const respuesta = await fetch(`/api/containers/${objetivo.id}`, { method: 'DELETE', credentials: 'include' });
             const datos = await respuesta.json() as { success: boolean; error?: string };
             if (!datos.success) {
-                mostrarToast(datos.error || 'No se pudo eliminar el contenedor.', 'error');
+                mostrarToast(window.gmTextoError!(respuesta.status, datos, 'No se pudo eliminar el contenedor.'), 'error');
                 return;
             }
+            aEliminar = null;
             contenedores = contenedores.filter((c) => c.id !== objetivo.id);
             pintarListado();
             modalEliminar.hide();
@@ -419,8 +437,7 @@ interface RespuestaGuardar {
             console.error('Error al eliminar el contenedor:', error);
             mostrarToast('No se pudo eliminar el contenedor.', 'error');
         } finally {
-            btnConfirmarEliminar.disabled = false;
-            aEliminar = null;
+            btnConfirmarEliminar.disabled = false; // si falló, se puede volver a intentar
         }
     });
 
@@ -428,10 +445,11 @@ interface RespuestaGuardar {
 
     form.addEventListener('submit', (evento) => { void guardar(evento); });
     inputBuscar.addEventListener('input', pintarDisponibles);
+    // Enter en el buscador no debe guardar el contenedor a medias.
+    inputBuscar.addEventListener('keydown', (evento) => { if (evento.key === 'Enter') evento.preventDefault(); });
     inputTitulo.addEventListener('input', pintarContenidoPrevia);
     inputDescripcion.addEventListener('input', pintarContenidoPrevia);
-    document.getElementById('btn-nuevo')!.addEventListener('click', () => abrirFormulario(null));
-    document.getElementById('btn-nuevo-empty')!.addEventListener('click', () => abrirFormulario(null));
+    botonesNuevo.forEach((b) => b.addEventListener('click', () => abrirFormulario(null)));
 
     void cargar();
 })();
