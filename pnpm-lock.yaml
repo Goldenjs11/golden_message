@@ -223,7 +223,7 @@ importers:
         version: 1.5.4
       resend:
         specifier: ^6.48.0
-        version: 6.48.0
+        version: 6.51.0
     devDependencies:
       '@eslint/js':
         specifier: ^10.0.1
@@ -1454,8 +1454,8 @@ packages:
   require-main-filename@2.0.0:
     resolution: {integrity: sha512-NKN5kMDylKuldxYLSUfrbo5Tuzh4hd+2E8NPPX02mZtn1VuREQToYe/ZdlJy+J3uCpfaiGF05e7B8W0iXbQHmg==}
 
-  resend@6.48.0:
-    resolution: {integrity: sha512-NZoh1pO/lAPN47CgHttY3WsbdlOQ16lmyPeuoRjjXKqQNFd+S48mYvnDBtW/bmGEli9ny0aKTzOHMILxfJxh1Q==}
+  resend@6.51.0:
+    resolution: {integrity: sha512-ImQWhf6WUEDeegxLZfJX0whgJWA2E9H27rXpb9OFXqMi6hjXec4YD84/qDsgmCk98deEvNKFT3xH91w2LmbRnw==}
     engines: {node: '>=20'}
     peerDependencies:
       '@react-email/render': '*'
@@ -2855,7 +2855,7 @@ snapshots:
 
   require-main-filename@2.0.0: {}
 
-  resend@6.48.0:
+  resend@6.51.0:
     dependencies:
       postal-mime: 2.7.6
       standardwebhooks: 1.1.1
